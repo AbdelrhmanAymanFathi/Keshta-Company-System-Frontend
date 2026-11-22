@@ -477,7 +477,37 @@
     "page": "الصفحة",
     "selectAll": "تحديد الكل",
     "no": "لا",
-    "yes": "نعم"
+    "yes": "نعم",
+    "accountingTree": "الشجرة المحاسبية",
+    "searchByCodeOrName": "البحث بالكود أو الاسم...",
+    "allTypes": "جميع الأنواع",
+    "accountCode": "كود الحساب",
+    "accountName": "اسم الحساب (بالعربية)",
+    "accountNameEn": "اسم الحساب (بالإنجليزية)",
+    "parentAccount": "الحساب الأب",
+    "normalBalance": "الرصيد المعتاد",
+    "debit": "مدين",
+    "credit": "دائن",
+    "isPostable": "حساب قابل للترحيل",
+    "groupAccountNote": "حساب إجمالي — لا يقبل الإحيلات",
+    "linkEntity": "ارتباط по entidad",
+    "toggleBranch": "تبديل الفرع",
+    "deactivate": "إلغاء التفعيل",
+    "activate": "تفعيل",
+    "addChild": "إضافة فرع",
+    "linkEntities": "ربط الكيانات",
+    "noAccountsFound": "لم يتم العثور على حسابات",
+    "exportExcel": "تصدير إلى Excel",
+    "exportPdf": "تصدير إلى PDF",
+    "editAccount": "تعديل الحساب",
+    "addAccount": "إضافة حساب",
+    "confirmDeleteAccount": "هل أنت متأكد من حذف هذا الحساب؟ لا يمكن التراجع عن ذلك.",
+    "code": "الكود",
+    "name": "الاسم",
+    "validation": {
+      "codeRequired": "كود الحساب مطلوب",
+      "nameRequired": "اسم الحساب مطلوب"
+    }
   },
   "payments": {
     "addPayment": "دفع",
@@ -808,7 +838,9 @@
     "run": "تشغيل",
     "discardUnsaved": "هل تريد تجاهل التغييرات غير المحفوظة؟",
     "reportsList": "قائمة التقارير",
-    "runReport": "تشغيل التقرير"
+    "runReport": "تشغيل التقرير",
+    "accountingTree": "الشجرة المحاسبية",
+    "accounting-tree": "الشجرة المحاسبية"
   },
   "orgCharts": {
     "modulesTitle": "شجرة الوحدات",

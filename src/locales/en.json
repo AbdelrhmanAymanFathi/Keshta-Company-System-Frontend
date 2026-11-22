@@ -477,7 +477,37 @@
     "page": "Page",
     "selectAll": "Select All",
     "no": "No",
-    "yes": "Yes"
+    "yes": "Yes",
+    "accountingTree": "Chart of Accounts",
+    "searchByCodeOrName": "Search by code or name...",
+    "allTypes": "All Types",
+    "accountCode": "Account code",
+    "accountName": "Account name (Arabic)",
+    "accountNameEn": "Account name (English)",
+    "parentAccount": "Parent account",
+    "normalBalance": "Normal balance",
+    "debit": "Debit",
+    "credit": "Credit",
+    "isPostable": "Postable account",
+    "groupAccountNote": "Group account — cannot receive postings",
+    "linkEntity": "Link to entity",
+    "toggleBranch": "Toggle branch",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "addChild": "Add child",
+    "linkEntities": "Link entities",
+    "noAccountsFound": "No accounts found",
+    "exportExcel": "Export Excel",
+    "exportPdf": "Export PDF",
+    "editAccount": "Edit account",
+    "addAccount": "Add account",
+    "confirmDeleteAccount": "Are you sure you want to delete this account? This cannot be undone.",
+    "code": "Code",
+    "name": "Name",
+    "validation": {
+      "codeRequired": "Account code is required",
+      "nameRequired": "Account name is required"
+    }
   },
   "payments": {
     "addPayment": "Pay",
@@ -807,7 +837,9 @@
     "run": "Run",
     "discardUnsaved": "Discard unsaved changes?",
     "reportsList": "Reports List",
-    "runReport": "Run Report"
+    "runReport": "Run Report",
+    "accountingTree": "Chart of Accounts",
+    "accounting-tree": "Chart of Accounts"
   },
   "orgCharts": {
     "modulesTitle": "Modules Tree",
