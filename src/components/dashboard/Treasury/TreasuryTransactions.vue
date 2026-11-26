@@ -137,11 +137,12 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 theme-surface">
-              <tr v-for="tx in transactions" :key="tx.id" class="hover:bg-gray-50">
+              <tr v-for="tx in transactions" :key="tx.id" :class="approvalRowClass(tx)" class="hover:bg-gray-50">
                 <td dir="ltr" class="treasury-nowrap px-3 py-3 text-start text-sm font-medium theme-text-primary"><bdi dir="ltr">{{ formatDate(tx.date || tx.createdAt) }}</bdi></td>
                 <td dir="ltr" class="treasury-nowrap px-3 py-3 text-start text-sm theme-text-secondary"><bdi dir="ltr">{{ formatDateTime(tx.createdAt || tx.date) }}</bdi></td>
                 <td class="px-3 py-3 text-sm">
                   <Badge variant="outline" :class="badgeClass(tx.type)">{{ txTypeLabel(tx.type) }}</Badge>
+                  <Badge v-if="approvalBadge(tx)" variant="outline" :class="approvalBadge(tx).cls" :title="approvalBadge(tx).title" class="ml-2">{{ approvalBadge(tx).label }}</Badge>
                 </td>
                 <td class="treasury-wrap-cell px-3 py-3 text-start text-sm leading-5">
                   <span v-if="tx.refId" class="cursor-pointer font-medium text-blue-600 hover:text-blue-800 hover:underline" @click="navigateToSource(tx)"><bdi dir="auto">{{ formatSource(tx) }}</bdi></span>
@@ -330,6 +331,34 @@ export default {
         case 'WITHDRAW': return 'bg-amber-100 text-amber-700'
         default: return 'bg-gray-100 text-gray-700'
       }
+    }
+
+    const approvalBadge = (tx) => {
+      const approval = tx?.approvalStatus
+      if (!approval) return null
+      const isDelete = approval.action === 'DELETE'
+      if (approval.status === 'PENDING') {
+        return {
+          label: t(isDelete ? 'expenses.approval.pendingDelete' : 'expenses.approval.pendingUpdate'),
+          cls: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700',
+          title: approval.createdAt ? `${t('expenses.approval.requestedAt') || 'Requested on'} ${formatDateShort(approval.createdAt)}` : ''
+        }
+      }
+      if (approval.status === 'REJECTED') {
+        return {
+          label: t(isDelete ? 'expenses.approval.rejectedDelete' : 'expenses.approval.rejectedUpdate'),
+          cls: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800',
+          title: approval.notes || ''
+        }
+      }
+      return null
+    }
+
+    const approvalRowClass = (tx) => {
+      const status = tx?.approvalStatus?.status
+      if (status === 'PENDING') return 'bg-amber-50 dark:bg-amber-900/20'
+      if (status === 'REJECTED') return 'bg-red-50 dark:bg-red-900/10'
+      return ''
     }
     const formatSource = (tx) => {
       const label = tx.source || tx.refType || ''
@@ -527,6 +556,8 @@ export default {
       isRTL,
       txTypeLabel,
       displayDescription,
+      approvalBadge,
+      approvalRowClass,
       loadTreasuries,
       isAdmin,
       detailPanel,

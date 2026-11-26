@@ -59,9 +59,8 @@
             :items="contractorOptions"
             :all-items="contractorOptions"
             itemLabel="name"
-            :placeholder="filters.moduleSelected ? ($t('placeholders.searchContractor') || 'Search contractor...') : ($t('payments.selectModuleFirst') || 'Select module first')"
+            :placeholder="$t('placeholders.searchContractor') || 'Search contractor...'"
             :inputClass="fieldClass"
-            :disabled="!filters.moduleSelected"
             @select="handleContractorSelect"
           />
         </div>
@@ -187,12 +186,15 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 bg-white">
-          <tr v-for="(payment, index) in filteredPayments" :key="payment.id || index" :data-focus-id="payment.id">
+          <tr v-for="(payment, index) in filteredPayments" :key="payment.id || index" :data-focus-id="payment.id" :class="approvalRowClass(payment)">
             <td class="px-4 py-3 theme-text-primary">{{ index + 1 }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ formatDate(paymentDate(payment)) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentSite(payment) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentModule(payment) }}</td>
-            <td class="px-4 py-3 theme-text-primary">{{ paymentContractor(payment) }}</td>
+            <td class="px-4 py-3 theme-text-primary">
+              {{ paymentContractor(payment) }}
+              <Badge v-if="approvalBadge(payment)" variant="outline" :class="approvalBadge(payment).cls" :title="approvalBadge(payment).title" size="sm">{{ approvalBadge(payment).label }}</Badge>
+            </td>
             <td class="px-4 py-3 theme-text-primary">{{ formatAmount(payment.amount) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentMethodLabel(payment) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentTreasury(payment) }}</td>
@@ -204,6 +206,8 @@
                   variant="outline"
                   size="sm"
                   class="px-3 py-1.5 text-xs font-medium"
+                  :disabled="isPaymentPending(payment)"
+                  :title="isPaymentPending(payment) ? $t('payments.editDisabledPending') || 'Cannot edit: a change is already pending approval' : undefined"
                   @click="openEdit(payment)"
                 >
                   {{ $t('labels.edit') || 'Edit' }}
@@ -213,7 +217,8 @@
                   variant="destructive"
                   size="sm"
                   class="px-3 py-1.5 text-xs font-medium"
-                  :disabled="cancellingId === payment.id"
+                  :disabled="cancellingId === payment.id || isPaymentPending(payment)"
+                  :title="isPaymentPending(payment) ? $t('payments.cancelDisabledPending') || 'Cannot cancel: a change is already pending approval' : undefined"
                   @click="confirmCancel(payment)"
                 >
                   {{ cancellingId === payment.id ? ($t('labels.loading') || 'Loading...') : ($t('payments.cancelPayment') || 'Cancel') }}
@@ -262,6 +267,7 @@ import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import SortIcon from '@/components/shared/SortIcon.vue'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { useRealtime } from '@/composables/useRealtime'
 import { debounce } from '@/utils/debounce'
 import { isPendingApproval, pendingApprovalToast } from '@/utils/approval'
@@ -283,7 +289,8 @@ export default {
     DateField,
     SearchDropdown,
     SortIcon,
-    Button
+    Button,
+    Badge
   },
   setup() {
     const { locale, t } = useI18n()
@@ -369,6 +376,38 @@ export default {
     }
     const paymentTreasury = (payment) => textValue(payment.treasury || payment.treasuryRef?.name || payment.sourceAccount || payment.wallet || '-')
     const paymentNotes = (payment) => textValue(payment.notes || '-')
+
+    // Pending-edit / pending-delete badges, mirroring the Expenses pattern.
+    const approvalBadge = (payment) => {
+      const approval = payment?.approvalStatus
+      if (!approval) return null
+      const isDelete = approval.action === 'DELETE'
+      if (approval.status === 'PENDING') {
+        return {
+          label: t(isDelete ? 'expenses.approval.pendingDelete' : 'expenses.approval.pendingUpdate'),
+          cls: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700',
+          title: approval.createdAt ? `${t('expenses.approval.requestedAt') || 'Requested at'} ${formatDate(approval.createdAt)}` : ''
+        }
+      }
+      if (approval.status === 'REJECTED') {
+        return {
+          label: t(isDelete ? 'expenses.approval.rejectedDelete' : 'expenses.approval.rejectedUpdate'),
+          cls: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800',
+          title: approval.notes || ''
+        }
+      }
+      return null
+    }
+
+    const approvalRowClass = (payment) => {
+      const status = payment?.approvalStatus?.status
+      if (status === 'PENDING') return 'bg-amber-50 dark:bg-amber-900/20'
+      if (status === 'REJECTED') return 'bg-red-50 dark:bg-red-900/10'
+      return ''
+    }
+
+    const isPaymentPending = (payment) => payment?.approvalStatus?.status === 'PENDING'
+
     const uniqueByName = (items = [], labelKey = 'name') => {
       const seen = new Set()
       return items.filter(item => {
@@ -388,7 +427,21 @@ export default {
       { value: 'extract', label: t('extracts.title') || 'Extracts' }
     ]))
 
-    const contractorOptions = computed(() => contractorFilterOptions.value)
+    const contractorOptions = computed(() =>
+      contractorFilterOptions.value.map((c) => ({
+        ...c,
+        _types: contractorTypes(c)
+      }))
+    )
+
+    const contractorTypes = (c) => {
+      const types = []
+      if (c?.availableForSupplies) types.push(t('supply.title') || 'Supply')
+      if (c?.availableForTransports) types.push(t('transport.transport') || 'Transport')
+      if (c?.availableForRentals || c?.availableForEquipmentRental) types.push(t('rentals.rentalList') || 'Equipment Rental')
+      if (c?.availableForExtracts || c?.availableForExports) types.push(t('extracts.title') || 'Extracts')
+      return types.join(' · ')
+    }
 
     const paymentMethodOptions = computed(() => uniqueByName(
       payments.value
@@ -478,8 +531,11 @@ export default {
 
     useRealtime({
       channel: 'payments',
-      events: ['payment_created', 'payment_deleted'],
-      handler: debounce(() => { loadPayments() }, 300),
+      events: ['payment_created', 'payment_deleted', 'approval_completed', 'approval_rejected'],
+      handler: debounce((event, data) => {
+        if (event === 'payment_created' || event === 'payment_deleted') { loadPayments(); return }
+        if ((event === 'approval_completed' || event === 'approval_rejected') && data?.module === 'PAYMENT') { loadPayments() }
+      }, 300),
     })
 
     const applyFilters = () => {
@@ -511,16 +567,13 @@ export default {
       }
     }
 
+    // Contractor filter is never gated behind a module: it lists every
+    // contractor across all account types. Choosing a module only narrows it.
     const loadContractorOptions = async (moduleValue) => {
-      if (!moduleValue) {
-        contractorFilterOptions.value = []
-        return
-      }
-
       try {
         const res = await getContractors({
           pageSize: 1000,
-          mode: moduleValue
+          mode: moduleValue || ''
         })
         contractorFilterOptions.value = normalizeList(res?.data)
       } catch (error) {
@@ -561,9 +614,9 @@ export default {
       sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
     }
 
-    const resetFilters = () => {
+    const resetFilters = async () => {
       filters.value = createFilters()
-      contractorFilterOptions.value = []
+      await loadContractorOptions('')
     }
 
     const onPay = () => {
@@ -728,15 +781,20 @@ export default {
       ,
       formatAmount,
       loadReports,
-      openReport
+      openReport,
+      approvalBadge,
+      approvalRowClass,
+      isPaymentPending,
+      loadContractorOptions
     }
   },
-  mounted() {
-    this.applyFilters()
-    this.loadLocations()
-    this.loadTreasuries()
-    this.loadReports()
-  }
+    mounted() {
+      this.applyFilters()
+      this.loadLocations()
+      this.loadTreasuries()
+      this.loadReports()
+      this.loadContractorOptions('')
+    }
 }
 </script>
 
