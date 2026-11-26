@@ -214,7 +214,7 @@
 
                       <!-- Date -->
                       <td class="px-3 py-2">
-                        <DateField v-model="row.date" @keydown.enter.prevent="handleEnterKey(index, $event)" class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
+                        <DateField v-model="row.date" :default-to-today="true" @keydown.enter.prevent="handleEnterKey(index, $event)" class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
                       </td>
 
                       <!-- Hours -->
@@ -1034,8 +1034,10 @@ export default {
         const rowIndex = this.rows.indexOf(row)
         const rowElement = this.tableRef?.querySelector(`tbody tr:nth-child(${rowIndex + 1})`)
         rowElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-        const input = rowElement?.querySelector('input, select, textarea') || row.hoursInput
-        input?.focus()
+        requestAnimationFrame(() => {
+          const input = rowElement?.querySelector('input, select, textarea') || row.hoursInput
+          input?.focus()
+        })
       })
     },
     async save() {

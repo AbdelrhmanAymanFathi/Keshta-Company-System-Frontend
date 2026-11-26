@@ -532,7 +532,7 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium theme-text-secondary">{{ t('treasury.date') }}</label>
-          <DateField v-model="depositForm.date" />
+          <DateField v-model="depositForm.date" :default-to-today="true" />
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium theme-text-secondary">{{ t('treasury.settlementDate') }}</label>

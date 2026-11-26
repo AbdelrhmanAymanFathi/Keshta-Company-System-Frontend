@@ -316,7 +316,7 @@
                       <td class="px-4 py-3 text-center text-sm theme-text-secondary">{{ index + 1 }}</td>
                       <!-- Row Date -->
                       <td class="px-3 py-2">
-                        <DateField v-model="row.date"
+                        <DateField v-model="row.date" :default-to-today="true"
                           @keydown.enter.prevent="handleEnterKey(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus text-sm" />
                       </td>
@@ -720,7 +720,9 @@ export default {
         const row = this.tableRef?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-        row.querySelector('input, select, textarea')?.focus()
+        requestAnimationFrame(() => {
+          row.querySelector('input, select, textarea')?.focus()
+        })
       })
     },
     isStep1Valid() {

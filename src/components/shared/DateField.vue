@@ -85,8 +85,9 @@ export default {
     placeholder: { type: String, default: 'dd/MM/yyyy' },
     // When the bound value is empty (new record), seed the field with today's
     // local date so Tab passes through without any picker/typing interaction.
-    // Set to false for filter/optional date fields that should stay empty.
-    defaultToToday: { type: Boolean, default: true }
+    // Opt-in via :default-to-today="true"; must ONLY be set on the main
+    // required date of creation forms. Never on filters/settlement/optional/edit dates.
+    defaultToToday: { type: Boolean, default: false }
   },
   emits: ['update:modelValue', 'keydown'],
   setup(props, { emit, attrs }) {

@@ -43,6 +43,7 @@
                       <CalendarDaysIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                       <DateField
                         v-model="commonData.dateFrom"
+                        :default-to-today="true"
                         class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition"
                       />
                     </div>
@@ -56,6 +57,7 @@
                       <CalendarDaysIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                       <DateField
                         v-model="commonData.dateTo"
+                        :default-to-today="true"
                         class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition"
                       />
                     </div>
@@ -920,7 +922,9 @@ export default {
         const row = this.tableRef?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-        row.querySelector('input, select, textarea')?.focus()
+        requestAnimationFrame(() => {
+          row.querySelector('input, select, textarea')?.focus()
+        })
       })
     },
     onLastFieldTab(index, event) {
