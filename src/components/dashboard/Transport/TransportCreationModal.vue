@@ -499,7 +499,7 @@ export default {
     return {
       currentStep: 1,
       commonData: {
-        date: '',
+        date: getTodayISO(),
         item: null,
         location: null,
         vehicle: null,
@@ -1036,7 +1036,7 @@ export default {
         // per-row variable fields
         count: 1,
         distanceKm: 0,
-        date: '',
+        date: this.commonData.date || getTodayISO(),
         highlightedVehicleIndex: -1
       }
       // rows inherit the header-selected vehicle by default

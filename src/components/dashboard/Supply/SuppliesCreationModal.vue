@@ -935,8 +935,10 @@ export default {
         const row = this.rowsContainer?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-        const firstInput = row.querySelector('input:not([type="hidden"]):not(:disabled)')
-        firstInput?.focus({ preventScroll: true })
+        requestAnimationFrame(() => {
+          const firstInput = row.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')
+          firstInput?.focus({ preventScroll: true })
+        })
       })
     },
 

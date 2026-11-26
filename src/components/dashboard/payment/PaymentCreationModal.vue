@@ -81,6 +81,7 @@
                       </label>
                       <div class="relative">
                         <select
+                          ref="moduleSelect"
                           v-model="selectedModule"
                           :class="[fieldClass, isRTL ? 'text-right' : 'text-left', selectedModule ? 'pe-10' : '']"
                           :dir="isRTL ? 'rtl' : 'ltr'"
@@ -162,7 +163,7 @@
                   {{ step2Title }}
                 </h3>
 
-                <div class="overflow-x-auto rounded-xl border border-gray-200">
+                <div class="overflow-x-auto rounded-xl border border-gray-200" @focusin="scrollFieldIntoView($event)">
                   <table ref="tableRef" class="min-w-full divide-y divide-gray-200">
                     <thead class="sticky top-0 z-10" style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
                       <tr>
@@ -187,7 +188,7 @@
                               :placeholder="row.module ? searchContractorPlaceholder : selectModuleFirstPlaceholder"
                               :inputClass="fieldClass"
                               :dir="isRTL ? 'rtl' : 'ltr'"
-                              :disabled="!row.module || !row.contractors.length"
+                              :disabled="!row.contractors.length"
                               teleportTarget="body"
                               clearable
                               :clearAriaLabel="clearLabel"
@@ -290,6 +291,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
+import { useEntryRow } from '@/composables/useEntryRow'
 import {
   ArrowRight as ArrowRightIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -342,8 +344,11 @@ export default {
     const submitError = ref('')
     const isSaving = ref(false)
     const skipPersistOnClose = ref(false)
+    const moduleSelect = ref(null)
 
-    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'
+    const { scrollFieldIntoView } = useEntryRow()
+
+    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 scroll-mb-[8rem]'
 
     const createRow = (overrides = {}) => ({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2),
@@ -452,19 +457,17 @@ export default {
     }
 
     async function loadContractorsForRow(row) {
-      if (!row.module) {
-        row.contractors = []
-        row.contractor = null
-        row._contractorSearch = ''
-        return
-      }
-
       try {
+        // Contractors are never gated behind the account type: load every
+        // contractor across all modules, and let the user optionally narrow.
         const res = await getContractors({
           pageSize: 1000,
-          mode: row.module
+          mode: row.module || ''
         })
-        row.contractors = normalizeList(res?.data)
+        row.contractors = normalizeList(res?.data).map((c) => ({
+          ...c,
+          _types: contractorTypes(c)
+        }))
 
         if (row.contractor?.id) {
           const match = row.contractors.find(contractor => idsEqual(contractor.id, row.contractor.id))
@@ -475,6 +478,15 @@ export default {
         console.error('Failed to load contractors', error)
         row.contractors = []
       }
+    }
+
+    const contractorTypes = (c) => {
+      const types = []
+      if (c?.availableForSupplies) types.push(t('supply.title') || 'Supply')
+      if (c?.availableForTransports) types.push(t('transport.transport') || 'Transport')
+      if (c?.availableForRentals || c?.availableForEquipmentRental) types.push(t('rentals.rentalList') || 'Equipment Rental')
+      if (c?.availableForExtracts || c?.availableForExports) types.push(t('extracts.title') || 'Extracts')
+      return types.join(' · ')
     }
 
     const handleSiteSelect = (site) => {
@@ -506,6 +518,14 @@ export default {
     }
 
     const handleStep1FieldKeydown = (event, field) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        if (field === 'date') {
+          requestAnimationFrame(() => { moduleSelect.value?.focus() })
+        }
+        return
+      }
+
       if (event.key !== 'Delete') return
 
       if (field === 'date' && selectedDate.value) {
@@ -816,6 +836,7 @@ export default {
       paymentMethodOptions,
       treasuryOptions,
       fieldClass,
+      scrollFieldIntoView,
       isSubmitDisabled,
       totalAmountDisplay,
       handleSiteSelect,
@@ -842,6 +863,7 @@ export default {
       selectedPaymentMethod,
       handleEnterKey,
       onLastFieldTab,
+      moduleSelect,
       ArrowRightIcon,
       ArrowLeftIcon,
       CheckIcon,
