@@ -51,7 +51,7 @@
           :locale="locale"
           :dir="direction"
           :week-starts-on="0"
-          :initial-focus="false"
+          :initial-focus="true"
           @update:model-value="onCalendarSelect"
         />
       </PopoverContent>
@@ -71,7 +71,8 @@ import {
   formatDateDMY,
   parseDateDMY,
   formatToISODate,
-  parseISODateToDate
+  parseISODateToDate,
+  getTodayISO
 } from '../../utils/dateUtils'
 
 export default {
@@ -81,7 +82,11 @@ export default {
   props: {
     modelValue: { type: String, default: '' },
     disabled: { type: Boolean, default: false },
-    placeholder: { type: String, default: 'dd/MM/yyyy' }
+    placeholder: { type: String, default: 'dd/MM/yyyy' },
+    // When the bound value is empty (new record), seed the field with today's
+    // local date so Tab passes through without any picker/typing interaction.
+    // Set to false for filter/optional date fields that should stay empty.
+    defaultToToday: { type: Boolean, default: true }
   },
   emits: ['update:modelValue', 'keydown'],
   setup(props, { emit, attrs }) {
@@ -92,6 +97,10 @@ export default {
     const suppressCloseAutoFocus = ref(false)
     const rootRef = ref(null)
     const direction = computed(() => locale.value === 'ar' ? 'rtl' : 'ltr')
+    const todayISO = computed(() => getTodayISO())
+    // Tracks whether we already seeded an empty value with today's date, so a
+    // user-initiated clear is not overridden back to today.
+    const hasDefaulted = ref(false)
 
     const parsedClasses = computed(() => {
       const raw = attrs.class
@@ -215,7 +224,8 @@ export default {
       if (el && typeof el.select === 'function' && parseDateDMY(internalValue.value)) {
         el.select()
       }
-      openCalendar()
+      // Do not auto-open the picker on focus: Tab must pass through the date
+      // field without forcing picker interaction. The picker opens on click.
     }
 
     function onBlur(event) {
@@ -284,7 +294,14 @@ export default {
     watch(
       () => props.modelValue,
       (value) => {
-        if (!isFocused.value) {
+        const empty = value == null || value === ''
+        // Seed new (empty) records with today's local date so the field is never
+        // blank and Tab passes through without any picker or typing interaction.
+        if (empty && props.defaultToToday && !hasDefaulted.value) {
+          hasDefaulted.value = true
+          internalValue.value = formatDateDMY(todayISO.value)
+          emit('update:modelValue', todayISO.value)
+        } else if (!empty && !isFocused.value) {
           internalValue.value = formatDateDMY(value)
         }
       },
@@ -307,7 +324,9 @@ export default {
       openCalendar,
       handleInputClick,
       onKeyDown,
-      onCalendarSelect
+      onCalendarSelect,
+      todayISO,
+      hasDefaulted
     }
   }
 }

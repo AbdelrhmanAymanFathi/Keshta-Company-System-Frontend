@@ -43,23 +43,24 @@
       @mousedown.prevent
     >
       <div v-if="filteredItems.length" class="space-y-0.5">
-        <div
-          v-for="(item, i) in filteredItems"
-          :key="getKey(item, i)"
-          ref="optionItems"
-          :id="getOptionId(i)"
-          role="option"
-          :aria-selected="i === highlightedIndex"
-          @mousedown.prevent="selectItem(item)"
-          @pointerdown.prevent="selectItem(item)"
-          @mouseenter="highlightedIndex = i"
-          :class="[
-            'cursor-pointer select-none rounded-md px-2.5 py-1.5 text-sm transition-colors',
-            i === highlightedIndex ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-accent/50 text-foreground'
-          ]"
-        >
-          {{ getLabel(item) }}
-        </div>
+          <div
+            v-for="(item, index) in filteredItems"
+            :key="getKey(item, index)"
+            ref="optionItems"
+            :id="getOptionId(index)"
+            role="option"
+            :aria-selected="index === highlightedIndex"
+            @mousedown.prevent="selectItem(item)"
+            @pointerdown.prevent="selectItem(item)"
+            @mouseenter="highlightedIndex = index"
+            :class="[
+              'cursor-pointer select-none rounded-md px-2.5 py-1.5 text-sm transition-colors flex items-center',
+              index === highlightedIndex ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-accent/50 text-foreground'
+            ]"
+          >
+            {{ getLabel(item) }}
+            <span v-if="item._types" class="ml-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ item._types }}</span>
+          </div>
       </div>
       <div v-else class="px-2.5 py-2 text-sm text-muted-foreground select-none">
         {{ noResultsText }}

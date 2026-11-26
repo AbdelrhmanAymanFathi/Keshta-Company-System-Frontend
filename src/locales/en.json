@@ -549,6 +549,8 @@
     "confirmWithdrawal": "This will reduce contractor balance. Continue?",
     "createFailed": "Failed to create payment",
     "cancelPayment": "Cancel",
+    "editDisabledPending": "Cannot edit: a change is already pending approval",
+    "cancelDisabledPending": "Cannot cancel: a change is already pending approval",
     "confirmCancelPayment": "Are you sure you want to cancel this payment? The amount will be returned to the treasury and the contractor balance will be reversed.",
     "cancelSuccess": "Payment cancelled",
     "cancelFailed": "Failed to cancel payment",

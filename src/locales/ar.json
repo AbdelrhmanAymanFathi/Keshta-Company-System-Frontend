@@ -551,6 +551,8 @@
     "confirmWithdrawal": "سيؤدي ذلك إلى تخفيض رصيد المقاول. هل تود المتابعة؟",
     "createFailed": "فشل في إنشاء الدفعة",
     "cancelPayment": "إلغاء",
+    "editDisabledPending": "لا يمكن التعديل: هناك تغيير قيد الموافقة",
+    "cancelDisabledPending": "لا يمكن الإلغاء: هناك تغيير قيد الموافقة",
     "confirmCancelPayment": "هل أنت متأكد من إلغاء هذه الدفعة؟ سيتم إرجاع المبلغ للخزينة وعكس رصيد المقاول.",
     "cancelSuccess": "تم إلغاء الدفعة",
     "cancelFailed": "فشل في إلغاء الدفعة",
