@@ -57,6 +57,7 @@
                       <div class="relative">
                         <DateField
                           v-model="selectedDate"
+                          :default-to-today="true"
                           :class="[fieldClass, isRTL ? 'text-right' : 'text-left', selectedDate ? 'pe-10' : '']"
                           :dir="isRTL ? 'rtl' : 'ltr'"
                           @keydown="handleStep1FieldKeydown($event, 'date')"
@@ -163,7 +164,10 @@
                   {{ step2Title }}
                 </h3>
 
-                <div class="overflow-x-auto rounded-xl border border-gray-200" @focusin="scrollFieldIntoView($event)">
+                <!-- Pinned totals strip: always visible, never clipped by scrolling -->
+                <StickyTotalsStrip :label="totalLabel" :total="totalAmountDisplay" />
+
+                <div class="overflow-x-auto overflow-y-auto rounded-xl border border-gray-200 max-h-[calc(100vh-30rem)]" @focusin="scrollFieldIntoView($event)">
                   <table ref="tableRef" class="min-w-full divide-y divide-gray-200">
                     <thead class="sticky top-0 z-10" style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
                       <tr>
@@ -262,20 +266,15 @@
                     <span>{{ backLabel }}</span>
                   </ShadcnButton>
 
-                  <div class="flex flex-col gap-3 sm:items-end">
-                    <div class="text-sm font-medium theme-text-secondary">
-                      {{ totalLabel }}: <span class="font-semibold theme-text-primary">{{ totalAmountDisplay }}</span>
-                    </div>
-                    <ShadcnButton variant="outline" size="native"
-                      type="button"
-                      class="theme-button inline-flex items-center justify-center gap-2 px-10 py-3"
-                      :disabled="isSubmitDisabled || isSaving"
-                      @click="savePayment"
-                    >
-                      <span>{{ isSaving ? savingLabel : saveLabel }}</span>
-                      <CheckIcon class="h-5 w-5" />
-                    </ShadcnButton>
-                  </div>
+                  <ShadcnButton variant="outline" size="native"
+                    type="button"
+                    class="theme-button inline-flex items-center justify-center gap-2 px-10 py-3"
+                    :disabled="isSubmitDisabled || isSaving"
+                    @click="savePayment"
+                  >
+                    <span>{{ isSaving ? savingLabel : saveLabel }}</span>
+                    <CheckIcon class="h-5 w-5" />
+                  </ShadcnButton>
                 </div>
               </div>
             </div>
@@ -290,8 +289,9 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
-import { useEntryRow } from '@/composables/useEntryRow'
+import { useStickyTotals } from '@/composables/useStickyTotals'
 import {
   ArrowRight as ArrowRightIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -315,6 +315,7 @@ export default {
   components: {
     DateField,
     SearchDropdown,
+    StickyTotalsStrip,
     ArrowRightIcon,
     ArrowLeftIcon,
     CheckIcon,
@@ -346,9 +347,12 @@ export default {
     const skipPersistOnClose = ref(false)
     const moduleSelect = ref(null)
 
-    const { scrollFieldIntoView } = useEntryRow()
+    const {
+      fieldScrollClass,
+      scrollFieldIntoView
+    } = useStickyTotals()
 
-    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 scroll-mb-[8rem]'
+    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 ' + fieldScrollClass
 
     const createRow = (overrides = {}) => ({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2),
@@ -693,6 +697,7 @@ export default {
       const newRow = rows.value[rows.value.length - 1]
       await loadContractorsForRow(newRow)
       await nextTick()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
       focusRowInput(rows.value.length - 1)
     }
 

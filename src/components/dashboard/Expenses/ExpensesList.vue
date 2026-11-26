@@ -2095,6 +2095,16 @@ rows: [],
       if (isLastField && (isTab || event.key === 'Enter')) {
         event.preventDefault()
         this.addRow()
+        this.$nextTick(() => {
+          const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
+          const lastRow = rows[rows.length - 1]
+          if (!lastRow) return
+          lastRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          requestAnimationFrame(() => {
+            const input = lastRow.querySelector('td:nth-child(2) input, input, select, textarea')
+            input?.focus()
+          })
+        })
         return
       }
 
