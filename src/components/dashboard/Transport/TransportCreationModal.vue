@@ -291,8 +291,8 @@
             </div>
 
             <!-- Table for Variable Data (Trips) -->
-            <div class="transport-rows-container relative border border-gray-200 rounded-lg p-2">
-              <div class="overflow-x-auto w-full">
+            <div class="relative border border-gray-200 rounded-lg p-2" @focusin="scrollFieldIntoView($event)">
+              <div class="overflow-x-auto overflow-y-auto w-full max-h-[calc(100vh-30rem)]">
                 <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
                     <tr>
@@ -318,26 +318,26 @@
                       <td class="px-3 py-2">
                         <DateField v-model="row.date" :default-to-today="true"
                           @keydown.enter.prevent="handleEnterKey(index, $event)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus text-sm" />
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus text-sm scroll-mb-[8rem]" />
                       </td>
                       <!-- Discount -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.discount" step="0.01"
                           @keydown.enter.prevent="handleEnterKey(index, $event)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Count -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.count" min="1" step="1"
                           @keydown.enter.prevent="handleEnterKey(index, $event)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Distance per Row -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.distanceKm" step="0.1" min="0"
                           @keydown.enter.prevent="handleEnterKey(index, $event)"
                           @keydown.tab="onLastFieldTab(index, $event)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Total per Row -->
                       <td class="px-3 py-2 text-sm font-semibold theme-text">
@@ -362,22 +362,14 @@
               </div>
             </div>
             <!-- Totals -->
-            <div
-              class="bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold mt-8">
-              <div class="flex items-center justify-end gap-3">
-                <span class="theme-text-secondary">{{ $t('transport.subtotal') }}:</span>
-                <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(subtotal) }}</span>
-              </div>
-              <div class="flex items-center justify-end gap-3">
-                <span class="theme-text-secondary">{{ $t('transport.totalDiscount') }}:</span>
-                <span class="text-red-600 min-w-32 text-end">-{{ formatNumber(totalDiscount) }}</span>
-              </div>
-              <div
-                class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                <span class="theme-accent-muted">{{ $t('transport.grandTotal') }}:</span>
-                <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-              </div>
-            </div>
+            <StickyTotalsStrip
+              :values="[
+                { label: $t('transport.subtotal'), value: formatNumber(subtotal) },
+                { label: $t('transport.totalDiscount'), value: '- ' + formatNumber(totalDiscount) },
+                { label: $t('transport.grandTotal'), value: formatNumber(grandTotal) }
+              ]"
+              :count="rows.length"
+            />
             <!-- Save / Back Buttons -->
             <div class="mt-10 flex justify-end gap-6">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
@@ -460,6 +452,7 @@ import {
 } from '@acme/icon-packs/legacy'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
@@ -478,6 +471,7 @@ export default {
     ArrowRightIcon
     ,SearchDropdown,
     DateField,
+    StickyTotalsStrip,
     ConfirmDialog
   },
   props: {
@@ -675,6 +669,15 @@ export default {
     }
   },
   methods: {
+    scrollFieldIntoView(event) {
+      const el = event && event.target
+      if (!(el instanceof HTMLElement)) return
+      this.$nextTick(() => {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+        })
+      })
+    },
     locLabel(loc) {
       if (!loc) return ''
       return loc.name + (loc.parentName ? ` (${loc.parentName})` : '')

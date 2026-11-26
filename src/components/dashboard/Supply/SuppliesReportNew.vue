@@ -40,20 +40,17 @@
         <!-- Contractor -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.contractor') }}</label>
-          <div class="relative">
-            <input v-model="filters.contractorSearch" @focus="filters.showContractorDropdown = true"
-              @blur="closeDropdownDelayed('showContractorDropdown')" type="text"
-              :placeholder="$t('placeholders.searchContractor')"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
-            <div v-if="filters.showContractorDropdown && filteredContractors.length"
-              class="absolute top-full left-0 right-0 bg-white border border-gray-300 border-t-0 rounded-b-md shadow-lg z-10 max-h-48 overflow-y-auto mt-0">
-              <div v-for="contractor in filteredContractors" :key="contractor.id"
-                @click="filters.contractorId = contractor.id; filters.contractorSearch = contractor.name; filters.showContractorDropdown = false"
-                class="px-3 py-2 theme-hover-soft cursor-pointer text-sm border-b border-gray-100 last:border-b-0">
-                {{ contractor.name }}
-              </div>
-            </div>
-          </div>
+          <SearchDropdown
+            v-model="filters.contractorSearch"
+            :items="contractors"
+            :all-items="contractors"
+            itemLabel="name"
+            :placeholder="$t('placeholders.searchContractor')"
+            clearable
+            :clear-aria-label="$t('labels.clear')"
+            @select="(sel) => { filters.contractorId = sel?.id ?? ''; filters.contractorSearch = sel?.name || '' }"
+            @clear="() => { filters.contractorId = ''; filters.contractorSearch = '' }"
+          />
         </div>
 
         <!-- Location -->
@@ -274,6 +271,7 @@ import { getSuppliesReportData, downloadSuppliesReport, getContractors, getLocat
 import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
+import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
@@ -281,7 +279,7 @@ import { formatToISODate } from '@/utils/dateUtils'
 
 export default {
   name: 'SuppliesReport',
-  components: { DateField, SortableDateHeader },
+  components: { DateField, SortableDateHeader, SearchDropdown },
   setup() {
     const downloading = ref(false)
     const error = ref(null)
@@ -318,7 +316,7 @@ export default {
     const loadFilterData = async () => {
       try {
         const [contractorsRes, locationsRes, itemsRes, vehiclesRes] = await Promise.all([
-          getContractors({ pageSize: 1000, mode: 'supply' }),
+          getContractors({ pageSize: 1000 }),
           getLocations(),
           getExportItems({ mode: 'supply' }),
           getVehicles({ pageSize: 1000 })

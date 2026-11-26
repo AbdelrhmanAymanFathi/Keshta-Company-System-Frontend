@@ -252,7 +252,7 @@
             </div>
 
             <!-- Table for Variable Data -->
-            <div ref="rowsContainer" class="supply-rows-container mb-8 relative border border-gray-200 rounded-lg p-2"
+            <div ref="rowsContainer" class="supply-rows-container mb-8 relative border border-gray-200 rounded-lg p-2 overflow-y-auto max-h-[calc(100vh-30rem)]"
               @focusin="onRowFocusIn">
                 <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
@@ -472,36 +472,7 @@
             </div>
 
             <!-- Totals -->
-            <div
-              class="sticky bottom-0 z-10 bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold">
-              <template v-if="isPetroleum">
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.transportTotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(transportGrandTotal) }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                  <span class="theme-accent-muted">{{ $t('labels.supplierDue') }}:</span>
-                  <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.subtotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(subtotal) }}</span>
-                </div>
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.totalDiscount') }}:</span>
-                  <span class="text-red-600 min-w-32 text-end">-{{ formatNumber(totalDiscount) }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                  <span class="theme-accent-muted">{{ $t('labels.grandTotal') }}:</span>
-                  <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-                </div>
-              </template>
-            </div>
-
+            <StickyTotalsStrip :values="totalsValues" :count="rows.length" />
             <!-- Save / Back Buttons -->
             <div class="mt-10 flex justify-end gap-6">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
@@ -573,6 +544,7 @@ import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import TransportCreationModal from '@/components/dashboard/Transport/TransportCreationModal.vue'
 import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 
 export default {
@@ -594,6 +566,7 @@ export default {
     SearchDropdown,
     TransportCreationModal,
     DateField,
+    StickyTotalsStrip,
     ConfirmDialog
   },
   props: {
@@ -750,6 +723,21 @@ export default {
 
     grandTotal() {
       return Math.max(0, this.subtotal - this.totalDiscount)
+    },
+
+    totalsValues() {
+      const fmt = (v) => this.formatNumber(v)
+      if (this.isPetroleum) {
+        return [
+          { label: this.$t('labels.transportTotal'), value: fmt(this.transportGrandTotal) },
+          { label: this.$t('labels.supplierDue'), value: fmt(this.grandTotal) }
+        ]
+      }
+      return [
+        { label: this.$t('labels.subtotal'), value: fmt(this.subtotal) },
+        { label: this.$t('labels.totalDiscount'), value: '- ' + fmt(this.totalDiscount) },
+        { label: this.$t('labels.grandTotal'), value: fmt(this.grandTotal) }
+      ]
     },
 
     isRTL() {

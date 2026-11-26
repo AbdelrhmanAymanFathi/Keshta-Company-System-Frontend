@@ -81,6 +81,10 @@ function createHandler(el) {
 
     if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return
 
+    // Let element handlers (e.g. add-a-new-row from the last field) run first;
+    // if a Tab was already claimed, do not interfere.
+    if (event.defaultPrevented) return
+
     const list = focusables(el)
     if (!list.length) {
       event.preventDefault()
@@ -96,6 +100,7 @@ function createHandler(el) {
       return
     }
 
+    // Only wrap at the real edges of the modal; never in the middle of a row.
     if (event.shiftKey && active === first) {
       event.preventDefault()
       last.focus()

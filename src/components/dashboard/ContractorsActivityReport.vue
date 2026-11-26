@@ -84,18 +84,21 @@
           </select>
         </div>
 
-        <!-- Contractor Selection -->
+        <!-- Contractor Selection: always enabled, searches every contractor across
+             all sections. Choosing a section only narrows the results. -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('contractor') }}</label>
-          <select 
-            v-model="filters.contractorId"
-            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none theme-input-focus"
-          >
-            <option value="">{{ t('allContractors') }}</option>
-            <option v-for="c in contractors" :key="c.id" :value="c.id">
-              {{ (isRTL && c.arName) ? c.arName : c.name }}
-            </option>
-          </select>
+          <SearchDropdown
+            v-model="contractorSearch"
+            :items="contractors"
+            :all-items="contractors"
+            itemLabel="name"
+            :placeholder="t('allContractors')"
+            clearable
+            :clear-aria-label="t('labels.clear') || 'Clear'"
+            @select="(sel) => { filters.contractorId = sel?.id ?? ''; contractorSearch = sel?.name || '' }"
+            @clear="() => { filters.contractorId = ''; contractorSearch = '' }"
+          />
         </div>
 
         <!-- Start Date -->
@@ -497,6 +500,7 @@ import { useI18n } from 'vue-i18n'
 import { getContractors, getContractorsActivityReportData, getLocations, getContractorUnplacedEntries, setContractorEntryLocation } from '@/api'
 import { useAuth } from '@/composables/useAuth'
 import DateField from '../shared/DateField.vue'
+import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
 import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
@@ -505,7 +509,7 @@ import { formatToISODate } from '@/utils/dateUtils'
 
 export default {
   name: 'ContractorsActivityReport',
-  components: { DateField, SortableDateHeader },
+  components: { DateField, SortableDateHeader, SearchDropdown },
   setup() {
     const { locale } = useI18n()
     const isRTL = computed(() => locale.value === 'ar')
@@ -538,6 +542,8 @@ export default {
       onlyAddedAndReversals: false,
       reportVariant: 'simple'
     })
+
+    const contractorSearch = ref('')
 
     const duesTotals = computed(() => items.value.reduce((acc, r) => {
       acc.outstandingBefore += Number(r.outstandingBefore) || 0
@@ -908,6 +914,7 @@ export default {
       downloading,
       error,
       contractors,
+      contractorSearch,
       locations,
       areas,
       items,

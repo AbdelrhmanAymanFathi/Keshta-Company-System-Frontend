@@ -244,7 +244,7 @@
                 </ShadcnButton>
               </div>
 
-              <div class="extract-rows-container mb-8 relative border border-gray-200 rounded-lg p-2">
+              <div class="relative border border-gray-200 rounded-lg p-2 overflow-y-auto max-h-[calc(100vh-30rem)]" @focusin="scrollFieldIntoView($event)">
                 <div class="overflow-x-auto w-full">
                   <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                     <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
@@ -286,7 +286,7 @@
                             step="1"
                             @input="syncRowTotal(row)"
                             @keydown.enter.prevent="handleEnterKey(index, $event)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         
@@ -298,7 +298,7 @@
                             step="0.01"
                             @input="syncRowTotal(row)"
                             @keydown.enter.prevent="handleEnterKey(index, $event)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         <td class="px-3 py-2">
@@ -310,7 +310,7 @@
                             @input="syncRowTotal(row)"
                             @keydown.tab="onLastFieldTab(index, $event)"
                             @keydown.enter.prevent="handleEnterKey(index, $event)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         <td class="px-3 py-2 text-sm font-semibold theme-text">
@@ -332,12 +332,10 @@
                 </div>
               </div>
 
-              <div class="bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold">
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.subtotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatCurrency(subtotal) }}</span>
-                </div>
-              </div>
+              <StickyTotalsStrip
+                :values="[{ label: $t('labels.subtotal'), value: formatCurrency(subtotal) }]"
+                :count="rows.length"
+              />
 
               <div class="mt-10 flex justify-end gap-6">
                 <ShadcnButton variant="outline" size="native"
@@ -394,6 +392,7 @@ import {
 } from '@acme/icon-packs/legacy'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import normalizeItem from '@/utils/normalizeItem'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
@@ -420,6 +419,7 @@ export default {
     CheckIcon,
     DocumentDuplicateIcon,
     TrashIcon,
+    StickyTotalsStrip,
     ConfirmDialog
   },
   emits: ['saved', 'close'],
@@ -509,6 +509,15 @@ export default {
     }
   },
   methods: {
+    scrollFieldIntoView(event) {
+      const el = event && event.target
+      if (!(el instanceof HTMLElement)) return
+      this.$nextTick(() => {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+        })
+      })
+    },
     getDefaultCommonData() {
       return {
         dateFrom: '',
