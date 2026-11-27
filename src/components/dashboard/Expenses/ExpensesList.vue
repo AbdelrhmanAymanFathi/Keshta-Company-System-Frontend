@@ -2129,7 +2129,8 @@ rows: [],
         subcategory: 'td:nth-child(5) input',
         category: 'td:nth-child(6) input',
         location: 'td:nth-child(7) input',
-        notes: 'td:nth-child(8) textarea'
+        settlementDate: 'td:nth-child(8) input',
+        notes: 'td:nth-child(9) textarea'
       }
 
       const target = row.querySelector(selectorMap[nextField])
