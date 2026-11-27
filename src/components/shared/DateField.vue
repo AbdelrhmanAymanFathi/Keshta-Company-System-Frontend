@@ -21,30 +21,32 @@
       @keydown="onKeyDown"
     />
 
-    <Popover v-model:open="calendarOpen">
-      <PopoverTrigger as-child tabindex="-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          tabindex="-1"
-          class="absolute end-1 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-transparent"
-          :disabled="disabled"
-          aria-label="Open calendar"
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <rect x="3.5" y="5" width="17" height="16" rx="2" />
-            <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
-          </svg>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        class="shadcn-ui w-auto p-0"
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      tabindex="-1"
+      class="absolute end-1 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-transparent"
+      :disabled="disabled"
+      aria-label="Open calendar"
+      @mousedown.prevent
+      @click="openCalendar"
+    >
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="16" rx="2" />
+        <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
+      </svg>
+    </Button>
+
+    <teleport to="body">
+      <div
+        v-if="calendarOpen"
+        ref="calendarPopupRef"
+        data-slot="popover-content"
+        class="date-field-calendar shadcn-ui fixed z-[9999] max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border bg-popover p-0 text-popover-foreground shadow-md"
         :dir="direction"
-        @open-auto-focus.prevent
-        @focus-outside.prevent
-        @close-auto-focus="onCloseAutoFocus"
+        :style="popupStyle"
+        @keydown.esc="calendarOpen = false"
       >
         <Calendar
           :model-value="selectedDate"
@@ -54,19 +56,18 @@
           :initial-focus="true"
           @update:model-value="onCalendarSelect"
         />
-      </PopoverContent>
-    </Popover>
+      </div>
+    </teleport>
   </div>
 </template>
 
 <script>
 import { CalendarDate } from '@internationalized/date'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   formatDateDMY,
   parseDateDMY,
@@ -78,7 +79,7 @@ import {
 export default {
   name: 'DateField',
   inheritAttrs: false,
-  components: { Button, Calendar, Input, Popover, PopoverContent, PopoverTrigger },
+  components: { Button, Calendar, Input },
   props: {
     modelValue: { type: String, default: '' },
     disabled: { type: Boolean, default: false },
@@ -95,8 +96,9 @@ export default {
     const internalValue = ref('')
     const calendarOpen = ref(false)
     const isFocused = ref(false)
-    const suppressCloseAutoFocus = ref(false)
     const rootRef = ref(null)
+    const calendarPopupRef = ref(null)
+    const popupStyle = ref({ visibility: 'hidden' })
     const direction = computed(() => locale.value === 'ar' ? 'rtl' : 'ltr')
     const todayISO = computed(() => getTodayISO())
     // Tracks whether we already seeded an empty value with today's date, so a
@@ -207,6 +209,78 @@ export default {
       if (!props.disabled) calendarOpen.value = true
     }
 
+    async function positionCalendarPopup() {
+      await nextTick()
+      const input = rootRef.value?.querySelector('[data-slot="input"]')
+      const popup = calendarPopupRef.value
+      if (!input || !popup) return
+
+      const visualViewport = window.visualViewport
+      const bounds = {
+        left: visualViewport?.offsetLeft || 0,
+        top: visualViewport?.offsetTop || 0,
+        width: visualViewport?.width || window.innerWidth,
+        height: visualViewport?.height || window.innerHeight
+      }
+      const rect = input.getBoundingClientRect()
+      const gap = 4
+      const margin = 8
+      const width = Math.min(popup.scrollWidth || 320, bounds.width - margin * 2)
+      const belowSpace = bounds.top + bounds.height - rect.bottom - gap - margin
+      const aboveSpace = rect.top - bounds.top - gap - margin
+
+      popupStyle.value = {
+        visibility: 'hidden',
+        left: '0px',
+        top: '0px',
+        width: `${width}px`,
+        maxHeight: `${Math.max(100, bounds.height - margin * 2)}px`
+      }
+      await nextTick()
+
+      const contentHeight = popup.scrollHeight
+      const placeBelow = belowSpace >= contentHeight ||
+        (aboveSpace < contentHeight && belowSpace >= aboveSpace)
+      const availableHeight = Math.max(100, placeBelow ? belowSpace : aboveSpace)
+      const height = Math.min(contentHeight, availableHeight)
+      const requestedLeft = direction.value === 'rtl' ? rect.right - width : rect.left
+      const minLeft = bounds.left + margin
+      const maxLeft = bounds.left + bounds.width - width - margin
+      const left = Math.min(Math.max(requestedLeft, minLeft), maxLeft)
+      const requestedTop = placeBelow ? rect.bottom + gap : rect.top - height - gap
+      const minTop = bounds.top + margin
+      const maxTop = bounds.top + bounds.height - height - margin
+      const top = Math.min(Math.max(requestedTop, minTop), maxTop)
+
+      popupStyle.value = {
+        position: 'fixed',
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        maxHeight: `${availableHeight}px`,
+        visibility: 'visible'
+      }
+    }
+
+    function removePositionListeners() {
+      window.removeEventListener('scroll', positionCalendarPopup, true)
+      window.removeEventListener('resize', positionCalendarPopup)
+      window.visualViewport?.removeEventListener('resize', positionCalendarPopup)
+      window.visualViewport?.removeEventListener('scroll', positionCalendarPopup)
+    }
+
+    watch(calendarOpen, (open) => {
+      removePositionListeners()
+      if (!open) return
+      window.addEventListener('scroll', positionCalendarPopup, true)
+      window.addEventListener('resize', positionCalendarPopup)
+      window.visualViewport?.addEventListener('resize', positionCalendarPopup)
+      window.visualViewport?.addEventListener('scroll', positionCalendarPopup)
+      positionCalendarPopup()
+    })
+
+    onBeforeUnmount(removePositionListeners)
+
     function handleInputClick(event) {
       const el = event.target?.closest?.('[data-slot="input"]')
       if (!el || !rootRef.value?.contains(el)) return
@@ -247,15 +321,8 @@ export default {
       const nextTarget = event?.relatedTarget
       const focusInsideCalendar = nextTarget?.closest?.('[data-slot="popover-content"]')
       if (calendarOpen.value && !rootRef.value?.contains(nextTarget) && !focusInsideCalendar) {
-        suppressCloseAutoFocus.value = true
         calendarOpen.value = false
       }
-    }
-
-    function onCloseAutoFocus(event) {
-      if (!suppressCloseAutoFocus.value) return
-      event.preventDefault()
-      suppressCloseAutoFocus.value = false
     }
 
     function onKeyDown(event) {
@@ -315,13 +382,14 @@ export default {
       rootRef,
       internalValue,
       calendarOpen,
+      calendarPopupRef,
+      popupStyle,
       selectedDate,
       parsedClasses,
       forwardedAttrs,
       onModelUpdate,
       onBlur,
       onFocus,
-      onCloseAutoFocus,
       openCalendar,
       handleInputClick,
       onKeyDown,
@@ -332,3 +400,12 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.date-field-calendar :deep([data-slot="calendar-header"]) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--theme-surface-bg, white);
+}
+</style>

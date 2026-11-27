@@ -23,7 +23,7 @@
               </ShadcnButton>
             </div>
 
-            <div class="modal-body-container relative flex-1 overflow-y-auto p-6">
+            <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
               <div v-if="currentStep === 1" class="w-full">
                 <h3 class="mb-8 text-center text-lg font-bold text-gray-800">
                   {{ step1Title }}
@@ -159,15 +159,20 @@
                 </div>
               </div>
 
-              <div v-else class="w-full">
-                <h3 class="mb-8 text-center text-lg font-bold theme-text-primary">
+              <div v-else class="flex min-h-0 flex-1 flex-col">
+                <h3 class="mb-2 text-center text-base font-bold theme-text-primary sm:mb-3">
                   {{ step2Title }}
                 </h3>
 
                 <!-- Pinned totals strip: always visible, never clipped by scrolling -->
-                <StickyTotalsStrip :label="totalLabel" :total="totalAmountDisplay" />
+                <StickyTotalsStrip
+                  :label="totalLabel"
+                  :total="totalAmountDisplay"
+                  :count="rowsToSave.length"
+                  :count-label="$t('labels.rows')"
+                />
 
-                <div class="overflow-x-auto overflow-y-auto rounded-xl border border-gray-200 max-h-[calc(100vh-30rem)]" @focusin="scrollFieldIntoView($event)">
+                <div class="flex min-h-[200px] min-w-0 flex-1 overflow-auto rounded-xl border border-gray-200" @focusin="scrollFieldIntoView($event)">
                   <table ref="tableRef" class="min-w-full divide-y divide-gray-200">
                     <thead class="sticky top-0 z-10" style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
                       <tr>
@@ -192,7 +197,7 @@
                               :placeholder="row.module ? searchContractorPlaceholder : selectModuleFirstPlaceholder"
                               :inputClass="fieldClass"
                               :dir="isRTL ? 'rtl' : 'ltr'"
-                              :disabled="!row.contractors.length"
+                              :disabled="!row.module"
                               teleportTarget="body"
                               clearable
                               :clearAriaLabel="clearLabel"
@@ -256,7 +261,7 @@
                   {{ submitError }}
                 </p>
 
-                <div class="mt-8 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
                   <ShadcnButton variant="outline" size="native"
                     type="button"
                     class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-6 py-3 font-medium theme-text-secondary hover:theme-hover-soft"
@@ -292,6 +297,7 @@ import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
 import { useStickyTotals } from '@/composables/useStickyTotals'
+import { useEntryRow } from '@/composables/useEntryRow'
 import {
   ArrowRight as ArrowRightIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -331,6 +337,7 @@ export default {
   emits: ['update:visible', 'saved'],
   setup(props, { emit }) {
     const { t } = useI18n()
+    const { addRowOnTab } = useEntryRow()
 
     const internalVisible = ref(props.visible)
     const currentStep = ref(1)
@@ -470,7 +477,7 @@ export default {
         })
         row.contractors = normalizeList(res?.data).map((c) => ({
           ...c,
-          _types: contractorTypes(c)
+          badges: contractorBadges(c)
         }))
 
         if (row.contractor?.id) {
@@ -484,13 +491,14 @@ export default {
       }
     }
 
-    const contractorTypes = (c) => {
-      const types = []
-      if (c?.availableForSupplies) types.push(t('supply.title') || 'Supply')
-      if (c?.availableForTransports) types.push(t('transport.transport') || 'Transport')
-      if (c?.availableForRentals || c?.availableForEquipmentRental) types.push(t('rentals.rentalList') || 'Equipment Rental')
-      if (c?.availableForExtracts || c?.availableForExports) types.push(t('extracts.title') || 'Extracts')
-      return types.join(' · ')
+    const contractorBadges = (c) => {
+      const badges = []
+      if (c?.availableForSupplies) badges.push(t('payments.contractorTypeSupplies'))
+      if (c?.availableForTransports) badges.push(t('payments.contractorTypeTransport'))
+      if (c?.availableForRentals) badges.push(t('payments.contractorTypeRental'))
+      if (c?.availableForEquipmentRental) badges.push(t('payments.contractorTypeEquipmentRental'))
+      if (c?.availableForExtracts) badges.push(t('payments.contractorTypeExtracts'))
+      return badges
     }
 
     const handleSiteSelect = (site) => {
@@ -708,11 +716,11 @@ export default {
     }
 
     async function onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === rows.value.length - 1) {
-        event.preventDefault()
-        await appendRowAndFocus()
-      }
+      addRowOnTab(event, index === rows.value.length - 1, async () => {
+        const row = createRow()
+        rows.value.push(row)
+        await loadContractorsForRow(row)
+      }, () => tableRef.value?.querySelectorAll('tbody tr'))
     }
 
     const goToStep2 = async () => {
@@ -836,6 +844,7 @@ export default {
       filters,
       sites,
       rows,
+      rowsToSave,
       selectedSite,
       moduleOptions,
       paymentMethodOptions,

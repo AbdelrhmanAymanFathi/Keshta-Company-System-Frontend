@@ -356,7 +356,7 @@ export default {
 
     const approvalRowClass = (tx) => {
       const status = tx?.approvalStatus?.status
-      if (status === 'PENDING') return 'bg-amber-50 dark:bg-amber-900/20'
+      if (status === 'PENDING') return 'pending-approval-row'
       if (status === 'REJECTED') return 'bg-red-50 dark:bg-red-900/10'
       return ''
     }

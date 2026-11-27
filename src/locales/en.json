@@ -531,6 +531,11 @@
       "rental": "Equipment Log",
       "extract": "Extracts"
     },
+    "contractorTypeSupplies": "Supplies",
+    "contractorTypeTransport": "Transport",
+    "contractorTypeRental": "Rental",
+    "contractorTypeEquipmentRental": "Equipment rental",
+    "contractorTypeExtracts": "Extracts",
     "methods": {
       "cash": "Cash",
       "bank": "Bank"

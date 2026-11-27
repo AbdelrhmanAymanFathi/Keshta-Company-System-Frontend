@@ -292,7 +292,7 @@
               <tr
                 :data-focus-id="tx.id"
                 class="transition hover:theme-hover-soft cursor-pointer"
-                :class="expandedTxId === tx.id ? 'bg-indigo-50/40 dark:bg-indigo-900/20' : ''"
+                :class="isTransactionPending(tx) ? 'pending-approval-row' : (expandedTxId === tx.id ? 'bg-indigo-50/40 dark:bg-indigo-900/20' : '')"
                 @click="toggleExpand(tx)"
               >
                 <!-- القائمة مترتبة بتاريخ العملية، فنعرضه هو، ووقت الإدخال تحته -->
@@ -312,6 +312,12 @@
                   <span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="badgeClass(tx.type)">
                     {{ txTypeLabel(tx.type) }}
                   </span>
+                  <span
+                    v-if="approvalBadge(tx)"
+                    class="ms-2 inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium"
+                    :class="approvalBadge(tx).className"
+                    :title="approvalBadge(tx).title"
+                  >{{ approvalBadge(tx).label }}</span>
                 </td>
                 <td class="px-4 py-3 text-sm">
                   <span v-if="tx.refType === 'TRANSFER' && tx.type === 'DEPOSIT'" class="font-medium text-emerald-700">
@@ -348,17 +354,20 @@
                 </td>
                 <td class="px-4 py-3 text-center" @click.stop>
                   <div v-if="rowEditKind(tx)" class="flex items-center justify-center gap-1.5">
-                    <ShadcnButton variant="outline" size="native" type="button" class="theme-text" :title="t('labels.edit')" @click="editRow(tx)">
+                    <ShadcnButton variant="outline" size="native" type="button" class="theme-text" :disabled="isTransactionPending(tx)" :title="isTransactionPending(tx) ? transactionPendingExplanation() : t('labels.edit')" @click="editRow(tx)">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                       </svg>
                     </ShadcnButton>
-                    <ShadcnButton variant="outline" size="native" type="button" class="text-red-600" :title="t('labels.delete')" @click="deleteRow(tx)">
+                    <ShadcnButton variant="outline" size="native" type="button" class="text-red-600" :disabled="isTransactionPending(tx)" :title="isTransactionPending(tx) ? transactionPendingExplanation() : t('labels.delete')" @click="deleteRow(tx)">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                       </svg>
                     </ShadcnButton>
                   </div>
+                  <span v-else-if="isTransactionPending(tx)" class="text-xs theme-text-secondary" :title="transactionPendingExplanation()">
+                    {{ transactionPendingExplanation() }}
+                  </span>
                   <span v-else class="text-xs text-slate-300" :title="isRTL ? 'بتتعدل من صفحة المدفوعات' : 'Managed from the payments page'">—</span>
                 </td>
               </tr>
@@ -700,6 +709,19 @@ export default {
       }, 300),
     })
 
+    useRealtime({
+      channel: 'approvals',
+      events: ['approval_completed', 'approval_rejected'],
+      handler: debounce((eventName, data) => {
+        if (
+          (eventName === 'approval_completed' || eventName === 'approval_rejected') &&
+          data?.module === 'TREASURY_TRANSACTION'
+        ) {
+          store.fetchTransactions()
+        }
+      }, 300),
+    })
+
     const isRTL = computed(() => locale.value?.toString().startsWith('ar'))
     const isAdmin = computed(() => {
       const roles = user.value?.roles || []
@@ -853,6 +875,18 @@ export default {
       if (refType === 'TRANSFER' && (tx.transferId || tx.refId)) return 'movement'
       if (refType === 'EXPENSE' && tx.refId) return 'expense'
       return null
+    }
+    const isTransactionPending = (tx) => tx?.approvalStatus?.status === 'PENDING'
+    const transactionPendingExplanation = () => t('payments.editDisabledPending')
+    const approvalBadge = (tx) => {
+      const approval = tx?.approvalStatus
+      if (approval?.status !== 'PENDING') return null
+      const isDelete = approval.action === 'DELETE'
+      return {
+        label: t(isDelete ? 'expenses.approval.pendingDelete' : 'expenses.approval.pendingUpdate'),
+        className: 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+        title: transactionPendingExplanation()
+      }
     }
     const toDateInput = (value) => {
       if (!value) return ''
@@ -1444,6 +1478,9 @@ export default {
       formatSource,
       navigateToSource,
       rowEditKind,
+      isTransactionPending,
+      transactionPendingExplanation,
+      approvalBadge,
       editRow,
       deleteRow,
       movementForm,

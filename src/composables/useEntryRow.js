@@ -37,5 +37,19 @@ export function useEntryRow() {
     return container.querySelector(FIELD_SELECTOR)
   }
 
-  return { scrollFieldIntoView, focusRowFirstField, firstFieldInContainer, FIELD_SELECTOR }
+  const addRowOnTab = (event, isLastRow, addRow, getRows) => {
+    if (event.key !== 'Tab' || event.shiftKey || !isLastRow) return
+    event.preventDefault()
+    Promise.resolve(addRow()).then(() => nextTick(() => {
+      requestAnimationFrame(() => {
+        const rows = getRows()
+        const row = rows?.[rows.length - 1]
+        if (!row) return
+        row.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        row.querySelector(FIELD_SELECTOR)?.focus({ preventScroll: true })
+      })
+    }))
+  }
+
+  return { scrollFieldIntoView, focusRowFirstField, firstFieldInContainer, addRowOnTab, FIELD_SELECTOR }
 }

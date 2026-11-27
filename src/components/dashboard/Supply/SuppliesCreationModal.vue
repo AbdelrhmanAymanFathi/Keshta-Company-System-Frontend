@@ -23,7 +23,7 @@
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
 
           <!-- ============================================ STEP 1 ============================================ -->
           <div v-if="currentStep === 1" class="w-full">
@@ -200,7 +200,7 @@
             </div>
           </div>
           <!-- ============================================ STEP 2 ============================================ -->
-          <div v-else class="w-full">
+          <div v-else class="flex min-h-0 flex-1 flex-col">
             <!-- Back Button and Title -->
             <div class="flex items-center justify-between mb-8">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
@@ -252,7 +252,7 @@
             </div>
 
             <!-- Table for Variable Data -->
-            <div ref="rowsContainer" class="supply-rows-container mb-8 relative border border-gray-200 rounded-lg p-2 overflow-y-auto max-h-[calc(100vh-30rem)]"
+            <div ref="rowsContainer" class="supply-rows-container mb-4 relative flex min-h-[200px] flex-1 flex-col border border-gray-200 rounded-lg p-2"
               @focusin="onRowFocusIn">
                 <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
@@ -546,6 +546,9 @@ import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
 import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
+import { useEntryRow } from '@/composables/useEntryRow'
+
+const { addRowOnTab } = useEntryRow()
 
 export default {
   emits: ['saved'],
@@ -920,7 +923,7 @@ export default {
 
     focusAndRevealRow(index) {
       this.$nextTick(() => {
-        const row = this.rowsContainer?.querySelectorAll('tbody tr')[index]
+        const row = this.$refs.rowsContainer?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         requestAnimationFrame(() => {
@@ -967,17 +970,8 @@ export default {
 
     // Add new row when Tab is pressed on last field
     onLastFieldTab(index, event) {
-      // Allow Shift+Tab for backwards navigation
-      if (event.shiftKey) return;
-
-      // Check if Tab key and this is the last row
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault();
-        const newRowIndex = this.rows.length;
-        this.addRow();
-
-        this.focusAndRevealRow(newRowIndex)
-      }
+      addRowOnTab(event, index === this.rows.length - 1, () => this.addRow(),
+        () => this.$refs.rowsContainer?.querySelectorAll('tbody tr'))
     },
     // ============ Step Control ============
     isStep1Valid() {

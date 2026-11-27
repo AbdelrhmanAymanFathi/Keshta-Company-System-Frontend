@@ -125,7 +125,7 @@
 
         <div class="mb-6"><ShadcnButton variant="outline" size="native" @click="addRow" class="bg-green-600 theme-text-light px-4 py-2 rounded-lg hover:bg-green-700 font-medium shadow-md transition">+ {{ $t('labels.addRow') }}</ShadcnButton></div>
 
-        <div class="mb-8 relative border border-gray-200 rounded-lg overflow-visible p-2">
+        <div ref="rowsContainer" class="mb-8 relative border border-gray-200 rounded-lg overflow-visible p-2">
           <div class="overflow-x-auto w-full">
             <div class="space-y-2">
               <ExtractLineEditor
@@ -134,6 +134,7 @@
                 v-model="rows[i]"
                 :items="exportItems"
                 @remove="() => removeRow(i)"
+                @last-field-tab="onLastFieldTab(i, $event)"
               />
             </div>
           </div>
@@ -160,6 +161,7 @@ import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
 import { parseCreateExtract } from '@/validators/extracts'
 import { useCreateExtract } from '@/composables/useCreateExtract'
+import { useEntryRow } from '@/composables/useEntryRow'
 import { getExtract, updateExtract } from '@/services/extracts'
 import { getContractors, getLocations, getCrushers, getExportItems, getVehicles, getContractorsWithVehicles } from '@/api'
 import normalizeItem from '@/utils/normalizeItem'
@@ -189,6 +191,7 @@ export default {
   setup(props, { emit }) {
     const router = useRouter()
     const { locale } = useI18n()
+    const { addRowOnTab } = useEntryRow()
     const { proxy } = getCurrentInstance()
 
     const isEditing = computed(() => props.id != null)
@@ -207,6 +210,7 @@ export default {
     })
 
     const rows = ref([])
+    const rowsContainer = ref(null)
     const isSaving = ref(false)
     const saveError = ref('')
 
@@ -236,6 +240,10 @@ export default {
     }
 
     function addRow() { rows.value.push(createEmptyRow()) }
+    function onLastFieldTab(index, event) {
+      addRowOnTab(event, index === rows.value.length - 1, addRow,
+        () => rowsContainer.value?.querySelectorAll(':scope > div > div > *'))
+    }
     function removeRow(i) { rows.value.splice(i,1); if (!rows.value.length) addRow() }
     function duplicateLastRow() { const last = rows.value[rows.value.length-1]; if (last) rows.value.push({ ...JSON.parse(JSON.stringify(last)), id: Date.now()+Math.random() }) }
 
@@ -500,6 +508,7 @@ export default {
       currentStep,
       commonData,
       rows,
+      rowsContainer,
       isSaving,
       saveError,
       items,
@@ -520,6 +529,7 @@ export default {
       exportItems,
       goToStep2,
       addRow,
+      onLastFieldTab,
       removeRow,
       duplicateLastRow,
       commonAvailableAreas,

@@ -29,7 +29,7 @@
             </ShadcnButton>
           </div>
 
-          <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+          <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
             <div v-if="currentStep === 1" class="w-full">
               <h3 class="text-lg font-bold mb-8 text-center theme-text-primary">{{ $t('labels.step1BasicData') }}</h3>
 
@@ -188,7 +188,7 @@
               </div>
             </div>
 
-            <div v-else class="w-full">
+            <div v-else class="flex min-h-0 flex-1 flex-col">
               <div class="flex items-center justify-between mb-8">
                 <ShadcnButton variant="outline" size="native"
                   @click="goBackToStep1"
@@ -244,8 +244,8 @@
                 </ShadcnButton>
               </div>
 
-              <div class="relative border border-gray-200 rounded-lg p-2 overflow-y-auto max-h-[calc(100vh-30rem)]" @focusin="scrollFieldIntoView($event)">
-                <div class="overflow-x-auto w-full">
+              <div class="extract-rows-container relative flex min-h-[200px] min-w-0 flex-1 flex-col rounded-lg border border-gray-200 p-2" @focusin="scrollFieldIntoView($event)">
+                <div class="min-w-full">
                   <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                     <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
                       <tr>
@@ -398,6 +398,9 @@ import normalizeItem from '@/utils/normalizeItem'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { parseCreateExtract } from '@/validators/extracts'
 import { createExtract, getExtract, updateExtract } from '@/services/extracts'
+import { useEntryRow } from '@/composables/useEntryRow'
+
+const { addRowOnTab } = useEntryRow()
 import {
   getContractors,
   getLocations,
@@ -928,7 +931,7 @@ export default {
     },
     focusNewRow(index) {
       this.$nextTick(() => {
-        const row = this.tableRef?.querySelectorAll('tbody tr')[index]
+        const row = this.$refs.tableRef?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         requestAnimationFrame(() => {
@@ -937,13 +940,8 @@ export default {
       })
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault()
-        const newRowIndex = this.rows.length
-        this.addRow()
-        this.focusNewRow(newRowIndex)
-      }
+      addRowOnTab(event, index === this.rows.length - 1, () => this.addRow(),
+        () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
     },
     hasUnsavedData() {
       const common = this.commonData || {}
@@ -1179,7 +1177,6 @@ export default {
 }
 
 .extract-rows-container {
-  max-height: 50vh;
   overflow: auto;
   overscroll-behavior: contain;
 }

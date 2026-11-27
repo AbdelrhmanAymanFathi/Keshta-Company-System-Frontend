@@ -23,7 +23,7 @@
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
           <!-- STEP 1 -->
           <div v-if="currentStep === 1" class="w-full">
             <h3 class="text-lg font-bold mb-8 text-center theme-text-primary">
@@ -231,7 +231,7 @@
           </div>
 
           <!-- STEP 2 -->
-          <div v-else class="w-full">
+          <div v-else class="flex min-h-0 flex-1 flex-col">
             <!-- Back Button and Title -->
             <div class="flex items-center justify-between mb-8">
               <ShadcnButton variant="outline" size="native"
@@ -291,8 +291,8 @@
             </div>
 
             <!-- Table for Variable Data (Trips) -->
-            <div class="relative border border-gray-200 rounded-lg p-2" @focusin="scrollFieldIntoView($event)">
-              <div class="overflow-x-auto overflow-y-auto w-full max-h-[calc(100vh-30rem)]">
+            <div class="relative flex min-h-0 flex-1 flex-col border border-gray-200 rounded-lg p-2" @focusin="scrollFieldIntoView($event)">
+              <div class="transport-rows-container min-h-[200px] min-w-0 flex-1 overflow-auto">
                 <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
                     <tr>
@@ -456,6 +456,9 @@ import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
+import { useEntryRow } from '@/composables/useEntryRow'
+
+const { addRowOnTab } = useEntryRow()
 
 export default {
   name: 'TransportModal',
@@ -707,20 +710,16 @@ export default {
       }, 100)
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault()
-        const newRowIndex = this.rows.length
+      addRowOnTab(event, index === this.rows.length - 1, () => {
         const prevDate = this.rows[index]?.date || ''
         const newRow = this.createEmptyRow()
         newRow.date = this.addOneDayISO(prevDate)
         this.rows.push(newRow)
-        this.focusNewRow(newRowIndex)
-      }
+      }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
     },
     focusNewRow(index) {
       this.$nextTick(() => {
-        const row = this.tableRef?.querySelectorAll('tbody tr')[index]
+        const row = this.$refs.tableRef?.querySelectorAll('tbody tr')[index]
         if (!row) return
         row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         requestAnimationFrame(() => {

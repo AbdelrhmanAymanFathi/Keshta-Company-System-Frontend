@@ -59,7 +59,7 @@
             ]"
           >
             {{ getLabel(item) }}
-            <span v-if="item._types" class="ml-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ item._types }}</span>
+            <span v-for="badge in item.badges || []" :key="badge" class="ms-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ badge }}</span>
           </div>
       </div>
       <div v-else class="px-2.5 py-2 text-sm text-muted-foreground select-none">
@@ -95,6 +95,7 @@
             @mouseenter="highlightedIndex = index"
           >
             {{ getLabel(item) }}
+            <span v-for="badge in item.badges || []" :key="badge" class="ms-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ badge }}</span>
           </div>
         </div>
         <div v-else class="px-2.5 py-2 text-sm text-muted-foreground select-none">

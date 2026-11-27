@@ -12,7 +12,7 @@
     </div>
 
     <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-      <template v-for="item in values" :key="item.label">
+      <template v-for="item in items" :key="item.label">
         <div class="flex items-center gap-2 text-sm">
           <span class="theme-text-secondary">{{ item.label }}:</span>
           <span class="font-semibold theme-text-primary truncate">{{ item.value }}</span>

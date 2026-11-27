@@ -18,7 +18,7 @@
       <div v-if="showDefaultHint" class="text-xs theme-text-muted mt-1">Will use item default extract price</div>
     </div>
     <input type="number" v-model.number="internal.quantity" placeholder="Qty" class="p-2 border rounded" />
-    <input type="number" min="0" step="0.01" v-model.number="internal.discount" placeholder="Discount" class="p-2 border rounded" />
+    <input type="number" min="0" step="0.01" v-model.number="internal.discount" placeholder="Discount" class="p-2 border rounded" @keydown.tab="emit('last-field-tab', $event)" />
     <div class="p-2">{{ formattedTotal }}</div>
     <ShadcnButton variant="outline" size="native" type="button" @click="onRemove" class="text-red-600">Remove</ShadcnButton>
   </div>

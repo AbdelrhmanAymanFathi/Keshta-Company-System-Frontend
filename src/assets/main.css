@@ -1687,6 +1687,8 @@ body,
   --theme-surface-bg: #ffffff;
   --theme-surface-muted-bg: #f8fafc;
   --theme-surface-border: rgba(15, 23, 42, 0.09);
+  --theme-pending-row-bg: rgba(245, 158, 11, 0.12);
+  --theme-pending-row-border: #d97706;
   --theme-glass-bg: rgba(255, 255, 255, 0.9);
   --theme-glass-border: rgba(148, 163, 184, 0.24);
   --theme-backdrop-bg: rgba(15, 23, 42, 0.5);
@@ -2753,6 +2755,8 @@ table.app-table td[data-role='actions'] > :is(.flex, .inline-flex) {
   --theme-surface-bg: #0f172a;
   --theme-surface-muted-bg: #1e293b;
   --theme-surface-border: rgba(255, 255, 255, 0.1);
+  --theme-pending-row-bg: rgba(245, 158, 11, 0.2);
+  --theme-pending-row-border: #fbbf24;
   --theme-glass-bg: rgba(15, 23, 42, 0.6);
   --theme-glass-border: rgba(255, 255, 255, 0.1);
   --theme-backdrop-bg: rgba(15, 23, 42, 0.7);
@@ -2760,6 +2764,11 @@ table.app-table td[data-role='actions'] > :is(.flex, .inline-flex) {
   --theme-table-bg: #0f172a;
   --theme-table-hover-bg: rgba(255, 255, 255, 0.03);
   --theme-table-zebra-bg: rgba(255, 255, 255, 0.02);
+}
+
+.pending-approval-row {
+  background-color: var(--theme-pending-row-bg) !important;
+  box-shadow: inset 4px 0 0 var(--theme-pending-row-border);
 }
 
 /* Spartan Button Styles */

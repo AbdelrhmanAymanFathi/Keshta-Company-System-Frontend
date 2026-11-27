@@ -533,6 +533,11 @@
       "rental": "سجل معدات",
       "extract": "مستخلصات"
     },
+    "contractorTypeSupplies": "توريدات",
+    "contractorTypeTransport": "نقل",
+    "contractorTypeRental": "إيجار",
+    "contractorTypeEquipmentRental": "إيجار معدات",
+    "contractorTypeExtracts": "مستخلصات",
     "methods": {
       "cash": "نقداً",
       "bank": "بنك"

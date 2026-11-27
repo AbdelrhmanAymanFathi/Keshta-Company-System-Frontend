@@ -10,7 +10,7 @@
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative" @scroll.passive="onDriverDropdownParentScroll">
+        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4" @scroll.passive="onDriverDropdownParentScroll">
 
           <!-- ============================================ STEP 0 ============================================ -->
           <div v-if="currentStep === 0" class="w-full">
@@ -151,7 +151,7 @@
           </div>
 
           <!-- ============================================ STEP 2 ============================================ -->
-          <div v-if="currentStep === 2" class="w-full">
+          <div v-if="currentStep === 2" class="flex min-h-0 flex-1 flex-col">
             <!-- Back Button and Title -->
             <div class="flex items-center justify-between mb-8">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1" class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</ShadcnButton>
@@ -191,10 +191,7 @@
             </div>
 
             <!-- Fields table simplified for EquipmentLog: hours, driver, notes -->
-            <div class="equipment-rows-container mb-8
-    relative
-    border border-gray-200 rounded-lg
-    p-2">
+            <div class="equipment-rows-container mb-4 relative flex min-h-[200px] min-w-0 flex-1 flex-col rounded-lg border border-gray-200 p-2">
               <div class="overflow-x-auto w-full">
                 <table ref="tableRef" class="w-full  divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
@@ -301,6 +298,9 @@ import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { ArrowRightIcon, ArrowLeftIcon, CheckIcon, DocumentDuplicateIcon, TrashIcon, MapPinIcon, MapIcon } from '@acme/icon-packs/legacy'
 import { getLocations } from '@/api'
+import { useEntryRow } from '@/composables/useEntryRow'
+
+const { addRowOnTab } = useEntryRow()
 
 export default {
   name: 'EquipmentLogCreationModal',
@@ -1020,19 +1020,16 @@ export default {
       this.focusNewRow(newRow)
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (index === (this.rows.length - 1)) {
-        event.preventDefault()
+      addRowOnTab(event, index === this.rows.length - 1, () => {
         const prevDate = this.rows[index]?.date || ''
         const newRow = this.createEmptyRow(this.addOneDayISO(prevDate))
         this.rows.push(newRow)
-        this.focusNewRow(newRow)
-      }
+      }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
     },
     focusNewRow(row) {
       this.$nextTick(() => {
         const rowIndex = this.rows.indexOf(row)
-        const rowElement = this.tableRef?.querySelector(`tbody tr:nth-child(${rowIndex + 1})`)
+        const rowElement = this.$refs.tableRef?.querySelector(`tbody tr:nth-child(${rowIndex + 1})`)
         rowElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
         requestAnimationFrame(() => {
           const input = rowElement?.querySelector('input, select, textarea') || row.hoursInput
@@ -1195,6 +1192,6 @@ export default {
 </script>
 
 <style scoped>
-.modal-body-container { max-height: 80vh; overflow: auto; }
-.equipment-rows-container { max-height: 50vh; overflow: auto; overscroll-behavior: contain; }
+.modal-body-container { min-height: 0; }
+.equipment-rows-container { overflow: auto; overscroll-behavior: contain; }
 </style>

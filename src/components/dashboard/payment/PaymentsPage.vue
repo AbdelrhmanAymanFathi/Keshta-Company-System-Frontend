@@ -401,7 +401,7 @@ export default {
 
     const approvalRowClass = (payment) => {
       const status = payment?.approvalStatus?.status
-      if (status === 'PENDING') return 'bg-amber-50 dark:bg-amber-900/20'
+      if (status === 'PENDING') return 'pending-approval-row'
       if (status === 'REJECTED') return 'bg-red-50 dark:bg-red-900/10'
       return ''
     }
@@ -430,17 +430,18 @@ export default {
     const contractorOptions = computed(() =>
       contractorFilterOptions.value.map((c) => ({
         ...c,
-        _types: contractorTypes(c)
+        badges: contractorBadges(c)
       }))
     )
 
-    const contractorTypes = (c) => {
-      const types = []
-      if (c?.availableForSupplies) types.push(t('supply.title') || 'Supply')
-      if (c?.availableForTransports) types.push(t('transport.transport') || 'Transport')
-      if (c?.availableForRentals || c?.availableForEquipmentRental) types.push(t('rentals.rentalList') || 'Equipment Rental')
-      if (c?.availableForExtracts || c?.availableForExports) types.push(t('extracts.title') || 'Extracts')
-      return types.join(' · ')
+    const contractorBadges = (c) => {
+      const badges = []
+      if (c?.availableForSupplies) badges.push(t('payments.contractorTypeSupplies'))
+      if (c?.availableForTransports) badges.push(t('payments.contractorTypeTransport'))
+      if (c?.availableForRentals) badges.push(t('payments.contractorTypeRental'))
+      if (c?.availableForEquipmentRental) badges.push(t('payments.contractorTypeEquipmentRental'))
+      if (c?.availableForExtracts) badges.push(t('payments.contractorTypeExtracts'))
+      return badges
     }
 
     const paymentMethodOptions = computed(() => uniqueByName(
@@ -531,10 +532,19 @@ export default {
 
     useRealtime({
       channel: 'payments',
-      events: ['payment_created', 'payment_deleted', 'approval_completed', 'approval_rejected'],
-      handler: debounce((event, data) => {
+      events: ['payment_created', 'payment_deleted'],
+      handler: debounce((event) => {
         if (event === 'payment_created' || event === 'payment_deleted') { loadPayments(); return }
-        if ((event === 'approval_completed' || event === 'approval_rejected') && data?.module === 'PAYMENT') { loadPayments() }
+      }, 300),
+    })
+
+    useRealtime({
+      channel: 'approvals',
+      events: ['approval_completed', 'approval_rejected'],
+      handler: debounce((event, data) => {
+        if ((event === 'approval_completed' || event === 'approval_rejected') && data?.module === 'PAYMENT') {
+          loadPayments()
+        }
       }, 300),
     })
 

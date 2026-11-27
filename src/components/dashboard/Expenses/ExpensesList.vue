@@ -467,8 +467,8 @@
                             <th class="expense-column-category px-2 py-2 text-start text-xs font-medium theme-text-secondary" style="min-width:10rem">{{ $t('expenses.subTerm') }}</th>
                             <th class="expense-column-category px-2 py-2 text-start text-xs font-medium theme-text-secondary" style="min-width:10rem">{{ $t('expenses.mainTerm') }}</th>
                             <th class="expense-column-category px-2 py-2 text-start text-xs font-medium theme-text-secondary" style="min-width:9rem">{{ $t('expenses.location') }}</th>
-                            <th class="expense-column-notes px-2 py-2 text-start text-xs font-medium theme-text-secondary" style="min-width:8rem">{{ $t('expenses.notes') }}</th>
                             <th class="expense-column-settlement px-2 py-2 text-start text-xs font-medium theme-text-secondary whitespace-nowrap" style="min-width:8rem;width:8rem">{{ $t('expenses.settlementDate') || 'تاريخ التسوية' }}</th>
+                            <th class="expense-column-notes px-2 py-2 text-start text-xs font-medium theme-text-secondary" style="min-width:8rem">{{ $t('expenses.notes') }}</th>
                             <th class="actions-col px-2 py-2 text-center text-xs font-medium theme-text-secondary whitespace-nowrap" style="min-width:5rem;width:5rem">{{ $t('expenses.actions') }}</th>
                           </tr>
                         </thead>
@@ -555,7 +555,17 @@
                                 @keydown.tab="handleFieldNavigation(index, 'location', $event)"
                               />
                             </td>
-                            <td class="px-2 py-2" style="min-width:8rem">
+                            <!-- Settlement Date stays optional per row. -->
+                            <td class="expense-column-settlement px-2 py-2" style="min-width:8rem">
+                              <DateField
+                                v-model="row.settlementDate"
+                                class="w-full min-w-[8rem] border border-gray-300 rounded-lg px-2 py-2 text-sm theme-input-focus"
+                                :class="isRTL ? 'text-right' : 'text-left'"
+                                @keydown.enter.prevent="handleFieldNavigation(index, 'settlementDate', $event)"
+                                @keydown.tab="handleFieldNavigation(index, 'settlementDate', $event)"
+                              />
+                            </td>
+                            <td class="expense-column-notes px-2 py-2" style="min-width:8rem">
                               <textarea
                                 v-model="row.notes"
                                 rows="1"
@@ -566,20 +576,12 @@
                                 @keydown.tab="handleFieldNavigation(index, 'notes', $event)"
                               ></textarea>
                             </td>
-                            <!-- Settlement Date (defaults to Step 1, editable per row) -->
-                            <td class="expense-column-settlement px-2 py-2" style="min-width:8rem">
-                              <DateField
-                                v-model="row.settlementDate"
-                                class="w-full min-w-[8rem] border border-gray-300 rounded-lg px-2 py-2 text-sm theme-input-focus"
-                                :class="isRTL ? 'text-right' : 'text-left'"
-                              />
-                            </td>
                             <td class="actions-col px-1 py-2 text-center" style="min-width:5rem;width:5rem">
                               <div class="flex justify-center gap-1">
-                                <ShadcnButton variant="outline" size="native" type="button" @click="duplicateRow(index)" class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-emerald-700" title="Duplicate">
+                                <ShadcnButton variant="outline" size="native" type="button" tabindex="-1" @click="duplicateRow(index)" class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-emerald-700" title="Duplicate">
                                   ⧉
                                 </ShadcnButton>
-                                <ShadcnButton variant="outline" size="native" type="button" @click="removeRow(index)" class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-red-600" title="Delete">
+                                <ShadcnButton variant="outline" size="native" type="button" tabindex="-1" @click="removeRow(index)" class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-red-600" title="Delete">
                                   ×
                                 </ShadcnButton>
                               </div>
@@ -770,6 +772,9 @@ import { getTodayISO, formatToISODate, parseISODateToDate } from '@/utils/dateUt
 import { realtimeService } from '@/services/realtimeService'
 import { debounce } from '@/utils/debounce'
 import { getFocusId, clearFocusQuery, highlightRow, notifyFocusMissing } from '@/utils/focusRecord'
+import { useEntryRow } from '@/composables/useEntryRow'
+
+const { addRowOnTab } = useEntryRow()
 
 // البند الرئيسي الثابت لبنود تغذية العهدة (بيتحفظ كاسم، مش بند من بنود المصروفات)
 const CUSTODY_FEED_CATEGORY = { id: 'custody_feed', name: 'تغذية عهدة' }
@@ -1176,12 +1181,6 @@ rows: [],
     'filters.settlementDateEnd'() {
       this.currentPage = 1
       this.loadExpenses()
-    },
-    // تاريخ التسوية في الخطوة الأولى بيمشي على البنود اللي لسه ماخدتش تاريخ تسوية خاص بيها
-    'form.settlementDate'(newDate, oldDate) {
-      (this.rows || []).forEach(row => {
-        if (!row.settlementDate || row.settlementDate === oldDate) row.settlementDate = newDate
-      })
     },
     modalStep(newStep) {
       if (newStep === 2) {
@@ -1780,7 +1779,7 @@ rows: [],
         paymentMethod: 'CASH',
         paymentMethodSearch: 'نقداً',
         date: rowDate,
-        settlementDate: prevRow?.settlementDate || this.form?.settlementDate || rowDate,
+        settlementDate: null,
         notes: rowNotes
       }
     },
@@ -1790,7 +1789,7 @@ rows: [],
       this.$nextTick(() => {
         const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
         const lastRow = rows[this.rows.length - 1]
-        const firstInput = lastRow?.querySelector('td:nth-child(3) input')
+        const firstInput = lastRow?.querySelector('td:nth-child(2) input')
         firstInput?.focus()
       })
     },
@@ -1800,6 +1799,7 @@ rows: [],
       const clone = {
         ...source,
         id: Date.now() + Math.random(),
+        settlementDate: null,
         // النسخة بند جديد، مش نفس المصروف الأصلي
         _expenseId: null,
         _origSig: null,
@@ -2089,28 +2089,28 @@ rows: [],
       if (event.shiftKey) return
       if (event.key !== 'Tab' && event.key !== 'Enter') return
 
-      const isTab = event.key === 'Tab'
-      const isLastField = field === 'notes'
-
-      if (isLastField && (isTab || event.key === 'Enter')) {
-        event.preventDefault()
-        this.addRow()
-        this.$nextTick(() => {
-          const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
-          const lastRow = rows[rows.length - 1]
-          if (!lastRow) return
-          lastRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-          requestAnimationFrame(() => {
-            const input = lastRow.querySelector('td:nth-child(2) input, input, select, textarea')
-            input?.focus()
+      if (field === 'notes' && event.key === 'Tab') {
+        if (index === this.rows.length - 1) {
+          addRowOnTab(event, true, () => this.addRow(),
+            () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
+        } else {
+          event.preventDefault()
+          this.$nextTick(() => {
+            const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
+            rows[index + 1]?.querySelector('td:nth-child(2) input')?.focus()
           })
-        })
+        }
+        return
+      }
+
+      if (field === 'notes' && event.key === 'Enter') {
+        this.addRow()
         return
       }
 
       event.preventDefault()
 
-      const nextFields = ['date', 'amount', 'description', 'subcategory', 'category', 'location', 'notes']
+      const nextFields = ['date', 'amount', 'description', 'subcategory', 'category', 'location', 'settlementDate', 'notes']
       const currentIndex = nextFields.indexOf(field)
       const nextField = nextFields[currentIndex + 1]
       if (!nextField) {
