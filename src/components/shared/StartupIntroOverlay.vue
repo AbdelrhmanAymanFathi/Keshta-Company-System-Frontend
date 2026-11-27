@@ -67,7 +67,7 @@ export default {
 .startup-intro__splash {
   position: fixed;
   inset: 0;
-  z-index: 9998;
+  z-index: 60;
   display: grid;
   place-items: center;
   align-content: center;
@@ -127,7 +127,7 @@ export default {
 
 .startup-intro__play {
   position: fixed;
-  z-index: 10000;
+  z-index: 60;
   bottom: 1rem;
   inset-inline-end: 1rem;
   display: inline-flex;

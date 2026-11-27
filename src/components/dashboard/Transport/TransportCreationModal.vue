@@ -23,7 +23,10 @@
         </div>
 
         <!-- Body -->
-        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
+        <div
+          class="modal-body-container relative flex min-h-0 flex-1 flex-col p-2 sm:p-4"
+          :class="currentStep === 2 ? 'overflow-hidden' : 'overflow-y-auto'"
+        >
           <!-- STEP 1 -->
           <div v-if="currentStep === 1" class="w-full">
             <h3 class="text-lg font-bold mb-8 text-center theme-text-primary">
@@ -231,61 +234,48 @@
           </div>
 
           <!-- STEP 2 -->
-          <div v-else class="flex min-h-0 flex-1 flex-col">
-            <!-- Back Button and Title -->
-            <div class="flex items-center justify-between mb-8">
-              <ShadcnButton variant="outline" size="native"
-                @click="goBackToStep1"
-                class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"
-              >
-                <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
-                {{ $t('common.back') || 'عودة' }}
-              </ShadcnButton>
-              <h3 class="text-lg font-bold theme-text-primary">{{ $t('transport.step2Data') || 'الخطوة 2: بيانات الرحلات' }}</h3>
-              <div></div> <!-- Placeholder -->
-            </div>
-
+          <div v-else class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <!-- Summary Card -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') || 'ملخص' }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div class="theme-dashboard-bg-soft mb-2 shrink-0 rounded-lg border theme-border px-3 py-2">
+              <h4 class="mb-1 text-xs font-bold theme-accent-muted">{{ $t('labels.summary') || 'ملخص' }}</h4>
+              <dl class="grid grid-cols-4 gap-x-2 gap-y-1 text-xs sm:grid-cols-5">
                 <!-- Date removed from summary (handled per-row) -->
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('labels.item') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.item?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('labels.item') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.item?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.location') || $t('transport.fromLocation') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.location?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.location') || $t('transport.fromLocation') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.location?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.area') || $t('transport.toLocation') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.area?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.area') || $t('transport.toLocation') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.area?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.contractor') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.contractor?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.contractor') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.contractor?.name || '-' }}</dd>
                 </div>
-                  <div class="flex flex-col">
-                    <dt class="font-semibold theme-text-secondary">{{ $t('labels.vehicle') }}:</dt>
-                    <dd class="theme-text-primary mt-1">{{ commonData.vehicle?.name || '-' }}</dd>
-                  </div>
-                  <div class="flex flex-col">
-                    <dt class="font-semibold theme-text-secondary">{{ $t('transport.vehicleCapacity') }}:</dt>
-                    <dd class="theme-text-primary mt-1">{{ formatNumber(vehicleCompanyCapacity || commonData.vehicle?.companyCapacity) }}</dd>
-                  </div>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('labels.vehicle') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.vehicle?.name || '-' }}</dd>
+                </div>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.vehicleCapacity') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(vehicleCompanyCapacity || commonData.vehicle?.companyCapacity) }}</dd>
+                </div>
                 <!-- Distance is shown per-row now -->
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.firstKmPrice') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ formatNumber(commonData.firstKmPrice) }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.firstKmPrice') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(commonData.firstKmPrice) }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.perKmPrice') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ formatNumber(commonData.perKmPrice) }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.perKmPrice') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(commonData.perKmPrice) }}</dd>
                 </div>
-                <div class="flex flex-col col-span-full">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.notes') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.notes || '-' }}</dd>
+                <div class="col-span-full flex min-w-0 flex-col sm:col-span-2">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.notes') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.notes || '-' }}</dd>
                 </div>
               </dl>
             </div>
@@ -301,8 +291,8 @@
             />
 
             <!-- Table for Variable Data (Trips) -->
-            <div class="relative flex min-h-0 flex-1 flex-col border border-gray-200 rounded-lg p-2" @focusin="scrollFieldIntoView($event)">
-              <div class="transport-rows-container min-h-[200px] min-w-0 flex-1 overflow-auto">
+            <div class="relative flex min-h-[210px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-200 p-1" @focusin="scrollFieldIntoView($event)">
+              <div class="transport-rows-container min-h-0 min-w-0 flex-1 overflow-auto">
                 <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
                   <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
                     <tr>
@@ -372,19 +362,19 @@
               </div>
             </div>
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
+            <div class="mt-2 flex shrink-0 justify-end gap-3 border-t border-border pt-2">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
-                class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3">
+                class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-2">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                 {{ $t('common.back') }}
               </ShadcnButton>
               <ShadcnButton variant="outline" size="native" @click="saveData" :disabled="isSaving"
-                class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">
+                class="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-2">
                 {{ isSaving ? $t('common.saving') : $t('common.save') }}
                 <CheckIcon class="w-6 h-6" />
               </ShadcnButton>
             </div>
-            <p v-if="saveError" class="mt-6 text-center text-red-600 font-medium text-lg">
+            <p v-if="saveError" class="mt-1 shrink-0 text-center text-red-600 font-medium text-sm">
               {{ saveError }}
             </p>
           </div>
@@ -1530,8 +1520,6 @@ export default {
 }
 
 .transport-rows-container {
-  max-height: 55vh;
-  overflow-y: auto;
   overscroll-behavior: contain;
 }
 
