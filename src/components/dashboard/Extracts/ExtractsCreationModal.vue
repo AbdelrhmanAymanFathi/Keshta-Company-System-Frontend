@@ -244,6 +244,12 @@
                 </ShadcnButton>
               </div>
 
+              <StickyTotalsStrip
+                :values="[{ label: $t('labels.subtotal'), value: formatCurrency(subtotal) }]"
+                :count="rows.length"
+                :sticky="false"
+              />
+
               <div class="extract-rows-container relative flex min-h-[200px] min-w-0 flex-1 flex-col rounded-lg border border-gray-200 p-2" @focusin="scrollFieldIntoView($event)">
                 <div class="min-w-full">
                   <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
@@ -331,11 +337,6 @@
                   </table>
                 </div>
               </div>
-
-              <StickyTotalsStrip
-                :values="[{ label: $t('labels.subtotal'), value: formatCurrency(subtotal) }]"
-                :count="rows.length"
-              />
 
               <div class="mt-10 flex justify-end gap-6">
                 <ShadcnButton variant="outline" size="native"

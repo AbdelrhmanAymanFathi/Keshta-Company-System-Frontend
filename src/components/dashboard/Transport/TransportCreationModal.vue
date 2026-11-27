@@ -290,6 +290,16 @@
               </dl>
             </div>
 
+            <StickyTotalsStrip
+              :values="[
+                { label: $t('transport.subtotal'), value: formatNumber(subtotal) },
+                { label: $t('transport.totalDiscount'), value: '- ' + formatNumber(totalDiscount) },
+                { label: $t('transport.grandTotal'), value: formatNumber(grandTotal) }
+              ]"
+              :count="rows.length"
+              :sticky="false"
+            />
+
             <!-- Table for Variable Data (Trips) -->
             <div class="relative flex min-h-0 flex-1 flex-col border border-gray-200 rounded-lg p-2" @focusin="scrollFieldIntoView($event)">
               <div class="transport-rows-container min-h-[200px] min-w-0 flex-1 overflow-auto">
@@ -361,15 +371,6 @@
                 </table>
               </div>
             </div>
-            <!-- Totals -->
-            <StickyTotalsStrip
-              :values="[
-                { label: $t('transport.subtotal'), value: formatNumber(subtotal) },
-                { label: $t('transport.totalDiscount'), value: '- ' + formatNumber(totalDiscount) },
-                { label: $t('transport.grandTotal'), value: formatNumber(grandTotal) }
-              ]"
-              :count="rows.length"
-            />
             <!-- Save / Back Buttons -->
             <div class="mt-10 flex justify-end gap-6">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"

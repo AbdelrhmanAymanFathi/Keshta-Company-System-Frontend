@@ -1,7 +1,8 @@
 <template>
   <div
     :class="[
-      'sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3 border-b border-border bg-white/90 backdrop-blur-sm backdrop-filter',
+      sticky ? 'sticky top-0' : '',
+      'theme-dashboard-bg-soft z-20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3 border-b border-border',
       stickyClass,
     ]"
     :aria-label="ariaLabel || 'Totals'"
@@ -34,6 +35,7 @@ export default {
     count: { type: [String, Number], required: false },
     countLabel: { type: String, default: 'rows' },
     ariaLabel: { type: String, default: 'Totals' },
+    sticky: { type: Boolean, default: true },
     stickyClass: { type: String, default: '' }
   },
   computed: {

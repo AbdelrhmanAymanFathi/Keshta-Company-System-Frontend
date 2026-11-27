@@ -251,6 +251,8 @@
               </dl>
             </div>
 
+            <StickyTotalsStrip :values="totalsValues" :count="rows.length" :sticky="false" />
+
             <!-- Table for Variable Data -->
             <div ref="rowsContainer" class="supply-rows-container mb-4 relative flex min-h-[200px] flex-1 flex-col border border-gray-200 rounded-lg p-2"
               @focusin="onRowFocusIn">
@@ -471,8 +473,6 @@
                 </table>
             </div>
 
-            <!-- Totals -->
-            <StickyTotalsStrip :values="totalsValues" :count="rows.length" />
             <!-- Save / Back Buttons -->
             <div class="mt-10 flex justify-end gap-6">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
