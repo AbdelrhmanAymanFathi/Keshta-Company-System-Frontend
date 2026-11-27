@@ -832,6 +832,23 @@ body,
   --theme-control-min-height: 2rem;
 }
 
+.kc-modal-panel {
+  overflow: hidden;
+}
+
+.kc-modal-panel [data-slot='button'][data-size='native'] {
+  height: var(--theme-control-min-height, 2rem);
+  min-height: var(--theme-control-min-height, 2rem);
+  min-width: var(--theme-control-min-height, 2rem);
+  padding-block: 0.25rem;
+  padding-inline: 0.625rem;
+}
+
+.kc-modal-panel [data-slot='button'][data-size='native'].text-3xl {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 .kc-modal-panel :where(
   input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='hidden']):not([type='file']),
   select,
