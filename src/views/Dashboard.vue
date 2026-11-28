@@ -808,7 +808,11 @@ export default {
       if (this.selectedTop === 'admin' && !this.isAdmin) {
         return []
       }
-      return menu
+      const normalizeTitle = title => String(title || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+      const dynamicReportTitles = new Set(
+        this.reportsForModule.flatMap(report => [report.title, report.arTitle]).map(normalizeTitle).filter(Boolean)
+      )
+      return menu.filter(item => !dynamicReportTitles.has(normalizeTitle(this.$t(item.label))))
     },
     reportsForModule() {
       if (!this.reports || !this.selectedTop) return []
