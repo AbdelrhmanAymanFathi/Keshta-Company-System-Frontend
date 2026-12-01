@@ -160,9 +160,14 @@
             </div>
 
             <!-- Summary Card of Common Data -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                  {{ summaryCollapsed ? '▾' : '▴' }}
+                </button>
+              </div>
+              <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                 <div class="flex flex-col">
                   <dt class="font-semibold theme-text-secondary">{{ $t('equipmentLog.equipment') }}:</dt>
                   <dd class="theme-text-primary mt-1">{{ selectedEquipmentName || '-' }}</dd>
@@ -191,10 +196,10 @@
             </div>
 
             <!-- Fields table simplified for EquipmentLog: hours, driver, notes -->
-            <div class="equipment-rows-container mb-4 relative flex min-h-[200px] min-w-0 flex-1 flex-col rounded-lg border border-gray-200 p-2">
-              <div class="overflow-x-auto w-full">
-                <table ref="tableRef" class="w-full  divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+            <div :class="[entryShellClass, 'equipment-rows-container mb-4 relative rounded-lg border border-gray-200 p-2']">
+              <div :class="[entryScrollClass, 'w-full']">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.date') }}</th>
@@ -263,7 +268,7 @@
             </div>
 
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
+            <div :class="[entryFooterClass, 'flex justify-end gap-6']">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</ShadcnButton>
               <ShadcnButton variant="outline" size="native" @click="save" :disabled="isSaving" class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">{{ isSaving ? $t('labels.saving') : $t('labels.save') }} <CheckIcon class="w-6 h-6" /></ShadcnButton>
             </div>
@@ -299,8 +304,10 @@ import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { ArrowRightIcon, ArrowLeftIcon, CheckIcon, DocumentDuplicateIcon, TrashIcon, MapPinIcon, MapIcon } from '@acme/icon-packs/legacy'
 import { getLocations } from '@/api'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 
 const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   name: 'EquipmentLogCreationModal',
@@ -317,6 +324,13 @@ export default {
   emits: ['close', 'saved'],
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       currentStep: 0,
       form: {
         date: this.modelValue.date ? formatToISODate(this.modelValue.date) : getTodayISO(),
@@ -580,7 +594,7 @@ export default {
         this.restoreEquipmentFromSavedData()
         const drivers = this.drivers || []
         this.rows = (Array.isArray(draft.rows) ? draft.rows : []).map(saved => ({
-          ...this.createEmptyRow(saved.date || ''),
+          ...this.createEmptyRow(saved.date || this.form.date),
           hours: saved.hours ?? 1,
           discount: saved.discount ?? 0,
           driver: drivers.find(driver => String(driver.id) === String(saved.driver?.id)) || null,
@@ -590,9 +604,14 @@ export default {
           hourlyRate: saved.hourlyRate ?? this.form.hourlyRate ?? 0
         }))
         if (!this.rows.length && draft.currentStep === 2) {
-          this.rows = [this.createEmptyRow('')]
+          this.rows = [this.createEmptyRow()]
         }
+        this.summaryCollapsed = this.rows.length > 0
         this.currentStep = [0, 1, 2].includes(draft.currentStep) ? draft.currentStep : 1
+        if (this.currentStep === 2 && this.rows.length) {
+          await this.$nextTick()
+          this.focusNewRow(this.rows[this.rows.length - 1])
+        }
       } catch (err) {
         console.warn('Failed to restore equipment log draft:', err)
         localStorage.removeItem('equipmentLogCreationModalDraft')
@@ -609,7 +628,7 @@ export default {
 
       this.currentStep = 1
       if (!this.rows || !this.rows.length) {
-        this.rows = [this.createEmptyRow('')]
+        this.rows = [this.createEmptyRow()]
       }
       this.loadCommonDataFromStorage()
     },
@@ -832,12 +851,14 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
-      if (!this.rows || !this.rows.length) this.rows = [this.createEmptyRow('')]
+      this.summaryCollapsed = true
+      if (!this.rows || !this.rows.length) this.rows = [this.createEmptyRow()]
     },
     goBackToStep0() { this.currentStep = 0 },
     goBackToStep1() { this.currentStep = 1 },
     formatNumber(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) },
-    createEmptyRow(date = '') {
+    // New rows inherit the header date; never auto-increment it.
+    createEmptyRow(date = this.form.date) {
       return {
         id: Date.now() + Math.random(),
         date,
@@ -853,9 +874,7 @@ export default {
       }
     },
     addRow() {
-      const lastRow = this.rows[this.rows.length - 1]
-      const prevDate = lastRow?.date || ''
-      this.rows.push(this.createEmptyRow(this.addOneDayISO(prevDate)))
+      this.rows.push(this.createEmptyRow())
     },
     duplicateRow(index) {
       const src = this.rows[index]
@@ -986,18 +1005,6 @@ export default {
       const discount = this.isCompanyOwnedEquipment ? 0 : Number(row.discount || 0)
       return Math.max(0, h * r - discount)
     },
-    addOneDayISO(isoDate) {
-      if (!isoDate || typeof isoDate !== 'string') return ''
-      const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-      if (!m) return ''
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-      if (Number.isNaN(d.getTime())) return ''
-      d.setDate(d.getDate() + 1)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      return `${d.getFullYear()}-${mm}-${dd}`
-    },
-
     handleEnterKey(index, event) {
       const rowElement = event.target.closest('tr')
       if (!rowElement) return
@@ -1014,16 +1021,13 @@ export default {
         this.focusNewRow(index + 1)
         return
       }
-      const prevDate = this.rows[index]?.date || ''
-      const newRow = this.createEmptyRow(this.addOneDayISO(prevDate))
+      const newRow = this.createEmptyRow()
       this.rows.push(newRow)
       this.focusNewRow(newRow)
     },
     onLastFieldTab(index, event) {
       addRowOnTab(event, index === this.rows.length - 1, () => {
-        const prevDate = this.rows[index]?.date || ''
-        const newRow = this.createEmptyRow(this.addOneDayISO(prevDate))
-        this.rows.push(newRow)
+        this.rows.push(this.createEmptyRow())
       }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
     },
     focusNewRow(row) {

@@ -172,9 +172,10 @@
                   :count-label="$t('labels.rows')"
                 />
 
-                <div class="flex min-h-[200px] min-w-0 flex-1 overflow-auto rounded-xl border border-gray-200" @focusin="scrollFieldIntoView($event)">
-                  <table ref="tableRef" class="min-w-full divide-y divide-gray-200">
-                    <thead class="sticky top-0 z-10" style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
+                <div :class="[entryShellClass, 'rounded-xl border border-gray-200']" @focusin="scrollFieldIntoView($event)">
+                  <div :class="entryScrollClass">
+                  <table ref="tableRef" :class="[entryTableClass, 'min-w-full divide-y divide-gray-200']">
+                    <thead :class="[entryHeaderClass, 'sticky top-0']" style="color: var(--theme-text-muted);">
                       <tr>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">#</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ contractorLabel }}</th>
@@ -255,13 +256,14 @@
                       </tr>
                     </tbody>
                   </table>
+                  </div>
                 </div>
 
                 <p v-if="submitError" class="mt-4 text-center text-sm font-medium text-red-600">
                   {{ submitError }}
                 </p>
 
-                <div class="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                <div :class="[entryFooterClass, 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between']">
                   <ShadcnButton variant="outline" size="native"
                     type="button"
                     class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-6 py-3 font-medium theme-text-secondary hover:theme-hover-soft"
@@ -298,6 +300,7 @@ import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
 import { useStickyTotals } from '@/composables/useStickyTotals'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 import {
   ArrowRight as ArrowRightIcon,
   ArrowLeft as ArrowLeftIcon,
@@ -338,6 +341,7 @@ export default {
   setup(props, { emit }) {
     const { t } = useI18n()
     const { addRowOnTab } = useEntryRow()
+    const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass } = useEntryTableLayout()
 
     const internalVisible = ref(props.visible)
     const currentStep = ref(1)
@@ -839,6 +843,11 @@ export default {
     return {
       isVisible: internalVisible,
       tableRef,
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
       isRTL,
       currentStep,
       filters,

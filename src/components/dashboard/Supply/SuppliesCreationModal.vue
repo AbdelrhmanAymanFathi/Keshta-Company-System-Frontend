@@ -213,9 +213,14 @@
             </div>
 
             <!-- Summary Card of Common Data -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                  {{ summaryCollapsed ? '▾' : '▴' }}
+                </button>
+              </div>
+              <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                 <div class="flex flex-col">
                   <dt class="font-semibold theme-text-secondary">{{ $t('labels.date') }}:</dt>
                   <dd class="theme-text-primary mt-1">{{ commonData.date || '-' }}</dd>
@@ -251,13 +256,14 @@
               </dl>
             </div>
 
-            <StickyTotalsStrip :values="totalsValues" :count="rows.length" :sticky="false" />
+            <StickyTotalsStrip :values="totalsValues" :count="rows.length" />
 
             <!-- Table for Variable Data -->
-            <div ref="rowsContainer" class="supply-rows-container mb-4 relative flex min-h-[200px] flex-1 flex-col border border-gray-200 rounded-lg p-2"
+            <div ref="rowsContainer" :class="[entryShellClass, 'supply-rows-container mb-4 relative border border-gray-200 rounded-lg p-2']"
               @focusin="onRowFocusIn">
-                <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+              <div :class="entryScrollClass">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <template v-if="isAggregate">
@@ -282,6 +288,8 @@
                           $t('labels.supplyPermitNo') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
                           $t('labels.receiptNo') }}</th>
+                        <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
+                          $t('labels.vehicleNumber') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
                           $t('labels.quantity') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
@@ -402,6 +410,10 @@
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
                         </td>
                         <td class="px-3 py-2">
+                          <input type="text" v-model="row.vehicleNumber" @keydown.enter="handleEnterKey(index, $event)"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                        </td>
+                        <td class="px-3 py-2">
                           <input type="number" v-model.number="row.companyCapacity" step="0.01"
                             @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
@@ -471,10 +483,11 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
             </div>
 
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
+            <div :class="[entryFooterClass, 'flex justify-end gap-6']">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
                 class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
@@ -547,8 +560,10 @@ import DateField from '@/components/shared/DateField.vue'
 import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 
 const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   emits: ['saved'],
@@ -592,6 +607,13 @@ export default {
   },
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       // Step control
       currentStep: 1,
 
@@ -915,6 +937,7 @@ export default {
         return row
       })
       if (!this.rows.length && draft.currentStep === 2) this.rows = [this.createEmptyRow()]
+      this.summaryCollapsed = this.rows.length > 0
       this.currentStep = draft.currentStep === 2 ? 2 : 1
       this.rows.forEach(row => row.availableVehicles = this.getAvailableVehiclesForContractor(this.commonData.contractor?.id))
       await this.$nextTick()
@@ -988,6 +1011,7 @@ export default {
     async goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      this.summaryCollapsed = true
       this.rows = [this.createEmptyRow()]
       this.saveCommonDataToStorage()
     },

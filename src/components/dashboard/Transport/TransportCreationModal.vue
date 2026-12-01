@@ -236,9 +236,18 @@
           <!-- STEP 2 -->
           <div v-else class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <!-- Summary Card -->
-            <div class="theme-dashboard-bg-soft mb-2 shrink-0 rounded-lg border theme-border px-3 py-2">
-              <h4 class="mb-1 text-xs font-bold theme-accent-muted">{{ $t('labels.summary') || 'ملخص' }}</h4>
-              <dl class="grid grid-cols-4 gap-x-2 gap-y-1 text-xs sm:grid-cols-5">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft mb-2 shrink-0 rounded-lg border theme-border px-3 py-2', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold theme-accent-muted">{{ $t('labels.summary') || 'ملخص' }}</h4>
+                <div class="flex items-center gap-2">
+                  <label class="whitespace-nowrap text-xs font-semibold theme-text-secondary">{{ $t('transport.date') || 'Date' }}</label>
+                  <DateField v-model="commonData.date" :default-to-today="true" class="w-36" />
+                  <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                    {{ summaryCollapsed ? '▾' : '▴' }}
+                  </button>
+                </div>
+              </div>
+              <dl class="entry-summary-body mt-1 grid grid-cols-4 gap-x-2 gap-y-1 text-xs sm:grid-cols-5">
                 <!-- Date removed from summary (handled per-row) -->
                 <div class="flex min-w-0 flex-col">
                   <dt class="truncate font-semibold theme-text-secondary">{{ $t('labels.item') }}:</dt>
@@ -287,14 +296,13 @@
                 { label: $t('transport.grandTotal'), value: formatNumber(grandTotal) }
               ]"
               :count="rows.length"
-              :sticky="false"
             />
 
             <!-- Table for Variable Data (Trips) -->
-            <div class="relative flex min-h-[210px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-gray-200 p-1" @focusin="scrollFieldIntoView($event)">
-              <div class="transport-rows-container min-h-0 min-w-0 flex-1 overflow-auto">
-                <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+            <div :class="[entryShellClass, 'relative rounded-lg border border-gray-200 p-1']" @focusin="scrollFieldIntoView($event)">
+              <div :class="[entryScrollClass, 'transport-rows-container']">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">
@@ -362,7 +370,7 @@
               </div>
             </div>
             <!-- Save / Back Buttons -->
-            <div class="mt-2 flex shrink-0 justify-end gap-3 border-t border-border pt-2">
+            <div :class="[entryFooterClass, 'flex shrink-0 justify-end gap-3']">
               <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
                 class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-2">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
@@ -448,8 +456,10 @@ import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
 import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 
 const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   name: 'TransportModal',
@@ -486,6 +496,13 @@ export default {
   data() {
     return {
       currentStep: 1,
+      summaryCollapsed: false,
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
       commonData: {
         date: getTodayISO(),
         item: null,
@@ -702,10 +719,9 @@ export default {
     },
     onLastFieldTab(index, event) {
       addRowOnTab(event, index === this.rows.length - 1, () => {
-        const prevDate = this.rows[index]?.date || ''
-        const newRow = this.createEmptyRow()
-        newRow.date = this.addOneDayISO(prevDate)
-        this.rows.push(newRow)
+        // New rows inherit the header date; never auto-increment it.
+        this.summaryCollapsed = true
+        this.rows.push(this.createEmptyRow())
       }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
     },
     focusNewRow(index) {
@@ -729,6 +745,8 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      if (!this.commonData.date) this.commonData.date = getTodayISO()
+      this.summaryCollapsed = true
       this.rows = [this.createEmptyRow()]
       this.saveCommonDataToStorage()
     },
@@ -862,6 +880,7 @@ export default {
         search: saved.search || saved.vehicle?.name || ''
       }))
       if (!this.rows.length && draft?.currentStep === 2) this.rows = [this.createEmptyRow()]
+      this.summaryCollapsed = this.rows.length > 0
       this.rows.forEach(row => {
         row.availableVehicles = this.getAvailableVehiclesForContractor(this.commonData.contractor?.id)
       })
@@ -1054,18 +1073,6 @@ export default {
       this.rows.splice(index, 1)
       if (this.rows.length === 0) this.addRow()
     },
-    addOneDayISO(isoDate) {
-      if (!isoDate || typeof isoDate !== 'string') return ''
-      const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-      if (!m) return ''
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-      if (Number.isNaN(d.getTime())) return ''
-      d.setDate(d.getDate() + 1)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      return `${d.getFullYear()}-${mm}-${dd}`
-    },
-
     handleEnterKey(index, event) {
       const row = event.target.closest('tr')
       if (!row) return
@@ -1082,10 +1089,9 @@ export default {
         this.focusNewRow(index + 1)
         return
       }
-      const prevDate = this.rows[index]?.date || ''
-      const newRow = this.createEmptyRow()
-      newRow.date = this.addOneDayISO(prevDate)
-      this.rows.push(newRow)
+      // New rows inherit the header date; never auto-increment it.
+      this.summaryCollapsed = true
+      this.rows.push(this.createEmptyRow())
       this.focusNewRow(index + 1)
     },
     filteredVehicles(row) {

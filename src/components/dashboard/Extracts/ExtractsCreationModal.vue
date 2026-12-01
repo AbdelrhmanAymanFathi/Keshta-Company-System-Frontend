@@ -201,9 +201,14 @@
                 <div></div>
               </div>
 
-              <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-                <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+              <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                  <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                    {{ summaryCollapsed ? '▾' : '▴' }}
+                  </button>
+                </div>
+                <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                   <div class="flex flex-col">
                     <dt class="font-semibold theme-text-secondary">{{ $t('labels.dateFrom') || 'Date From' }}:</dt>
                     <dd class="theme-text-primary mt-1">{{ commonData.dateFrom || '-' }}</dd>
@@ -247,13 +252,12 @@
               <StickyTotalsStrip
                 :values="[{ label: $t('labels.subtotal'), value: formatCurrency(subtotal) }]"
                 :count="rows.length"
-                :sticky="false"
               />
 
-              <div class="extract-rows-container relative flex min-h-[200px] min-w-0 flex-1 flex-col rounded-lg border border-gray-200 p-2" @focusin="scrollFieldIntoView($event)">
-                <div class="min-w-full">
-                  <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
-                    <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+              <div :class="[entryShellClass, 'extract-rows-container relative rounded-lg border border-gray-200 p-2']" @focusin="scrollFieldIntoView($event)">
+                <div :class="[entryScrollClass, 'min-w-full']">
+                  <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                    <thead :class="[entryHeaderClass, 'sticky top-0']">
                       <tr>
                         <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.item') }}</th>
@@ -338,7 +342,7 @@
                 </div>
               </div>
 
-              <div class="mt-10 flex justify-end gap-6">
+              <div :class="[entryFooterClass, 'flex justify-end gap-6']">
                 <ShadcnButton variant="outline" size="native"
                   @click="goBackToStep1"
                   class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"
@@ -400,8 +404,10 @@ import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { parseCreateExtract } from '@/validators/extracts'
 import { createExtract, getExtract, updateExtract } from '@/services/extracts'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 
 const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 import {
   getContractors,
   getLocations,
@@ -436,6 +442,13 @@ export default {
   },
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       isOpen: false,
       currentStep: 1,
       isSaving: false,
@@ -610,6 +623,7 @@ export default {
               this.rows = [this.createEmptyRow()]
             }
             this.currentStep = 2
+            this.summaryCollapsed = true
           }
         } catch (error) {
           console.error('Failed to load extract detail for editing:', error)
@@ -735,7 +749,12 @@ export default {
           }
         })
         if (!this.rows.length && draft.currentStep === 2) this.rows = [this.getDefaultRow()]
+        this.summaryCollapsed = this.rows.length > 0
         this.currentStep = draft.currentStep === 2 ? 2 : 1
+        if (this.currentStep === 2 && this.rows.length) {
+          await this.$nextTick()
+          this.focusNewRow(this.rows.length - 1)
+        }
       } catch (err) {
         console.warn('Failed to restore extracts draft:', err)
         localStorage.removeItem('extractsCreationModalDraft')
@@ -865,6 +884,7 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      this.summaryCollapsed = true
       if (!this.rows.length) {
         this.rows = [this.getDefaultRow()]
       }
