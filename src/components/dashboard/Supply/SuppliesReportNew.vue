@@ -108,6 +108,20 @@
             </div>
           </div>
         </div>
+
+        <!-- Show vehicle number in exports -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <input
+            id="show-vehicle-number-supplies"
+            v-model="showVehicleNumber"
+            type="checkbox"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+            @change="setVehicleNumberPreference(showVehicleNumber)"
+          />
+          <label for="show-vehicle-number-supplies" class="text-xs font-semibold theme-text-primary">
+            {{ $t('reports.showVehicleNumber') }}
+          </label>
+        </div>
       </div>
 
       <div class="app-filter-actions flex gap-2">
@@ -276,6 +290,7 @@ import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
 import { formatToISODate } from '@/utils/dateUtils'
+import { showVehicleNumber, loadVehicleNumberPreference, setVehicleNumberPreference } from '@/composables/useVehicleNumberPreference'
 
 export default {
   name: 'SuppliesReport',
@@ -576,7 +591,8 @@ const formatDate = (dateString) => {
           locationId: filters.value.locationId,
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
-          vehicleId: filters.value.vehicleId
+          vehicleId: filters.value.vehicleId,
+          includeVehicleNumber: showVehicleNumber.value
         }
 
         const response = await getSuppliesReportData(
@@ -644,7 +660,8 @@ const formatDate = (dateString) => {
           locationId: filters.value.locationId,
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
-          vehicleId: filters.value.vehicleId
+          vehicleId: filters.value.vehicleId,
+          includeVehicleNumber: showVehicleNumber.value
         }
 
         const { data, headers } = await downloadSuppliesReport(
@@ -685,12 +702,15 @@ const formatDate = (dateString) => {
 
       // Load filter data
       loadFilterData()
+      loadVehicleNumberPreference()
     })
 
     return {
       downloading,
       error,
       loading,
+      showVehicleNumber,
+      setVehicleNumberPreference,
       mappedItems,
       sortedRows,
       dateSortOrder,

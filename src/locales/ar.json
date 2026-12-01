@@ -1139,6 +1139,7 @@
     }
   },
   "reports": {
+    "showVehicleNumber": "إظهار رقم العربية",
     "columns": {
       "date": "التاريخ",
       "contractor": "المقاول",

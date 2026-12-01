@@ -58,6 +58,20 @@
           <DateField v-model="filters.endDate" class="w-full" />
         </div>
 
+        <!-- Show vehicle number in reports -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <input
+            id="show-vehicle-number-statement"
+            v-model="showVehicleNumber"
+            type="checkbox"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+            @change="setVehicleNumberPreference(showVehicleNumber)"
+          />
+          <label for="show-vehicle-number-statement" class="text-xs font-semibold theme-text-primary">
+            {{ $t('reports.showVehicleNumber') }}
+          </label>
+        </div>
+
         <!-- Hide Deleted Transactions Switch -->
         <div class="flex items-center gap-3 select-none min-h-[42px] pt-4 lg:pt-5">
           <label class="relative inline-flex items-center cursor-pointer group">
@@ -277,6 +291,7 @@ import normalizeItem from '@/utils/normalizeItem'
 import { formatToISODate } from '@/utils/dateUtils'
 import { downloadBlobData, getFilenameFromResponse, getMimeTypeFromHeaders } from '@/utils/downloadFile'
 import { isContractorStatementTotalsRow, splitFooterRow } from '@/utils/reportDefinitions'
+import { showVehicleNumber, loadVehicleNumberPreference, setVehicleNumberPreference } from '@/composables/useVehicleNumberPreference'
 // import { useRoute } from 'vue-router'
 
 export default {
@@ -627,6 +642,7 @@ export default {
         if (filters.value.onlyAddedAndReversals) p.onlyAddedAndReversals = true
         p.format = 'json'
         if (currentLang.value) p.lang = currentLang.value
+        if (!showVehicleNumber.value) p.includeVehicleNumber = false
         if (statementMode.value) {
           p.mode = statementMode.value
           p.transaction_type = statementMode.value
@@ -663,6 +679,7 @@ export default {
         if (filters.value.onlyAddedAndReversals) p.onlyAddedAndReversals = true
         p.format = format
         if (currentLang.value) p.lang = currentLang.value
+        if (!showVehicleNumber.value) p.includeVehicleNumber = false
         if (statementMode.value) {
           p.mode = statementMode.value
           p.transaction_type = statementMode.value
@@ -730,7 +747,7 @@ export default {
 
     onMounted(async () => {
       // const route = useRoute()
-      await loadContractors()
+      await Promise.all([loadContractors(), loadVehicleNumberPreference()])
       // No default date range — show all transactions by default
 
       // Check if contractor ID was passed via localStorage (from navigation)
@@ -757,6 +774,8 @@ export default {
       error,
       loading,
       report,
+      showVehicleNumber,
+      setVehicleNumberPreference,
       contractors,
       selectedContractorId,
       totalDebits,
