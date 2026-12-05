@@ -906,7 +906,18 @@ export default {
     },
 
     async restoreSupplyDraft(draft) {
-      const common = draft?.commonData || {}
+      // Sanitize draft: remove any Item-level flags that are not Supply columns
+      // (e.g. availableForSupplies / availableForExports from older frontends)
+      const sanitizedDraft = { ...draft }
+      delete sanitizedDraft.availableForSupplies
+      delete sanitizedDraft.availableForExports
+      if (sanitizedDraft.rows) {
+        sanitizedDraft.rows.forEach(row => {
+          delete row.availableForSupplies
+          delete row.availableForExports
+        })
+      }
+      const common = sanitizedDraft?.commonData || {}
       const findById = (list, id) => list.find(item => String(item.id) === String(id)) || null
       this.commonData.date = common.date || ''
       this.commonData.item = findById(this.exportItems, common.item?.id)
@@ -1625,10 +1636,10 @@ export default {
           if (this.export && this.export.id && toSave.length === 1) {
             // await updateExport(this.export.id, payload)
           } else {
-            // mark record for supplies and keep legacy exports flag for compatibility
-            payload.availableForSupplies = true
-            payload.availableForExports = true
-            const res = await createExport(payload)
+            // Build payload from explicit whitelist of Supply columns only.
+          // availableForSupplies / availableForExports are Item-level flags,
+          // NOT Supply columns — they must never be sent to prisma.supply.create.
+          const res = await createExport(payload)
             if (res && res.data && res.data.id) createdIds.push(res.data.id)
           }
         }

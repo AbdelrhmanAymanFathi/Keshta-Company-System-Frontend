@@ -416,6 +416,21 @@ axios.interceptors.response.use(
       // suppress additional error logging for 502
     }
 
+    // 500 Internal Server Error — show friendly translated message with request ID
+    if (error.response && error.response.status === 500) {
+      const lang = getCurrentApiLang();
+      const requestId = error.response.data?.requestId || 'unknown';
+      const msg = lang === 'ar'
+        ? `حدث خطأ داخلي في الخادم. رقم الطلب: ${requestId}`
+        : `Internal server error. Request ID: ${requestId}`;
+      try {
+        window.dispatchEvent(new CustomEvent('app:error', { detail: { code: 500, message: msg, requestId } }))
+      } catch (e) {
+        // ignore if running server-side
+      }
+      // suppress detailed error logging for 500 (details are in server logs)
+    }
+
     // 403 Forbidden — the user lacks the required permission. Notify gracefully
     // without crashing so the router / UI can redirect or show a message.
     if (error.response && error.response.status === 403) {
