@@ -373,6 +373,7 @@
     "location": "الموقع",
     "crusherTicket": "تذكرة الكسارة",
     "companyTicket": "تذكرة الشركة",
+    "permitNo": "رقم الإذن",
     "supplyType": "نوع التوريد",
     "supplyTypeAuto": "تلقائي حسب اسم الصنف",
     "supplyTypeAggregate": "سن / رمل / بودرة / تربة",

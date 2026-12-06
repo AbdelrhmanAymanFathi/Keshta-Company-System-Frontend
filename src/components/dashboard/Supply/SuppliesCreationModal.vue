@@ -362,13 +362,25 @@
                       <!-- Crusher Ticket -->
                       <td class="px-3 py-2">
                         <input type="text" v-model="row.crusherTicket" @keydown.enter="handleEnterKey(index, $event)"
+                          @blur="checkTicketForRow(index, 'crusherTicket', row.crusherTicket, this.commonData.crusher?.id, this.export?.id)"
+                          @keydown.tab="checkTicketForRow(index, 'crusherTicket', row.crusherTicket, this.commonData.crusher?.id, this.export?.id)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                        <div v-if="ticketErrors[index] && ticketErrors[index].crusherTicket?.exists"
+                          class="text-xs text-red-600 mt-1 theme-text-danger">
+                          {{ ticketErrorMessage(index, 'crusherTicket') }}
+                        </div>
                       </td>
 
                       <!-- Company Ticket -->
                       <td class="px-3 py-2">
                         <input type="text" v-model="row.companyTicket" @keydown.enter="handleEnterKey(index, $event)"
+                          @blur="checkTicketForRow(index, 'companyTicket', row.companyTicket, null, this.export?.id)"
+                          @keydown.tab="checkTicketForRow(index, 'companyTicket', row.companyTicket, null, this.export?.id)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                        <div v-if="ticketErrors[index] && ticketErrors[index].companyTicket?.exists"
+                          class="text-xs text-red-600 mt-1 theme-text-danger">
+                          {{ ticketErrorMessage(index, 'companyTicket') }}
+                        </div>
                       </td>
 
                       <!-- Discount -->
@@ -403,7 +415,13 @@
                       <template v-else-if="isPrecast">
                         <td class="px-3 py-2">
                           <input type="text" v-model="row.supplyPermitNo" @keydown.enter="handleEnterKey(index, $event)"
+                            @blur="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
+                            @keydown.tab="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                          <div v-if="ticketErrors[index] && ticketErrors[index].supplyPermitNo?.exists"
+                            class="text-xs text-red-600 mt-1 theme-text-danger">
+                            {{ ticketErrorMessage(index, 'supplyPermitNo') }}
+                          </div>
                         </td>
                         <td class="px-3 py-2">
                           <input type="text" v-model="row.receiptNo" @keydown.enter="handleEnterKey(index, $event)"
@@ -433,7 +451,13 @@
                       <template v-else>
                         <td class="px-3 py-2">
                           <input type="text" v-model="row.supplyPermitNo" @keydown.enter="handleEnterKey(index, $event)"
+                            @blur="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
+                            @keydown.tab="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                          <div v-if="ticketErrors[index] && ticketErrors[index].supplyPermitNo?.exists"
+                            class="text-xs text-red-600 mt-1 theme-text-danger">
+                            {{ ticketErrorMessage(index, 'supplyPermitNo') }}
+                          </div>
                         </td>
                         <td class="px-3 py-2">
                           <input type="text" v-model="row.vehicleNumber" @keydown.enter="handleEnterKey(index, $event)"
@@ -535,6 +559,7 @@ import {
   getVehicles,
   getContractorsWithVehicles,
   createExport,
+  checkTicket,
   getExportItems
 } from '@/api'
 import { matchesVehicleName } from '@/utils/normalizeVehicleName'
@@ -657,6 +682,7 @@ export default {
 
       // Errors
       saveError: '',
+      ticketErrors: {}, // { [rowIndex]: { crusherTicket: {exists, existing}, companyTicket: {...}, supplyPermitNo: {...} } }
 
       // Transport modal trigger/state (open after successful supply save)
       showTransportModal: false,
@@ -1584,6 +1610,85 @@ export default {
       }
     },
 
+    // ============ Ticket duplicate checking ============
+    ticketCheckTimers: {},
+
+    /**
+     * Debounced check of a ticket value against the backend.
+     * Shows an inline error under the field when a duplicate is found.
+     */
+    async checkTicketForRow(rowIndex, field, value, crusherId, excludeId) {
+      // Clear any pending timer for this row/field
+      const key = `${rowIndex}-${field}`
+      if (this.ticketCheckTimers[key]) {
+        clearTimeout(this.ticketCheckTimers[key])
+      }
+
+      // Ignore empty / null / "0"
+      const v = (value || '').trim()
+      if (!v || v === '0') {
+        this.clearTicketError(rowIndex, field)
+        return
+      }
+
+      // For crusher tickets, need a crusher selected
+      if (field === 'crusherTicket' && !crusherId) {
+        this.clearTicketError(rowIndex, field)
+        return
+      }
+
+      this.ticketCheckTimers[key] = setTimeout(async () => {
+        try {
+          const res = await checkTicket({ type: field, value: v, crusherId, excludeId })
+          const { exists, existing } = res.data || {}
+          if (exists) {
+            this.$set(this.ticketErrors, rowIndex, {
+              ...(this.ticketErrors[rowIndex] || {}),
+              [field]: { exists: true, existing }
+            })
+          } else {
+            this.clearTicketError(rowIndex, field)
+          }
+        } catch (err) {
+          // Network/validation error: do not block the user
+          this.clearTicketError(rowIndex, field)
+        }
+      }, 400)
+    },
+
+    clearTicketError(rowIndex, field) {
+      this.$delete(this.ticketErrors[rowIndex] || {}, field)
+      if (this.ticketErrors[rowIndex] && Object.keys(this.ticketErrors[rowIndex]).length === 0) {
+        this.$delete(this.ticketErrors, rowIndex)
+      }
+    },
+
+    clearAllTicketErrors() {
+      this.ticketErrors = {}
+    },
+
+    /**
+     * Returns true if any row has a ticket duplicate error.
+     */
+    hasTicketErrors() {
+      return Object.values(this.ticketErrors || {}).some(
+        (fieldErrors) => Object.values(fieldErrors || {}).some((e) => e && e.exists)
+      )
+    },
+
+    /**
+     * Returns a human-readable duplicate message for a field error.
+     */
+    ticketErrorMessage(rowIndex, field) {
+      const err = (this.ticketErrors[rowIndex] || {})[field]
+      if (!err || !err.exists || !err.existing) return ''
+      const e = err.existing
+      const ar =
+        `رقم الإذن مكرر: موجود في توريدة بتاريخ ${e.date || ''} للمقاول ${e.contractorName || ''} (${e.itemName || ''})`
+      // Show Arabic in RTL context
+      return ar
+    },
+
     // ============ Save Data ============
     async saveData() {
       this.saveError = ''
@@ -1604,6 +1709,13 @@ export default {
           this.isSaving = false
           return
         }
+      }
+
+      // Block save if any ticket duplicate errors exist
+      if (this.hasTicketErrors()) {
+        this.saveError = this.$t('supply.duplicateTicketBlock') || 'يرجى تصحيح أرقام الإذن المكررة قبل الحفظ'
+        this.isSaving = false
+        return
       }
 
       try {
@@ -1639,7 +1751,17 @@ export default {
             // Build payload from explicit whitelist of Supply columns only.
           // availableForSupplies / availableForExports are Item-level flags,
           // NOT Supply columns — they must never be sent to prisma.supply.create.
-          const res = await createExport(payload)
+          const res = await createExport(payload).catch((err) => {
+            // Fallback: handle 409 duplicate ticket from the save response
+            if (err.response && err.response.status === 409 && err.response.data && err.response.data.code === 'DUPLICATE_TICKET') {
+              const { field, existing } = err.response.data
+              this.$set(this.ticketErrors, 0, {
+                [field]: { exists: true, existing }
+              })
+              this.saveError = this.ticketErrorMessage(0, field)
+            }
+            throw err
+          })
             if (res && res.data && res.data.id) createdIds.push(res.data.id)
           }
         }

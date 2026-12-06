@@ -371,6 +371,7 @@
     "location": "Location",
     "crusherTicket": "Crusher Ticket",
     "companyTicket": "Company Ticket",
+    "permitNo": "Permit No.",
     "supplyType": "Supply type",
     "supplyTypeAuto": "Automatic (from item name)",
     "supplyTypeAggregate": "Aggregates (stone / sand / powder / soil)",

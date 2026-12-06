@@ -198,9 +198,12 @@
             <th
               class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
               {{ $t('labels.companyTicket') }}</th>
-                            <th
+            <th
               class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
               {{ $t('labels.crusherTicket') }}</th>
+            <th
+              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
+              {{ $t('labels.permitNo') }}</th>
             <th
               class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
               {{ $t('labels.companyCapacity') }}</th>
@@ -232,6 +235,7 @@
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.companyTicket }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusherTicket }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
 
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.companyCapacity) }}
             </td>
@@ -402,8 +406,9 @@ export default {
         contractor: rawItem.contractorName,
         item: rawItem.itemName || '—',
         vehicle: rawItem.vehicleName || '—',
-        companyTicket: rawItem.companyTicket,
-        crusherTicket: rawItem.crusherTicket,
+        permitNo: rawItem.permitNo || '—',
+        companyTicket: rawItem.companyTicket || '—',
+        crusherTicket: rawItem.crusherTicket || '—',
         companyCapacity: parseFloat(rawItem.companyCapacity) || 0,
         crusherCapacity: parseFloat(rawItem.crusherCapacity) || 0,
         unitPrice: parseFloat(rawItem.unitPrice) || 0,
