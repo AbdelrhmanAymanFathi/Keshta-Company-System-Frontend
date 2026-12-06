@@ -103,7 +103,7 @@
               <div v-for="vehicle in filteredVehicles" :key="vehicle.id"
                 @click="filters.vehicleId = vehicle.id; filters.vehicleSearch = vehicle.plateNumber || vehicle.name; filters.showVehicleDropdown = false"
                 class="px-3 py-2 theme-hover-soft cursor-pointer text-sm border-b border-gray-100 last:border-b-0">
-                {{ vehicle.plateNumber || vehicle.name }}
+                {{ vehicle.plateNumber || vehicle.name }} ({{ vehicle.contractor?.name || '' }})
               </div>
             </div>
           </div>
@@ -386,8 +386,12 @@ export default {
 
     const filteredVehicles = computed(() => {
       if (!filters.value.showVehicleDropdown) return []
-      if (!filters.value.vehicleSearch) return vehicles.value
-      return vehicles.value.filter(v => {
+      let list = vehicles.value
+      if (filters.value.contractorId) {
+        list = list.filter(v => v.contractor?.id === filters.value.contractorId)
+      }
+      if (!filters.value.vehicleSearch) return list
+      return list.filter(v => {
         const displayName = v.plateNumber || v.name
         return displayName.toLowerCase().includes(filters.value.vehicleSearch.toLowerCase())
       })
@@ -607,9 +611,6 @@ const formatDate = (dateString) => {
 
         const items = extractItemsFromResponse(response)
         rawItems.value = items
-
-        if (items.length > 0) {
-        }
       } catch (err) {
         console.error('✗ Error loading supplies report:', err)
         error.value = err.response?.data?.message || 'Failed to load report'
