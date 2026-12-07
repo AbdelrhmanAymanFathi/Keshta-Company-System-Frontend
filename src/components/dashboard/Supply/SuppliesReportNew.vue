@@ -16,6 +16,12 @@
           </svg>
           {{ downloading ? $t('labels.downloading') : $t('labels.download') }}
         </ShadcnButton>
+        <label class="text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.pdfDensity') }}:</label>
+        <NativeSelect v-model="pdfDensity" size="sm" class="w-32 text-xs">
+          <option value="compact">{{ $t('labels.densityCompact') }}</option>
+          <option value="readable">{{ $t('labels.densityReadable') }}</option>
+          <option value="large">{{ $t('labels.densityLarge') }}</option>
+        </NativeSelect>
       </div>
     </div>
 
@@ -290,15 +296,17 @@ import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
+import { NativeSelect } from '@/components/ui/native-select'
 import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
 import { formatToISODate } from '@/utils/dateUtils'
 import { showVehicleNumber, loadVehicleNumberPreference, setVehicleNumberPreference } from '@/composables/useVehicleNumberPreference'
+import { pdfDensity, loadPdfDensityPreference, setPdfDensityPreference } from '@/composables/usePdfDensityPreference'
 
 export default {
   name: 'SuppliesReport',
-  components: { DateField, SortableDateHeader, SearchDropdown },
+  components: { DateField, SortableDateHeader, SearchDropdown, NativeSelect },
   setup() {
     const downloading = ref(false)
     const error = ref(null)
@@ -326,7 +334,8 @@ export default {
       showContractorDropdown: false,
       showLocationDropdown: false,
       showItemDropdown: false,
-      showVehicleDropdown: false
+      showVehicleDropdown: false,
+      pdfDensity: pdfDensity.value
     })
 
     /**
@@ -667,7 +676,8 @@ const formatDate = (dateString) => {
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
           vehicleId: filters.value.vehicleId,
-          includeVehicleNumber: showVehicleNumber.value
+          includeVehicleNumber: showVehicleNumber.value,
+          density: pdfDensity.value
         }
 
         const { data, headers } = await downloadSuppliesReport(
@@ -709,6 +719,9 @@ const formatDate = (dateString) => {
       // Load filter data
       loadFilterData()
       loadVehicleNumberPreference()
+      loadPdfDensityPreference().then((density) => {
+        filters.value.pdfDensity = density
+      })
     })
 
     return {
@@ -717,6 +730,8 @@ const formatDate = (dateString) => {
       loading,
       showVehicleNumber,
       setVehicleNumberPreference,
+      pdfDensity,
+      setPdfDensityPreference,
       mappedItems,
       sortedRows,
       dateSortOrder,
