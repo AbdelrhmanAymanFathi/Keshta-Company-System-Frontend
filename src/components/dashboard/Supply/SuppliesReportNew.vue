@@ -143,6 +143,66 @@
       </div>
     </div>
 
+    <!-- Ticket filters section -->
+    <div class="app-filter-panel bg-white rounded-lg shadow p-4 space-y-4">
+      <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Crusher Ticket Number -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.crusherTicketFilter') }}</label>
+          <div class="relative">
+            <input v-model="filters.crusherTicket"
+              @keyup.enter="loadReport"
+              @blur="filters.crusherTicket = filters.crusherTicket?.trim()"
+              placeholder="e.g. 62429"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
+            <button v-if="filters.crusherTicket" @click="filters.crusherTicket = ''; loadReport()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <!-- Company Ticket Number -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.companyTicketFilter') }}</label>
+          <div class="relative">
+            <input v-model="filters.companyTicket"
+              @keyup.enter="loadReport"
+              @blur="filters.companyTicket = filters.companyTicket?.trim()"
+              placeholder="e.g. CO-100"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
+            <button v-if="filters.companyTicket" @click="filters.companyTicket = ''; loadReport()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <!-- Ticket Match Mode -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <label class="text-xs font-medium theme-text-secondary">{{ $t('labels.ticketMatch') }}</label>
+          <NativeSelect v-model="filters.ticketMatch" size="sm" class="w-40 text-xs">
+            <option value="contains">{{ $t('labels.ticketMatchContains') }}</option>
+            <option value="exact">{{ $t('labels.ticketMatchExact') }}</option>
+          </NativeSelect>
+        </div>
+
+        <!-- Duplicates Only -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <input
+            id="duplicates-only-supplies"
+            v-model="filters.duplicatesOnly"
+            type="checkbox"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <label for="duplicates-only-supplies" class="text-xs font-semibold theme-text-primary">
+            {{ $t('labels.duplicatesOnly') }}
+          </label>
+        </div>
+      </div>
+    </div>
+
     <!-- Error State -->
     <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4">
       <div class="flex items-center gap-2">
@@ -240,8 +300,10 @@
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusher }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.item || '-' }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.companyTicket }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusherTicket }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.companyTicket) }"
+              v-html="highlightTicket(item.companyTicket)"></td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.crusherTicket) }"
+              v-html="highlightTicket(item.crusherTicket)"></td>
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
 
             <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.companyCapacity) }}
@@ -336,9 +398,13 @@ export default {
       showLocationDropdown: false,
       showItemDropdown: false,
       showVehicleDropdown: false,
-      pdfDensity: pdfDensity.value
+      pdfDensity: pdfDensity.value,
+      crusherTicket: '',
+      companyTicket: '',
+      ticketMatch: 'contains',
+      duplicatesOnly: false,
     })
-
+    
     /**
      * Load dropdown data
      */
@@ -429,8 +495,80 @@ export default {
         discount: parseFloat(rawItem.discount) || 0,
         rowTotal: parseFloat(rawItem.rowTotal) || 0,
         accumulativeTotal: parseFloat(rawItem.accumulativeTotal) || 0,
-        notes: rawItem.notes
+        notes: rawItem.notes,
+        isDuplicate: rawItem.isDuplicate === true,
+        duplicateGroup: rawItem.duplicateGroup ?? undefined,
       }
+    }
+
+    /**
+     * Check if a ticket value matches the current filter
+     */
+    const isTicketMatch = (value) => {
+      if (!value || !filters.value.crusherTicket && !filters.value.companyTicket && !filters.value.ticket) {
+        return false
+      }
+      const matchMode = filters.value.ticketMatch || 'contains'
+      const normTicket = (v) => {
+        if (!v) return ''
+        let s = String(v).trim().toLowerCase()
+        // Convert Arabic-Indic digits
+        const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
+        s = s.replace(/[٠١٢٣٤٥٦٧٨٩]/g, (ch) => {
+          const idx = arabicIndic.indexOf(ch)
+          return idx >= 0 ? String(idx) : ch
+        })
+        return s.replace(/\s+/g, ' ').trim()
+      }
+      const normValue = normTicket(value)
+      const targets = []
+      if (filters.value.crusherTicket) targets.push(normTicket(filters.value.crusherTicket))
+      if (filters.value.companyTicket) targets.push(normTicket(filters.value.companyTicket))
+      if (filters.value.ticket) targets.push(normTicket(filters.value.ticket))
+      return targets.some(target => {
+        if (matchMode === 'exact') return normValue === target
+        return normValue.startsWith(target)
+      })
+    }
+
+    /**
+     * Highlight matched portion of ticket text
+     */
+    const highlightTicket = (value) => {
+      if (!value || !filters.value.crusherTicket && !filters.value.companyTicket && !filters.value.ticket) {
+        return value
+      }
+      const matchMode = filters.value.ticketMatch || 'contains'
+      const normTicket = (v) => {
+        if (!v) return ''
+        let s = String(v).trim().toLowerCase()
+        const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
+        s = s.replace(/[٠١٢٣٤٥٦٧٨٩]/g, (ch) => {
+          const idx = arabicIndic.indexOf(ch)
+          return idx >= 0 ? String(idx) : ch
+        })
+        return s.replace(/\s+/g, ' ').trim()
+      }
+      const targets = []
+      if (filters.value.crusherTicket) targets.push(normTicket(filters.value.crusherTicket))
+      if (filters.value.companyTicket) targets.push(normTicket(filters.value.companyTicket))
+      if (filters.value.ticket) targets.push(normTicket(filters.value.ticket))
+
+      const normValue = normTicket(value)
+      let matchTarget = ''
+      targets.forEach(t => {
+        if (matchMode === 'exact') {
+          if (normValue === t) matchTarget = t
+        } else {
+          if (normValue.startsWith(t) && t.length > matchTarget.length) matchTarget = t
+        }
+      })
+
+      if (!matchTarget) return value
+
+      // Simple approach: highlight from start for prefix match
+      const matchLen = matchTarget.length
+      return `<span class="bg-yellow-200 font-semibold">${value.slice(0, matchLen)}</span>${value.slice(matchLen)}`
     }
 
     /**
@@ -611,7 +749,11 @@ const formatDate = (dateString) => {
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
           vehicleId: filters.value.vehicleId,
-          includeVehicleNumber: showVehicleNumber.value
+          includeVehicleNumber: showVehicleNumber.value,
+          crusherTicket: filters.value.crusherTicket,
+          companyTicket: filters.value.companyTicket,
+          ticketMatch: filters.value.ticketMatch,
+          duplicatesOnly: filters.value.duplicatesOnly,
         }
 
         const response = await getSuppliesReportData(
@@ -655,7 +797,12 @@ const formatDate = (dateString) => {
         showContractorDropdown: false,
         showLocationDropdown: false,
         showItemDropdown: false,
-        showVehicleDropdown: false
+        showVehicleDropdown: false,
+        pdfDensity: pdfDensity.value,
+        crusherTicket: '',
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false,
       }
       rawItems.value = []
     }
@@ -678,7 +825,11 @@ const formatDate = (dateString) => {
           itemId: filters.value.itemId,
           vehicleId: filters.value.vehicleId,
           includeVehicleNumber: showVehicleNumber.value,
-          density: pdfDensity.value
+          density: pdfDensity.value,
+          crusherTicket: filters.value.crusherTicket,
+          companyTicket: filters.value.companyTicket,
+          ticketMatch: filters.value.ticketMatch,
+          duplicatesOnly: filters.value.duplicatesOnly,
         }
 
         const { data, headers } = await downloadSuppliesReport(
@@ -752,6 +903,8 @@ const formatDate = (dateString) => {
       formatDate,
       formatCurrency,
       formatQuantity,
+      isTicketMatch,
+      highlightTicket,
       loadReport,
       refresh,
       clearFilters,
