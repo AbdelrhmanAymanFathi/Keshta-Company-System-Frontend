@@ -21,6 +21,7 @@
           <option value="compact">{{ $t('labels.densityCompact') }}</option>
           <option value="readable">{{ $t('labels.densityReadable') }}</option>
           <option value="large">{{ $t('labels.densityLarge') }}</option>
+          <option value="a3">{{ $t('labels.densityA3') }}</option>
         </NativeSelect>
       </div>
     </div>

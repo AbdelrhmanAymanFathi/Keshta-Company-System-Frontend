@@ -414,6 +414,7 @@
     "densityCompact": "Compact",
     "densityReadable": "Readable",
     "densityLarge": "Large",
+    "densityA3": "A3 Landscape",
     "noData": "No data",
     "startDate": "Start Date",
     "dateFrom": "Date From",
