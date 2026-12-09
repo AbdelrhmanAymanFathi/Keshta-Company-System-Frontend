@@ -517,7 +517,7 @@
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                 {{ $t('labels.back') }}
               </ShadcnButton>
-              <ShadcnButton variant="outline" size="native" @click="saveData" :disabled="isSaving"
+              <ShadcnButton variant="outline" size="native" @click="saveData" :disabled="isSaving || hasTicketErrors()"
                 class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">
                 {{ isSaving ? $t('labels.saving') : $t('labels.save') }}
                 <CheckIcon class="w-6 h-6" />
@@ -1042,6 +1042,7 @@ export default {
         this.commonData.contractor
       if (!base) return false
       if (this.isAggregate) return !!this.commonData.crusher
+      if (this.hasTicketErrors()) return false
       return true
     },
 
