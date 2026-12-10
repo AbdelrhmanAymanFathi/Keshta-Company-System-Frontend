@@ -23,6 +23,9 @@
           <option value="large">{{ $t('labels.densityLarge') }}</option>
           <option value="a3">{{ $t('labels.densityA3') }}</option>
         </NativeSelect>
+        <span class="text-[11px] theme-text-muted whitespace-nowrap">
+          {{ $t('reports.pdfPreviewNote') || 'PDF preview: table headers repeat and totals stay on the last page.' }}
+        </span>
       </div>
     </div>
 
@@ -220,7 +223,7 @@
     </div>
 
     <!-- Data Table -->
-    <div v-else class="bg-white shadow-sm rounded-lg">
+    <div v-else class="bg-white shadow-sm rounded-lg overflow-x-auto max-h-[70vh]">
       <div class="px-4 py-3 text-sm theme-text-secondary">Exports/Supplies Report</div>
       <table v-app-table class="app-table divide-y divide-gray-200">
         <colgroup>
@@ -239,7 +242,7 @@
           <col style="width: 8%" />
           <col style="width: 9%" />
         </colgroup>
-        <thead class="theme-dashboard-bg-soft">
+        <thead class="theme-dashboard-bg-soft sticky top-0 z-20">
           <tr>
             <th data-col="subtitle"
               class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">

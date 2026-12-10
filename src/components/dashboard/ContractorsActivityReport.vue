@@ -302,7 +302,7 @@
           <col style="width: 9%" />
           <col style="width: 8%" />
         </colgroup>
-        <thead class="bg-slate-50">
+        <thead class="bg-slate-50 sticky top-0 z-20">
           <tr v-if="!isDetailedMode">
             <th data-col="hide-mobile" class="px-4 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ t('index') }}</th>
             <th data-col="title" class="px-4 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ t('name') }}</th>
