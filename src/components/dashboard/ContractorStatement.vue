@@ -264,6 +264,48 @@
         </div>
       </div>
 
+      <div class="overflow-x-auto max-h-[70vh]">
+        <table v-app-table class="app-table min-w-[1180px]">
+          <thead class="theme-table-thead-gradient sticky top-0 z-20">
+            <tr>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.date') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.type') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.description') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('contractors.refId') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.item') }}</th>
+              <th v-if="showVehicleNumber" class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.vehicle') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.permitNo') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.crusherTicket') }}</th>
+              <th class="px-3 py-3 text-start text-xs font-semibold whitespace-nowrap">{{ $t('labels.companyTicket') }}</th>
+              <th class="px-3 py-3 text-end text-xs font-semibold whitespace-nowrap">{{ $t('labels.quantity') }}</th>
+              <th class="px-3 py-3 text-end text-xs font-semibold whitespace-nowrap">{{ $t('labels.unitPrice') }}</th>
+              <th class="px-3 py-3 text-end text-xs font-semibold whitespace-nowrap">{{ translateWithFallback('contractors.debit', 'contractors.earnings') }}</th>
+              <th class="px-3 py-3 text-end text-xs font-semibold whitespace-nowrap">{{ translateWithFallback('contractors.credit', 'contractors.payments') }}</th>
+              <th class="px-3 py-3 text-end text-xs font-semibold whitespace-nowrap">{{ translateWithFallback('contractors.balance', 'contractors.balanceOwed') }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="(row, index) in paginatedRows" :key="`${row.refId || row.type}-${index}`"
+              class="theme-table-row-hover" :class="row.type === 'TOTAL' ? 'font-bold bg-emerald-50/60' : ''">
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.date || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ getTypeLabel(row.type, row) }}</td>
+              <td class="px-3 py-3 min-w-[180px] text-sm">{{ isRTL && row.arDescription ? row.arDescription : (row.description || '-') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.refId || row.reference || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.itemName || '-' }}</td>
+              <td v-if="showVehicleNumber" class="px-3 py-3 whitespace-nowrap text-sm">{{ row.vehicleNumber || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.permitNo || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.crusherTicket || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm">{{ row.companyTicket || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm text-end">{{ row.quantity != null ? formatQuantity(row.quantity) : '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm text-end">{{ row.unitPrice != null ? formatCurrency(row.unitPrice) : '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm text-end">{{ formatCurrency(getRowDebit(row)) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm text-end">{{ formatCurrency(getRowCredit(row)) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm text-end">{{ formatCurrency(getRowBalance(row)) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <!-- Pagination -->
       <Pagination v-if="totalPages > 1" :current-page="currentPage" :page-size="pageSize" :total="filteredRows.length"
         :total-pages="totalPages" :page-size-options="[10, 20, 50, 100]" @update:page="currentPage = $event"
@@ -536,6 +578,13 @@ export default {
       }).format(amount || 0)
     }
 
+    const formatQuantity = (value) => {
+      const number = Number(value)
+      return Number.isFinite(number)
+        ? number.toLocaleString('en-US', { maximumFractionDigits: 3 })
+        : '-'
+    }
+
     const SETTLEMENT_KEYWORDS = ['سداد', 'دفعة', 'تسوية', 'payment', 'settlement']
     const isSettlementRow = (row) => {
       if (row.type !== 'EXPENSE') return false
@@ -800,6 +849,7 @@ export default {
       toggleSortOrder,
       clearColumnFilters,
       formatCurrency,
+      formatQuantity,
       getAmountClass,
       getRowDebit,
       getRowCredit,

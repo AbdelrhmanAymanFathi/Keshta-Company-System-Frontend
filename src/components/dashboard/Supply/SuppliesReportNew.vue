@@ -227,105 +227,65 @@
       <div class="px-4 py-3 text-sm theme-text-secondary">Exports/Supplies Report</div>
       <table v-app-table class="app-table divide-y divide-gray-200">
         <colgroup>
-          <col style="width: 7%" />
+          <col style="width: 10%" />
+          <col style="width: 13%" />
+          <col style="width: 12%" />
+          <col style="width: 12%" />
+          <col style="width: 12%" />
           <col style="width: 10%" />
           <col style="width: 8%" />
-          <col style="width: 7%" />
-          <col style="width: 7%" />
-          <col style="width: 7%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 7%" />
-          <col style="width: 6%" />
           <col style="width: 8%" />
-          <col style="width: 9%" />
+          <col style="width: 8%" />
+          <col style="width: 12%" />
+          <col style="width: 14%" />
         </colgroup>
         <thead class="theme-dashboard-bg-soft sticky top-0 z-20">
           <tr>
-            <th data-col="subtitle"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">
               <SortableDateHeader :active="!!dateSortOrder" :dir="dateSortOrder || 'asc'" :title="$t('labels.sortByDate')" @toggle="toggleDateSort">
                 {{ $t('labels.date') }}
               </SortableDateHeader>
             </th>
-            <th data-col="title"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.contractor') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.location') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusher') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.item') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.vehicle') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyTicket') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherTicket') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.permitNo') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyCapacity') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherCapacity') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.unitPrice') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.discount') }}</th>
-            <th data-col="amount"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.rowTotal') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.accumulativeTotal') }}</th>
-            <!-- <th class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.notes') }}</th> -->
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.item') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.vehicle') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.crusherTicket') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.companyTicket') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.quantity') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.unitPrice') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.discount') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.rowTotal') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.permitNo') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.notes') }}</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200" v-if="mappedItems.length">
-          <tr v-for="item in sortedRows" :key="item.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.contractor }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.location }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusher }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.item || '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.companyTicket) }"
-              v-html="highlightTicket(item.companyTicket)"></td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.crusherTicket) }"
-              v-html="highlightTicket(item.crusherTicket)"></td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
-
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.companyCapacity) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.crusherCapacity) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatCurrency(item.unitPrice) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :title="`Discount: ${item.discount}`">{{
-              formatCurrency(item.discount) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold theme-text-primary">{{
-              formatCurrency(item.rowTotal) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold theme-text"
-              :title="`Running total up to this row`">{{ formatCurrency(item.accumulativeTotal) }}</td>
-            <!-- <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.notes || '-' }}</td> -->
-          </tr>
+          <template v-for="group in groupedRows" :key="`${group.contractor}-${group.location}-${group.area}`">
+            <tr>
+              <td colspan="11" class="bg-indigo-50 px-4 py-3 text-sm font-bold theme-text-primary text-start">
+                المورد: {{ group.contractor }} | الموقع/المشروع: {{ [group.location, group.area].filter(Boolean).join(' - ') || '-' }}
+                <span v-if="group.crusher"> | الكسارة: {{ group.crusher }}</span>
+              </td>
+            </tr>
+            <tr v-for="item in group.rows" :key="item.id" class="hover:bg-gray-50">
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
+              <td class="px-3 py-3 text-sm theme-text-primary">{{ item.item || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.crusherTicket) }"
+                v-html="highlightTicket(item.crusherTicket)"></td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.companyTicket) }"
+                v-html="highlightTicket(item.companyTicket)"></td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatQuantity(item.companyCapacity || item.crusherCapacity) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.unitPrice) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.discount) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm font-semibold theme-text-primary text-end">{{ formatCurrency(item.rowTotal) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
+              <td class="px-3 py-3 text-sm theme-text-primary">{{ item.notes || '-' }}</td>
+            </tr>
+          </template>
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="14" class="px-6 py-2 text-start text-sm theme-text-muted">{{ $t('labels.noData') }}</td>
+            <td colspan="11" class="px-6 py-2 text-start text-sm theme-text-muted">{{ $t('labels.noData') }}</td>
           </tr>
         </tbody>
       </table>
@@ -486,6 +446,7 @@ export default {
         date: rawItem.date,
         crusher: rawItem.crusherName,
         location: rawItem.locationName,
+        area: rawItem.areaName || '',
         contractor: rawItem.contractorName,
         item: rawItem.itemName || '—',
         vehicle: rawItem.vehicleName || '—',
@@ -595,6 +556,24 @@ export default {
     })
 
     const { dateSortOrder, sortedRows, toggleDateSort } = useDateSort(mappedItems, (item) => item.date)
+
+    const groupedRows = computed(() => {
+      const groups = new Map()
+      for (const row of sortedRows.value) {
+        const key = `${row.contractor || '-'}|${row.location || '-'}|${row.area || '-'}|${row.crusher || '-'}`
+        if (!groups.has(key)) {
+          groups.set(key, {
+            contractor: row.contractor || '-',
+            location: row.location || '-',
+            area: row.area || '-',
+            crusher: row.crusher || '',
+            rows: [],
+          })
+        }
+        groups.get(key).rows.push(row)
+      }
+      return Array.from(groups.values())
+    })
 
     /**
      * Summary Calculations
@@ -889,6 +868,7 @@ const formatDate = (dateString) => {
       setPdfDensityPreference,
       mappedItems,
       sortedRows,
+      groupedRows,
       dateSortOrder,
       toggleDateSort,
       filters,

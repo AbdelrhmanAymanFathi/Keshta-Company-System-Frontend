@@ -113,6 +113,20 @@
             @select="(sel) => { filters.vehicleId = sel.id; filters.vehicleSearch = sel.plateNumber || sel.name }"
           />
         </div>
+
+        <!-- Crusher ticket -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.crusherTicket') }}</label>
+          <Input v-model="filters.crusherTicket" @keyup.enter="page = 1; loadSupplies()"
+            :placeholder="$t('labels.crusherTicketFilter')" class="w-full" />
+        </div>
+
+        <!-- Company ticket -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.companyTicket') }}</label>
+          <Input v-model="filters.companyTicket" @keyup.enter="page = 1; loadSupplies()"
+            :placeholder="$t('labels.companyTicketFilter')" class="w-full" />
+        </div>
       </div>
 
         <div class="app-filter-actions flex gap-2">
@@ -588,7 +602,9 @@ export default {
         itemId: '',
         itemSearch: '',
         vehicleId: '',
-        vehicleSearch: ''
+        vehicleSearch: '',
+        crusherTicket: '',
+        companyTicket: ''
       },
       /* payment modal state commented out
       showPaymentModal: false,
@@ -728,7 +744,9 @@ export default {
         itemId: '',
         itemSearch: '',
         vehicleId: '',
-        vehicleSearch: ''
+        vehicleSearch: '',
+        crusherTicket: '',
+        companyTicket: ''
       }
       this.page = 1
       this.loadSupplies()
