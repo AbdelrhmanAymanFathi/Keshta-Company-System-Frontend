@@ -410,6 +410,7 @@
     "ticketMatchExact": "Exact Match",
     "duplicatesOnly": "Duplicates Only",
     "duplicateBadge": "Duplicate ×{count}",
+    "ticketFilterUnsupported": "The server did not confirm that all ticket filters were applied. Results may be unfiltered; update the backend before relying on them.",
     "activeFilters": "Active Filters",
     "filterBy": "Filter by",
     "refresh": "Refresh",

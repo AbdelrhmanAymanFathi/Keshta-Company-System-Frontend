@@ -270,10 +270,18 @@
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
               <td class="px-3 py-3 text-sm theme-text-primary">{{ item.item || '-' }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.crusherTicket) }"
-                v-html="highlightTicket(item.crusherTicket)"></td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary" :class="{ 'bg-yellow-50': isTicketMatch(item.companyTicket) }"
-                v-html="highlightTicket(item.companyTicket)"></td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
+                {{ item.crusherTicket }}
+                <span v-if="item.isDuplicate && item.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: item.crusherTicketDuplicateCount }) }}
+                </span>
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
+                {{ item.companyTicket }}
+                <span v-if="item.isDuplicate && item.companyTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: item.companyTicketDuplicateCount }) }}
+                </span>
+              </td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatQuantity(item.companyCapacity || item.crusherCapacity) }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.unitPrice) }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.discount) }}</td>
@@ -462,77 +470,9 @@ export default {
         notes: rawItem.notes,
         isDuplicate: rawItem.isDuplicate === true,
         duplicateGroup: rawItem.duplicateGroup ?? undefined,
+        crusherTicketDuplicateCount: Number(rawItem.crusherTicketDuplicateCount) || 0,
+        companyTicketDuplicateCount: Number(rawItem.companyTicketDuplicateCount) || 0,
       }
-    }
-
-    /**
-     * Check if a ticket value matches the current filter
-     */
-    const isTicketMatch = (value) => {
-      if (!value || !filters.value.crusherTicket && !filters.value.companyTicket && !filters.value.ticket) {
-        return false
-      }
-      const matchMode = filters.value.ticketMatch || 'contains'
-      const normTicket = (v) => {
-        if (!v) return ''
-        let s = String(v).trim().toLowerCase()
-        // Convert Arabic-Indic digits
-        const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
-        s = s.replace(/[٠١٢٣٤٥٦٧٨٩]/g, (ch) => {
-          const idx = arabicIndic.indexOf(ch)
-          return idx >= 0 ? String(idx) : ch
-        })
-        return s.replace(/\s+/g, ' ').trim()
-      }
-      const normValue = normTicket(value)
-      const targets = []
-      if (filters.value.crusherTicket) targets.push(normTicket(filters.value.crusherTicket))
-      if (filters.value.companyTicket) targets.push(normTicket(filters.value.companyTicket))
-      if (filters.value.ticket) targets.push(normTicket(filters.value.ticket))
-      return targets.some(target => {
-        if (matchMode === 'exact') return normValue === target
-        return normValue.startsWith(target)
-      })
-    }
-
-    /**
-     * Highlight matched portion of ticket text
-     */
-    const highlightTicket = (value) => {
-      if (!value || !filters.value.crusherTicket && !filters.value.companyTicket && !filters.value.ticket) {
-        return value
-      }
-      const matchMode = filters.value.ticketMatch || 'contains'
-      const normTicket = (v) => {
-        if (!v) return ''
-        let s = String(v).trim().toLowerCase()
-        const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
-        s = s.replace(/[٠١٢٣٤٥٦٧٨٩]/g, (ch) => {
-          const idx = arabicIndic.indexOf(ch)
-          return idx >= 0 ? String(idx) : ch
-        })
-        return s.replace(/\s+/g, ' ').trim()
-      }
-      const targets = []
-      if (filters.value.crusherTicket) targets.push(normTicket(filters.value.crusherTicket))
-      if (filters.value.companyTicket) targets.push(normTicket(filters.value.companyTicket))
-      if (filters.value.ticket) targets.push(normTicket(filters.value.ticket))
-
-      const normValue = normTicket(value)
-      let matchTarget = ''
-      targets.forEach(t => {
-        if (matchMode === 'exact') {
-          if (normValue === t) matchTarget = t
-        } else {
-          if (normValue.startsWith(t) && t.length > matchTarget.length) matchTarget = t
-        }
-      })
-
-      if (!matchTarget) return value
-
-      // Simple approach: highlight from start for prefix match
-      const matchLen = matchTarget.length
-      return `<span class="bg-yellow-200 font-semibold">${value.slice(0, matchLen)}</span>${value.slice(matchLen)}`
     }
 
     /**
@@ -886,8 +826,6 @@ const formatDate = (dateString) => {
       formatDate,
       formatCurrency,
       formatQuantity,
-      isTicketMatch,
-      highlightTicket,
       loadReport,
       refresh,
       clearFilters,

@@ -127,6 +127,19 @@
           <Input v-model="filters.companyTicket" @keyup.enter="page = 1; loadSupplies()"
             :placeholder="$t('labels.companyTicketFilter')" class="w-full" />
         </div>
+
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.ticketMatch') }}</label>
+          <select v-model="filters.ticketMatch" class="w-full px-3 py-2 border border-gray-300 rounded-md theme-card theme-text-primary text-sm">
+            <option value="contains">{{ $t('labels.ticketMatchContains') }}</option>
+            <option value="exact">{{ $t('labels.ticketMatchExact') }}</option>
+          </select>
+        </div>
+
+        <label class="flex items-center gap-2 min-h-[38px] text-sm theme-text-primary">
+          <input v-model="filters.duplicatesOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
+          {{ $t('labels.duplicatesOnly') }}
+        </label>
       </div>
 
         <div class="app-filter-actions flex gap-2">
@@ -139,6 +152,10 @@
         </div>
       </CardContent>
     </Card>
+
+    <p v-if="ticketFilterWarning" role="alert" class="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      {{ $t('labels.ticketFilterUnsupported') }}
+    </p>
 
     <!-- table -->
     <div class="app-table-card">
@@ -179,8 +196,18 @@
               <template v-else-if="col.key === 'location'">{{ supply.location?.name || '-' }}</template>
               <template v-else-if="col.key === 'area'">{{ getAreaName(supply) }}</template>
               <template v-else-if="col.key === 'vehicle'">{{ supply.vehicle?.name || '-' }}</template>
-              <template v-else-if="col.key === 'crusherTicket'">{{ supply.crusherTicket || '-' }}</template>
-              <template v-else-if="col.key === 'companyTicket'">{{ supply.companyTicket || '-' }}</template>
+              <template v-else-if="col.key === 'crusherTicket'">
+                <span>{{ supply.crusherTicket || '-' }}</span>
+                <span v-if="supply.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: supply.crusherTicketDuplicateCount }) }}
+                </span>
+              </template>
+              <template v-else-if="col.key === 'companyTicket'">
+                <span>{{ supply.companyTicket || '-' }}</span>
+                <span v-if="supply.companyTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: supply.companyTicketDuplicateCount }) }}
+                </span>
+              </template>
               <template v-else-if="col.key === 'companyCapacity'">{{ supply.companyCapacity ?? '-' }}</template>
               <template v-else-if="col.key === 'crusherCapacity'">{{ supply.crusherCapacity ?? '-' }}</template>
               <template v-else-if="col.key === 'unitPrice'">{{ supply.unitPrice != null ? formatCurrency(supply.unitPrice) : '-' }}</template>
@@ -404,6 +431,7 @@
 </template>
 
 <script>
+import { ref } from 'vue'
 import SortIcon from '@/components/shared/SortIcon.vue'
 import { usePagination } from '@/composables/usePagination'
 import { getDeliveries, deleteDelivery, getContractors, getLocations, getCrushers, getExportItems, getVehicles, updateExport, getExport } from '../../../api'
@@ -457,6 +485,7 @@ export default {
   },
 
   setup() {
+    const ticketFilterWarning = ref(false)
     const { items: supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize } = usePagination(
       async (p, ps, extra) => {
         const queryParams = {
@@ -473,13 +502,33 @@ export default {
           itemId: extra.filters.itemId,
           vehicleId: extra.filters.vehicleId,
           crusherTicket: extra.filters.crusherTicket,
-          companyTicket: extra.filters.companyTicket
+          companyTicket: extra.filters.companyTicket,
+          ticketMatch: extra.filters.ticketMatch,
+          duplicatesOnly: extra.filters.duplicatesOnly
         }
 
         const cleanParams = buildQueryParams(queryParams)
-        const res = await getDeliveries(cleanParams)
+        const res = await getDeliveries(cleanParams, { signal: extra.signal })
 
         const responseData = res.data
+        const appliedFilters = responseData?.meta?.appliedFilters
+        const requestedFilters = [
+          ['startDate', extra.filters.startDate],
+          ['endDate', extra.filters.endDate],
+          ['areaId', extra.filters.areaId],
+          ['contractorId', extra.filters.contractorId],
+          ['locationId', extra.filters.locationId],
+          ['crusherId', extra.filters.crusherId],
+          ['itemId', extra.filters.itemId],
+          ['vehicleId', extra.filters.vehicleId],
+          ['crusherTicket', extra.filters.crusherTicket],
+          ['companyTicket', extra.filters.companyTicket],
+          ['duplicatesOnly', extra.filters.duplicatesOnly],
+        ].filter(([, value]) => value)
+        if (extra.filters.crusherTicket || extra.filters.companyTicket) {
+          requestedFilters.push(['ticketMatch', extra.filters.ticketMatch || 'contains'])
+        }
+        ticketFilterWarning.value = requestedFilters.some(([key]) => !Array.isArray(appliedFilters) || !appliedFilters.includes(key))
         if (!responseData || !Array.isArray(responseData.items)) {
           console.warn('⚠ Unexpected response format:', responseData)
           return []
@@ -565,7 +614,7 @@ export default {
         tdClass: 'px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap' },
     ]
 
-    return { supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize, columns }
+    return { supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize, columns, ticketFilterWarning }
   },
 
   data() {
@@ -606,7 +655,9 @@ export default {
         vehicleId: '',
         vehicleSearch: '',
         crusherTicket: '',
-        companyTicket: ''
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false
       },
       /* payment modal state commented out
       showPaymentModal: false,
@@ -748,7 +799,9 @@ export default {
         vehicleId: '',
         vehicleSearch: '',
         crusherTicket: '',
-        companyTicket: ''
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false
       }
       this.page = 1
       this.loadSupplies()

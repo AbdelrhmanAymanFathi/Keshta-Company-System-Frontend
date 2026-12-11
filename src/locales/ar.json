@@ -413,6 +413,7 @@
     "ticketMatchExact": "مطابقة تماماً",
     "duplicatesOnly": "المكرر فقط",
     "duplicateBadge": "مكرر ×{count}",
+    "ticketFilterUnsupported": "لم يؤكد الخادم تطبيق كل فلاتر التذاكر. قد تكون النتائج غير مفلترة؛ حدّث الخادم قبل الاعتماد عليها.",
     "activeFilters": "الفلاتر النشطة",
     "filterBy": "تصفية حسب",
     "refresh": "تحديث",
