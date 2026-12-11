@@ -471,7 +471,9 @@ export default {
           locationId: extra.filters.locationId,
           crusherId: extra.filters.crusherId,
           itemId: extra.filters.itemId,
-          vehicleId: extra.filters.vehicleId
+          vehicleId: extra.filters.vehicleId,
+          crusherTicket: extra.filters.crusherTicket,
+          companyTicket: extra.filters.companyTicket
         }
 
         const cleanParams = buildQueryParams(queryParams)
