@@ -16,6 +16,9 @@
           class="w-full"
           @keyup.enter="search"
         />
+        <Button variant="outline" @click="search">
+          {{ $t('labels.search') || 'Search' }}
+        </Button>
         <Button variant="outline" @click="clearSearch">
           {{ $t('labels.clear') || 'Clear' }}
         </Button>
@@ -174,7 +177,7 @@ export default {
       contractors: [],
       showCreateModal: false,
       editingEquipment: null,
-      form: { name: '', contractorId: '', contractorLabel: '', isCompanyOwned: true, hourlyRate: null },
+      form: { name: '', contractorId: '', contractorLabel: '', isCompanyOwned: false, hourlyRate: null },
       saving: false,
       deleteTarget: null,
       showDeleteConfirm: false,
@@ -197,7 +200,7 @@ export default {
   },
   watch: {
     'form.isCompanyOwned'(val) {
-      if (val) {
+      if (!val) {
         this.form.contractorId = ''
         this.form.contractorLabel = ''
       }
@@ -254,21 +257,12 @@ export default {
       }
     },
     closeModals() { this.showCreateModal = false; this.editingEquipment = null; this.resetForm() },
-    resetForm() {
-      this.form = { name: '', contractorId: '', contractorLabel: '', isCompanyOwned: true, hourlyRate: null }
-    },
+    resetForm() { this.form = { name: '', contractorId: '', isCompanyOwned: false, hourlyRate: null } },
     async onSave() {
-      if (!this.form.name?.trim()) {
-        if (window.$toast) window.$toast(this.$t('equipment.nameRequired') || 'Equipment name is required', 'error')
-        return
-      }
-      if (!this.form.isCompanyOwned && !this.form.contractorId) {
-        if (window.$toast) window.$toast(this.$t('equipment.contractorRequired') || 'Contractor is required for contractor-owned equipment', 'error')
-        return
-      }
+      if (!this.form.name) return
       this.saving = true
       try {
-        const payload = { name: this.form.name.trim(), isCompanyOwned: !!this.form.isCompanyOwned }
+        const payload = { name: this.form.name, isCompanyOwned: !!this.form.isCompanyOwned }
         if (!payload.isCompanyOwned && this.form.contractorId) payload.contractorId = this.form.contractorId
         if (this.form.hourlyRate !== null && this.form.hourlyRate !== '') payload.hourlyRate = Number(this.form.hourlyRate)
 
