@@ -1,35 +1,35 @@
 <template>
   <div :dir="isRTL ? 'rtl' : 'ltr'">
-    <button
+    <ShadcnButton variant="outline" size="native"
       v-if="showTriggerButton"
       @click="openModal"
       class="theme-button px-3 py-2 text-sm rounded-lg  font-medium shadow-md transition sm:px-6 sm:py-3"
     >
       {{ triggerText }}
-    </button>
+    </ShadcnButton>
 
     <teleport to="body">
       <transition name="kc-modal">
         <div
           v-if="isOpen"
-          class="fixed inset-0 bg-black/60 flex items-center justify-center z-[1000] p-4 overflow-hidden"
+          class="fixed inset-0 bg-black/60 flex items-center justify-center z-[var(--layout-z-modal,200)] p-4 overflow-hidden"
           :dir="isRTL ? 'rtl' : 'ltr'"
-          @click.self="closeModal"
+          @click.self="requestClose"
         >
-          <div class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
+          <div v-modal-focus class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
             <h2 class="text-2xl font-bold theme-heading">
               {{ currentStep === 1 ? modalTitleComputed : ($t('labels.enterDetails') || 'Enter Details') }}
             </h2>
-            <button
-              @click="closeModal"
+            <ShadcnButton variant="outline" size="native"
+              @click="requestClose"
               class="theme-text-muted hover:theme-text-primary text-3xl leading-none focus:outline-none"
             >
               ×
-            </button>
+            </ShadcnButton>
           </div>
 
-          <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+          <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
             <div v-if="currentStep === 1" class="w-full">
               <h3 class="text-lg font-bold mb-8 text-center theme-text-primary">{{ $t('labels.step1BasicData') }}</h3>
 
@@ -43,6 +43,7 @@
                       <CalendarDaysIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                       <DateField
                         v-model="commonData.dateFrom"
+                        :default-to-today="true"
                         class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition"
                       />
                     </div>
@@ -56,6 +57,7 @@
                       <CalendarDaysIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                       <DateField
                         v-model="commonData.dateTo"
+                        :default-to-today="true"
                         class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition"
                       />
                     </div>
@@ -81,15 +83,6 @@
                           <template #prefix>
                             <MapPinIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                           </template>
-                          <template #afterOptions>
-                            <div
-                              @click="showAddSite = true"
-                              style="color: #10b981;"
-                              class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100"
-                            >
-                              + {{ $t('supply.addNewSite') }}
-                            </div>
-                          </template>
                         </SearchDropdown>
                       </div>
                     </div>
@@ -113,16 +106,6 @@
                         >
                           <template #prefix>
                             <MapIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                          </template>
-                          <template #afterOptions>
-                            <div
-                              v-if="commonData.site"
-                              @click="showAddArea = true"
-                              style="color: #10b981;"
-                              class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100"
-                            >
-                              + {{ $t('supply.addNewArea') }}
-                            </div>
                           </template>
                         </SearchDropdown>
                       </div>
@@ -149,15 +132,6 @@
                           <template #prefix>
                             <UserGroupIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                           </template>
-                          <template #afterOptions>
-                            <div
-                              @click="showAddContractorDialog = true"
-                              style="color: #10b981;"
-                              class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100"
-                            >
-                              + {{ $t('labels.addNew') }}
-                            </div>
-                          </template>
                         </SearchDropdown>
                       </div>
                     </div>
@@ -180,15 +154,6 @@
                           <template #prefix>
                             <ThemeIcon name="settings" class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                           </template>
-                          <template #afterOptions>
-                            <div
-                              @click="showAddCrusherDialog = true"
-                              style="color: #10b981;"
-                              class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100"
-                            >
-                              + {{ $t('labels.addNew') }}
-                            </div>
-                          </template>
                         </SearchDropdown>
                       </div>
                     </div>
@@ -206,39 +171,44 @@
               </div>
 
               <div class="mt-10 flex justify-end gap-6">
-                <button
-                  @click="closeModal"
+                <ShadcnButton variant="outline" size="native"
+                  @click="requestClose"
                   class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition"
                 >
                   {{ $t('labels.cancel') }}
-                </button>
-                <button
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="native"
                   @click="goToStep2"
                   :disabled="!isStep1Valid()"
                   class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3"
                 >
                   {{ $t('labels.next') }}
                   <ArrowRightIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
-                </button>
+                </ShadcnButton>
               </div>
             </div>
 
-            <div v-else class="w-full">
+            <div v-else class="flex min-h-0 flex-1 flex-col">
               <div class="flex items-center justify-between mb-8">
-                <button
+                <ShadcnButton variant="outline" size="native"
                   @click="goBackToStep1"
                   class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"
                 >
                   <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                   {{ $t('labels.back') }}
-                </button>
+                </ShadcnButton>
                 <h3 class="text-lg font-bold theme-text-primary">{{ $t('labels.step2Data') }}</h3>
                 <div></div>
               </div>
 
-              <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-                <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+              <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                  <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                    {{ summaryCollapsed ? '▾' : '▴' }}
+                  </button>
+                </div>
+                <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                   <div class="flex flex-col">
                     <dt class="font-semibold theme-text-secondary">{{ $t('labels.dateFrom') || 'Date From' }}:</dt>
                     <dd class="theme-text-primary mt-1">{{ commonData.dateFrom || '-' }}</dd>
@@ -271,18 +241,23 @@
               </div>
 
               <div class="mb-6">
-                <button
+                <ShadcnButton variant="outline" size="native"
                   @click="addRow"
                   class="bg-green-600 theme-text-light px-4 py-2 rounded-lg hover:bg-green-700 font-medium shadow-md transition"
                 >
                   + {{ $t('labels.addRow') }}
-                </button>
+                </ShadcnButton>
               </div>
 
-              <div class="mb-8 relative border border-gray-200 rounded-lg overflow-visible p-2">
-                <div class="overflow-x-auto overflow-y-visible w-full">
-                  <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
-                    <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+              <StickyTotalsStrip
+                :values="[{ label: $t('labels.subtotal'), value: formatCurrency(subtotal) }]"
+                :count="rows.length"
+              />
+
+              <div :class="[entryShellClass, 'extract-rows-container relative rounded-lg border border-gray-200 p-2']" @focusin="scrollFieldIntoView($event)">
+                <div :class="[entryScrollClass, 'min-w-full']">
+                  <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                    <thead :class="[entryHeaderClass, 'sticky top-0']">
                       <tr>
                         <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.item') }}</th>
@@ -296,73 +271,22 @@
                     <tbody class="divide-y divide-gray-200 bg-white">
                       <tr v-for="(row, index) in rows" :key="row.id">
                         <td class="px-4 py-3 text-center text-sm theme-text-secondary">{{ index + 1 }}</td>
-                        <td class="px-3 py-2" :ref="el => row.itemCell = el">
-                          <div class="relative">
-                            <div
-                              class="border border-gray-300 rounded px-2 py-1 flex items-center justify-between cursor-pointer focus-within:theme-input-focus"
-                              @mousedown.prevent="toggleItemDropdown(row)"
-                            >
-                              <input
-                                v-model="row.itemSearch"
-                                type="text"
-                                :placeholder="row.item?.name || $t('labels.item')"
-                                :class="['outline-none flex-1 text-sm bg-transparent', (row.itemSearch || row.item) ? 'pe-8' : '']"
-                                @keydown.enter.prevent
-                                @keydown.escape="row.itemOpen = false"
-                                @keydown="onItemDropdownKeydown($event, row)"
-                                @mousedown.prevent=""
-                                @focus="row.itemOpen = true"
-                                @blur="row.itemOpen = false"
-                              />
-                              <span class="theme-caption">▾</span>
-                              <button
-                                v-if="row.itemSearch || row.item"
-                                type="button"
-                                tabindex="-1"
-                                class="absolute end-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-lg leading-none text-gray-400 hover:text-gray-600 focus:outline-none"
-                                :aria-label="$t('labels.clear')"
-                                @mousedown.prevent
-                                @click="() => { row.item = null; row.itemId = ''; row.itemSearch = '' }"
-                              >
-                                ×
-                              </button>
-                            </div>
-
-                            <teleport to=".modal-body-container" v-if="row.itemOpen">
-                              <div
-                                class="extract-item-dropdown absolute border border-gray-200 bg-white rounded-md max-h-40 overflow-y-auto shadow-2xl z-[9999]"
-                                :style="getItemDropdownStyle(row)"
-                                @click.stop
-                              >
-                                <div
-                                  v-if="filteredExtractItems(row).length === 0"
-                                  class="px-3 py-2 text-sm theme-text-muted text-start"
-                                >
-                                  {{ $t('labels.noResults') || 'No items found' }}
-                                </div>
-
-                                <div
-                                  v-for="(item, itemIndex) in filteredExtractItems(row)"
-                                  :key="item.id"
-                                  @mousedown.prevent="selectRowItem(row, item)"
-                                  @mousemove="row.highlightedItemIndex = itemIndex"
-                                  :class="[
-                                    'px-3 py-2 cursor-pointer text-sm border-b border-gray-50 last:border-b-0 text-start',
-                                    itemIndex === row.highlightedItemIndex ? 'theme-icon-bg' : 'theme-hover-soft'
-                                  ]"
-                                >
-                                  {{ item.name }}
-                                </div>
-
-                                <!-- <div
-                                  @mousedown.prevent="pendingItemRow = row; row.itemOpen = false; showAddExportItemDialog = true"
-                                  class="px-3 py-2 text-green-600 hover:bg-green-50 cursor-pointer text-sm font-medium text-start"
-                                >
-                                  + {{ $t('labels.addNew') }}
-                                </div> -->
-                              </div>
-                            </teleport>
-                          </div>
+                        <td class="px-3 py-2">
+                          <SearchDropdown
+                            v-model="row.itemSearch"
+                            :items="extractItems"
+                            :allItems="extractItems"
+                            itemLabel="name"
+                            :placeholder="$t('labels.item')"
+                            :inputClass="'w-full px-2 py-1 text-sm theme-input-focus'"
+                            :dir="isRTL ? 'rtl' : 'ltr'"
+                            teleportTarget="body"
+                            clearable
+                            :clearAriaLabel="$t('labels.clear')"
+                            @select="(item) => selectRowItem(row, item)"
+                            @clear="() => clearRowItem(row)"
+                            @keydown.delete="(event) => clearRowItem(row, event)"
+                          />
                         </td>
                         <td class="px-3 py-2">
                           <input
@@ -371,8 +295,8 @@
                             type="number"
                             step="1"
                             @input="syncRowTotal(row)"
-                            @keydown.enter.prevent="handleEnterKey(index)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            @keydown.enter.prevent="handleEnterKey(index, $event)"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         
@@ -383,8 +307,8 @@
                             min="0"
                             step="0.01"
                             @input="syncRowTotal(row)"
-                            @keydown.enter.prevent="handleEnterKey(index)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            @keydown.enter.prevent="handleEnterKey(index, $event)"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         <td class="px-3 py-2">
@@ -395,8 +319,8 @@
                             step="0.01"
                             @input="syncRowTotal(row)"
                             @keydown.tab="onLastFieldTab(index, $event)"
-                            @keydown.enter.prevent="handleEnterKey(index)"
-                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner"
+                            @keydown.enter.prevent="handleEnterKey(index, $event)"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]"
                           />
                         </td>
                         <td class="px-3 py-2 text-sm font-semibold theme-text">
@@ -404,12 +328,12 @@
                         </td>
                         <td class="px-4 py-3 text-center">
                           <div class="flex justify-center gap-3">
-                            <button @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition" title="Duplicate" tabindex="-1">
+                            <ShadcnButton variant="outline" size="native" @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition" title="Duplicate" tabindex="-1">
                               <DocumentDuplicateIcon class="w-5 h-5" />
-                            </button>
-                            <button @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition" title="Delete" tabindex="-1">
+                            </ShadcnButton>
+                            <ShadcnButton variant="outline" size="native" @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition" title="Delete" tabindex="-1">
                               <TrashIcon class="w-5 h-5" />
-                            </button>
+                            </ShadcnButton>
                           </div>
                         </td>
                       </tr>
@@ -418,29 +342,22 @@
                 </div>
               </div>
 
-              <div class="bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold">
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.subtotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatCurrency(subtotal) }}</span>
-                </div>
-              </div>
-
-              <div class="mt-10 flex justify-end gap-6">
-                <button
+              <div :class="[entryFooterClass, 'flex justify-end gap-6']">
+                <ShadcnButton variant="outline" size="native"
                   @click="goBackToStep1"
                   class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"
                 >
                   <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                   {{ $t('labels.back') }}
-                </button>
-                <button
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="native"
                   @click="saveData"
                   :disabled="isSaving"
                   class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3"
                 >
                   {{ isSaving ? $t('labels.saving') : $t('labels.save') }}
                   <CheckIcon class="w-6 h-6" />
-                </button>
+                </ShadcnButton>
               </div>
 
               <p v-if="saveError" class="mt-6 text-center text-red-600 font-medium text-lg">
@@ -453,80 +370,16 @@
       </transition>
     </teleport>
 
-    <div v-if="showAddSite" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-      <div class="bg-white p-6 rounded shadow w-96">
-        <h3 class="text-lg font-bold mb-2">{{ $t('supply.addSite') }}</h3>
-        <input v-model="newSiteName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.siteName')" />
-        <div class="flex gap-2 justify-end">
-          <button @click="showAddSite = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-          <button @click="addSite" :disabled="!newSiteName || addingLocation" class="bg-green-600 theme-text-light px-3 py-1 rounded">
-            {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-          </button>
-        </div>
-        <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-      </div>
-    </div>
-
-    <div v-if="showAddArea" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-      <div class="bg-white p-6 rounded shadow w-96">
-        <h3 class="text-lg font-bold mb-2">{{ $t('supply.addArea') }}</h3>
-        <input v-model="newAreaName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.areaName')" />
-        <div class="flex gap-2 justify-end">
-          <button @click="showAddArea = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-          <button @click="addArea" :disabled="!newAreaName || addingLocation" class="bg-green-600 theme-text-light px-3 py-1 rounded">
-            {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-          </button>
-        </div>
-        <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-      </div>
-    </div>
-
-    <div v-if="showAddContractorDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-      <div class="bg-white p-6 rounded shadow w-96">
-        <h3 class="text-lg font-bold mb-2">{{ $t('contractors.addContractor') }}</h3>
-        <input v-model="newContractorName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('contractors.name')" />
-        <div class="flex gap-2 justify-end">
-          <button @click="showAddContractorDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-          <button @click="createNewContractor" :disabled="!newContractorName || creatingContractor" class="bg-green-600 theme-text-light px-3 py-1 rounded">
-            {{ creatingContractor ? $t('supply.adding') : $t('labels.add') }}
-          </button>
-        </div>
-        <div v-if="contractorDialogError" class="text-red-600 text-sm mt-2">{{ contractorDialogError }}</div>
-      </div>
-    </div>
-
-    <div v-if="showAddCrusherDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-      <div class="bg-white p-6 rounded shadow w-96">
-        <h3 class="text-lg font-bold mb-2">{{ $t('crushers.addCrusher') }}</h3>
-        <input v-model="newCrusherName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('crushers.name')" />
-        <div class="flex gap-2 justify-end">
-          <button @click="showAddCrusherDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-          <button @click="createNewCrusher" :disabled="!newCrusherName || creatingCrusher" class="bg-green-600 theme-text-light px-3 py-1 rounded">
-            {{ creatingCrusher ? $t('supply.adding') : $t('labels.add') }}
-          </button>
-        </div>
-        <div v-if="crusherDialogError" class="text-red-600 text-sm mt-2">{{ crusherDialogError }}</div>
-      </div>
-    </div>
-
-    <div v-if="showAddExportItemDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-      <div class="bg-white p-6 rounded shadow w-96">
-        <h3 class="text-lg font-bold mb-3">{{ $t('labels.addExportItem') || 'Add Export Item' }}</h3>
-        <input v-model="newExportItemForm.name" :placeholder="$t('labels.itemName') || 'Item Name'" class="w-full border rounded px-2 py-1 mb-3" />
-        <input v-model.number="newExportItemForm.currentPrice" type="number" step="0.01" :placeholder="$t('labels.price')" class="w-full border rounded px-2 py-1 mb-3" />
-        <div class="flex gap-2 justify-end">
-          <button @click="showAddExportItemDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-          <button
-            @click="createNewExportItem"
-            :disabled="!newExportItemForm.name || !newExportItemForm.currentPrice || creatingExportItem"
-            class="bg-green-600 theme-text-light px-3 py-1 rounded"
-          >
-            {{ creatingExportItem ? $t('supply.adding') : $t('labels.add') }}
-          </button>
-        </div>
-        <div v-if="exportItemDialogError" class="text-red-600 text-sm mt-2">{{ exportItemDialogError }}</div>
-      </div>
-    </div>
+    <ConfirmDialog
+      :show="confirmDialog.show"
+      :title="confirmDialog.title"
+      :message="confirmDialog.message"
+      :confirm-text="confirmDialog.confirmText"
+      :cancel-text="confirmDialog.cancelText"
+      :type="confirmDialog.type"
+      @confirm="confirmDialog.onConfirm()"
+      @cancel="confirmDialog.onCancel()"
+    />
   </div>
 </template>
 
@@ -544,18 +397,22 @@ import {
 } from '@acme/icon-packs/legacy'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import normalizeItem from '@/utils/normalizeItem'
+import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { parseCreateExtract } from '@/validators/extracts'
 import { createExtract, getExtract, updateExtract } from '@/services/extracts'
+import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
+
+const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 import {
   getContractors,
   getLocations,
   getCrushers,
-  getExportItems,
-  createLocation,
-  createContractor,
-  createCrusher,
-  createExportItem
+  getExportItems
 } from '@/api'
 
 export default {
@@ -571,9 +428,11 @@ export default {
     ArrowRightIcon,
     CheckIcon,
     DocumentDuplicateIcon,
-    TrashIcon
+    TrashIcon,
+    StickyTotalsStrip,
+    ConfirmDialog
   },
-  emits: ['saved'],
+  emits: ['saved', 'close'],
   props: {
     showTriggerButton: { type: Boolean, default: true },
     triggerButtonText: { type: String, default: '' },
@@ -583,18 +442,28 @@ export default {
   },
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       isOpen: false,
       currentStep: 1,
       isSaving: false,
+      isRestoringDraft: false,
       saveError: '',
-      locationError: '',
-      contractorDialogError: '',
-      crusherDialogError: '',
-      exportItemDialogError: '',
-      addingLocation: false,
-      creatingContractor: false,
-      creatingCrusher: false,
-      creatingExportItem: false,
+      confirmDialog: {
+        show: false,
+        title: '',
+        message: '',
+        confirmText: '',
+        cancelText: '',
+        type: 'default',
+        onConfirm: () => {},
+        onCancel: () => {}
+      },
       tableRef: null,
       commonData: this.getDefaultCommonData(),
       rows: [],
@@ -609,20 +478,6 @@ export default {
         commonAreaSearch: '',
         commonContractorSearch: '',
         commonCrusherSearch: ''
-      },
-      showAddSite: false,
-      newSiteName: '',
-      showAddArea: false,
-      newAreaName: '',
-      showAddContractorDialog: false,
-      newContractorName: '',
-      showAddCrusherDialog: false,
-      newCrusherName: '',
-      showAddExportItemDialog: false,
-      pendingItemRow: null,
-      newExportItemForm: {
-        name: '',
-        currentPrice: ''
       }
     }
   },
@@ -656,108 +511,29 @@ export default {
   watch: {
     '$i18n.locale'() {
       if (this.isOpen || this.items.length) this.loadExportItems()
+    },
+    commonData: {
+      deep: true,
+      handler() {
+        this.persistExtractDraft()
+      }
+    },
+    rows: {
+      deep: true,
+      handler() {
+        this.persistExtractDraft()
+      }
     }
   },
-  mounted() {
-    document.addEventListener('click', this.handleGlobalClick)
-  },
-
-  beforeUnmount() {
-    document.removeEventListener('click', this.handleGlobalClick)
-  },
   methods: {
-    handleGlobalClick(e) {
-      const isClickInDropdown = e.target.closest('.extract-item-dropdown')
-      const isClickInTable = e.target.closest('table')
-
-      if (!isClickInDropdown && !isClickInTable) {
-        this.rows.forEach(row => {
-          row.itemOpen = false
+    scrollFieldIntoView(event) {
+      const el = event && event.target
+      if (!(el instanceof HTMLElement)) return
+      this.$nextTick(() => {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
         })
-      }
-    },
-
-    toggleItemDropdown(row) {
-      this.rows.forEach(r => {
-        if (r !== row) r.itemOpen = false
       })
-
-      row.itemOpen = !row.itemOpen
-
-      if (row.itemOpen) {
-        this.$nextTick(() => {
-          const input = row.itemCell?.querySelector('input')
-          if (input) input.focus()
-        })
-      }
-    },
-
-    filteredExtractItems(row) {
-      const q = (row.itemSearch || '').toLowerCase().trim()
-
-      if (!q) return this.extractItems
-
-      return this.extractItems.filter(item =>
-        (item.name || '').toLowerCase().includes(q)
-      )
-    },
-
-    getItemDropdownStyle(row) {
-      if (!row.itemCell) return {}
-
-      const rect = row.itemCell.getBoundingClientRect()
-      const container = document.querySelector('.modal-body-container')
-      const containerRect = container?.getBoundingClientRect()
-
-      if (!container || !containerRect) return {}
-
-      const top = rect.bottom - containerRect.top + container.scrollTop + 4
-      const left = rect.left - containerRect.left + container.scrollLeft
-
-      return {
-        top: `${top}px`,
-        left: `${left}px`,
-        width: `${rect.width}px`,
-        zIndex: '9999'
-      }
-    },
-
-    onItemDropdownKeydown(event, row) {
-      // Allow Delete to clear the item when focused
-      if (event.key === 'Delete' && (row.itemSearch || row.item)) {
-        event.preventDefault()
-        row.item = null
-        row.itemId = ''
-        row.itemSearch = ''
-        row.itemOpen = false
-        return
-      }
-
-      const items = this.filteredExtractItems(row)
-
-      if (!items.length) return
-
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        row.highlightedItemIndex = Math.min(
-          (row.highlightedItemIndex || 0) + 1,
-          items.length - 1
-        )
-      }
-
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        row.highlightedItemIndex = Math.max(
-          (row.highlightedItemIndex || 0) - 1,
-          0
-        )
-      }
-
-      if (event.key === 'Enter') {
-        event.preventDefault()
-        const selected = items[row.highlightedItemIndex || 0]
-        if (selected) this.selectRowItem(row, selected)
-      }
     },
     getDefaultCommonData() {
       return {
@@ -777,9 +553,6 @@ export default {
         itemId: '',
         item: null,
         itemSearch: '',
-        itemOpen: false,
-        highlightedItemIndex: 0,
-        itemCell: null,
         quantity: '',
         price: '',
         discount: 0,
@@ -791,10 +564,6 @@ export default {
       this.currentStep = 1
       this.isSaving = false
       this.saveError = ''
-      this.locationError = ''
-      this.contractorDialogError = ''
-      this.crusherDialogError = ''
-      this.exportItemDialogError = ''
       this.commonData = this.getDefaultCommonData()
       this.rows = []
       this.filters = {
@@ -803,14 +572,9 @@ export default {
         commonContractorSearch: '',
         commonCrusherSearch: ''
       }
-      this.newSiteName = ''
-      this.newAreaName = ''
-      this.newContractorName = ''
-      this.newCrusherName = ''
-      this.newExportItemForm = { name: '', currentPrice: '' }
-      this.pendingItemRow = null
     },
     async openModal() {
+      this.isRestoringDraft = true
       this.resetState()
       this.isOpen = true
       await this.loadInitialData()
@@ -859,6 +623,7 @@ export default {
               this.rows = [this.createEmptyRow()]
             }
             this.currentStep = 2
+            this.summaryCollapsed = true
           }
         } catch (error) {
           console.error('Failed to load extract detail for editing:', error)
@@ -866,10 +631,138 @@ export default {
         }
       } else {
         this.loadCommonDataFromStorage()
+        await this.restoreExtractDraftIfPresent()
+      }
+      this.isRestoringDraft = false
+    },
+    extractDraftEntity(value) {
+      return value ? { id: value.id, name: value.name } : null
+    },
+    persistExtractDraft() {
+      if (!this.isOpen || this.isRestoringDraft || this.isSaving || this.isEditing) return
+      try {
+        if (!this.hasUnsavedData()) {
+          localStorage.removeItem('extractsCreationModalDraft')
+          return
+        }
+        localStorage.setItem('extractsCreationModalDraft', JSON.stringify({
+          currentStep: this.currentStep,
+          commonData: {
+            dateFrom: this.commonData.dateFrom,
+            dateTo: this.commonData.dateTo,
+            site: this.extractDraftEntity(this.commonData.site),
+            area: this.extractDraftEntity(this.commonData.area),
+            contractor: this.extractDraftEntity(this.commonData.contractor),
+            crusher: this.extractDraftEntity(this.commonData.crusher),
+            notes: this.commonData.notes
+          },
+          rows: this.rows.map(row => ({
+            itemId: row.itemId,
+            item: this.extractDraftEntity(row.item),
+            itemSearch: row.itemSearch,
+            quantity: row.quantity,
+            price: row.price,
+            discount: row.discount,
+            total: row.total
+          }))
+        }))
+      } catch (err) {
+        console.warn('Failed to save extracts draft:', err)
+      }
+    },
+    showConfirm({ title, message, confirmText, cancelText, type = 'default' }) {
+      return new Promise((resolve) => {
+        this.confirmDialog = {
+          show: true,
+          title,
+          message,
+          confirmText: confirmText || (this.isRTL ? 'نعم' : 'Yes'),
+          cancelText: cancelText || (this.isRTL ? 'إلغاء' : 'Cancel'),
+          type,
+          onConfirm: () => { this.confirmDialog.show = false; resolve(true) },
+          onCancel: () => { this.confirmDialog.show = false; resolve(false) }
+        }
+      })
+    },
+    async restoreExtractDraftIfPresent() {
+      let savedDraft
+      try {
+        savedDraft = localStorage.getItem('extractsCreationModalDraft')
+      } catch (err) {
+        console.warn('Failed to read extracts draft:', err)
+        return
+      }
+      if (!savedDraft) return
+
+      try {
+        const draft = JSON.parse(savedDraft)
+        const title = this.isRTL ? 'استرجاع المسودة' : 'Restore Draft'
+        const message = this.isRTL
+          ? 'توجد مسودة مستخلصات محفوظة. هل تريد استرجاعها؟'
+          : 'A saved extracts draft was found. Would you like to restore it?'
+        const confirmed = await this.showConfirm({
+          title,
+          message,
+          confirmText: this.isRTL ? 'استرجاع' : 'Restore',
+          cancelText: this.isRTL ? 'تجاهل وحذف' : 'Discard',
+          type: 'default'
+        })
+        if (!confirmed) {
+          localStorage.removeItem('extractsCreationModalDraft')
+          return
+        }
+        const common = draft.commonData || {}
+        const findById = (list, id) => (list || []).find(item => String(item.id) === String(id)) || null
+        const findLocation = id => {
+          const visit = locations => {
+            for (const location of locations || []) {
+              if (String(location.id) === String(id)) return location
+              const child = visit(location.children)
+              if (child) return child
+            }
+            return null
+          }
+          return visit(this.allLocations)
+        }
+        this.commonData.dateFrom = common.dateFrom || ''
+        this.commonData.dateTo = common.dateTo || ''
+        this.commonData.site = findLocation(common.site?.id)
+        this.commonData.area = findLocation(common.area?.id)
+        this.commonData.contractor = findById(this.contractors, common.contractor?.id)
+        this.commonData.crusher = findById(this.crushers, common.crusher?.id)
+        this.commonData.notes = common.notes || ''
+        this.filters.commonSiteSearch = this.commonData.site?.name || ''
+        this.filters.commonAreaSearch = this.commonData.area?.name || ''
+        this.filters.commonContractorSearch = this.commonData.contractor?.name || ''
+        this.filters.commonCrusherSearch = this.commonData.crusher?.name || ''
+        this.rows = (Array.isArray(draft.rows) ? draft.rows : []).map(saved => {
+          const item = findById(this.items, saved.itemId || saved.item?.id)
+          return {
+            ...this.getDefaultRow(),
+            itemId: saved.itemId || item?.id || '',
+            item,
+            itemSearch: item?.name || saved.itemSearch || saved.item?.name || '',
+            quantity: saved.quantity ?? '',
+            price: saved.price ?? '',
+            discount: saved.discount ?? 0,
+            total: saved.total ?? 0
+          }
+        })
+        if (!this.rows.length && draft.currentStep === 2) this.rows = [this.getDefaultRow()]
+        this.summaryCollapsed = this.rows.length > 0
+        this.currentStep = draft.currentStep === 2 ? 2 : 1
+        if (this.currentStep === 2 && this.rows.length) {
+          await this.$nextTick()
+          this.focusNewRow(this.rows.length - 1)
+        }
+      } catch (err) {
+        console.warn('Failed to restore extracts draft:', err)
+        localStorage.removeItem('extractsCreationModalDraft')
       }
     },
     closeModal() {
       if (!this.isEditing) {
+        this.persistExtractDraft()
         this.saveCommonDataToStorage()
       }
       this.isOpen = false
@@ -934,8 +827,6 @@ export default {
       row.item = item
       row.itemId = item.id
       row.itemSearch = item.name
-      row.itemOpen = false
-      row.highlightedItemIndex = 0
 
       const maybePrice =
         item.currentPrice ??
@@ -955,6 +846,13 @@ export default {
       this.$nextTick(() => {
         row.quantityInput?.focus?.()
       })
+    },
+    clearRowItem(row, event) {
+      if (!row.itemSearch && !row.item) return
+      event?.preventDefault()
+      row.item = null
+      row.itemId = ''
+      row.itemSearch = ''
     },
     selectSite(site) {
       this.commonData.site = site
@@ -986,6 +884,7 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      this.summaryCollapsed = true
       if (!this.rows.length) {
         this.rows = [this.getDefaultRow()]
       }
@@ -1031,31 +930,89 @@ export default {
       this.rows.splice(index, 1)
       if (!this.rows.length) this.addRow()
     },
-    handleEnterKey() {
+    handleEnterKey(index, event) {
+      const rowElement = event.target.closest('tr')
+      if (!rowElement) return
+      const fields = Array.from(rowElement.querySelectorAll(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+      )).filter(field => field.getClientRects().length)
+      const fieldIndex = fields.indexOf(event.target)
+      if (fieldIndex < 0) return
+      if (fieldIndex < fields.length - 1) {
+        fields[fieldIndex + 1].focus()
+        return
+      }
+      if (index < this.rows.length - 1) {
+        this.focusNewRow(index + 1)
+        return
+      }
       const newRowIndex = this.rows.length
       this.addRow()
+      this.focusNewRow(newRowIndex)
+    },
+    focusNewRow(index) {
       this.$nextTick(() => {
-        if (!this.tableRef) return
-        const allRows = this.tableRef.querySelectorAll('tbody tr')
-        const newRow = allRows[newRowIndex]
-        const firstInput = newRow?.querySelector('input[type="number"]')
-        firstInput?.focus()
+        const row = this.$refs.tableRef?.querySelectorAll('tbody tr')[index]
+        if (!row) return
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        requestAnimationFrame(() => {
+          row.querySelector('input, select, textarea')?.focus()
+        })
       })
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault()
-        const newRowIndex = this.rows.length
-        this.addRow()
-        this.$nextTick(() => {
-          if (!this.tableRef) return
-          const allRows = this.tableRef.querySelectorAll('tbody tr')
-          const newRow = allRows[newRowIndex]
-          const firstInput = newRow?.querySelector('input[type="number"]')
-          firstInput?.focus()
+      addRowOnTab(event, index === this.rows.length - 1, () => this.addRow(),
+        () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
+    },
+    hasUnsavedData() {
+      const common = this.commonData || {}
+      const hasCommonData = Boolean(
+        common.dateFrom || common.dateTo || common.site || common.area ||
+        common.contractor || common.crusher || common.notes
+      )
+      const hasRowData = this.rows.some(row =>
+        Boolean(row.itemId || row.item || row.itemSearch || row.quantity !== '' ||
+          row.price !== '' || Number(row.discount) > 0)
+      )
+      return hasCommonData || hasRowData
+    },
+    async requestClose() {
+      if (this.hasUnsavedData()) {
+        const confirmed = await this.showConfirm({
+          title: this.isRTL ? 'تنبيه' : 'Warning',
+          message: this.isRTL
+            ? 'لديك بيانات غير محفوظة. هل أنت متأكد أنك تريد الخروج؟'
+            : 'You have unsaved data. Are you sure you want to leave?',
+          confirmText: this.isRTL ? 'خروج' : 'Leave',
+          cancelText: this.isRTL ? 'البقاء' : 'Stay',
+          type: 'danger'
         })
+        if (!confirmed) return
       }
+      this.closeModal()
+    },
+    handleModalKeydown(event) {
+      if (!this.isOpen || this.confirmDialog.show) return
+      const target = event.target
+      const isEditable = target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+
+      if (event.key === 'Backspace' && !isEditable) {
+        event.preventDefault()
+        event.stopPropagation()
+      } else if (event.key === 'Escape') {
+        // Let an open calendar/dropdown consume the first Escape press.
+        if (hasOpenFloatingLayer()) return
+        event.preventDefault()
+        event.stopPropagation()
+        this.requestClose()
+      }
+    },
+    handleBeforeUnload(event) {
+      if (!this.isOpen || this.isSaving || !this.hasUnsavedData()) return
+      this.persistExtractDraft()
+      event.preventDefault()
+      event.returnValue = ''
     },
     formatCurrency(value) {
       if (value === undefined || value === null || value === '') return '-'
@@ -1138,6 +1095,13 @@ export default {
           res = await createExtract(payload)
         }
 
+        if (!this.isEditing) {
+          try {
+            localStorage.removeItem('extractsCreationModalDraft')
+          } catch (storageError) {
+            console.warn('Failed to clear extracts draft after save:', storageError)
+          }
+        }
         this.$emit('saved', res)
         this.closeModal()
       } catch (error) {
@@ -1145,127 +1109,6 @@ export default {
         this.saveError = error?.response?.data?.message || error?.message || 'Save failed'
       } finally {
         this.isSaving = false
-      }
-    },
-    async addSite() {
-      if (!this.newSiteName?.trim()) return
-      this.addingLocation = true
-      try {
-        const res = await createLocation({ name: this.newSiteName.trim(), parentId: null })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newSite = this.allLocations.find(location => location.id === created.id)
-          if (newSite) {
-            this.commonData.site = newSite
-            this.filters.commonSiteSearch = newSite.name
-          }
-        }
-        this.showAddSite = false
-        this.newSiteName = ''
-      } catch (error) {
-        this.locationError = error?.response?.data?.message || 'Failed to add site'
-      } finally {
-        this.addingLocation = false
-      }
-    },
-    async addArea() {
-      if (!this.newAreaName?.trim() || !this.commonData.site?.id) return
-      this.addingLocation = true
-      try {
-        const res = await createLocation({ name: this.newAreaName.trim(), parentId: this.commonData.site.id })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newArea = this.allLocations.find(location => location.id === created.id)
-          if (newArea) {
-            this.commonData.area = newArea
-            this.filters.commonAreaSearch = newArea.name
-          }
-        }
-        this.showAddArea = false
-        this.newAreaName = ''
-      } catch (error) {
-        this.locationError = error?.response?.data?.message || 'Failed to add area'
-      } finally {
-        this.addingLocation = false
-      }
-    },
-    async createNewContractor() {
-      const name = this.newContractorName.trim()
-      if (!name) return
-      this.creatingContractor = true
-      this.contractorDialogError = ''
-      try {
-        const res = await createContractor({ name })
-        const createdList = res.normalized || (Array.isArray(res.data) ? res.data : [res.data])
-        await this.loadLookups()
-        const chosen = createdList.find(item => item.availableForExtracts) || createdList.find(item => item.availableForExports) || createdList[0]
-        const contractor = this.contractors.find(item => item.id === chosen?.id)
-        if (contractor) {
-          this.commonData.contractor = contractor
-          this.filters.commonContractorSearch = contractor.name
-        }
-        this.newContractorName = ''
-        this.showAddContractorDialog = false
-      } catch (error) {
-        this.contractorDialogError = error?.response?.data?.message || error?.message || 'Error'
-      } finally {
-        this.creatingContractor = false
-      }
-    },
-    async createNewCrusher() {
-      const name = this.newCrusherName.trim()
-      if (!name) return
-      this.creatingCrusher = true
-      this.crusherDialogError = ''
-      try {
-        const res = await createCrusher({ name })
-        await this.loadLookups()
-        const crusher = this.crushers.find(item => item.id === res?.data?.id)
-        if (crusher) {
-          this.commonData.crusher = crusher
-          this.filters.commonCrusherSearch = crusher.name
-        }
-        this.newCrusherName = ''
-        this.showAddCrusherDialog = false
-      } catch (error) {
-        this.crusherDialogError = error?.response?.data?.message || error?.message || 'Error'
-      } finally {
-        this.creatingCrusher = false
-      }
-    },
-    async createNewExportItem() {
-      const name = this.newExportItemForm.name?.trim()
-      const currentPrice = this.newExportItemForm.currentPrice
-      if (!name || !currentPrice) {
-        this.exportItemDialogError = 'All fields required'
-        return
-      }
-
-      this.creatingExportItem = true
-      this.exportItemDialogError = ''
-
-      try {
-        const payload = {
-          name,
-          currentPrice: Number(currentPrice),
-          defaultExtractPrice: Number(currentPrice),
-          availableForExports: true,
-          availableForExtracts: true
-        }
-        const res = await createExportItem(payload)
-        const newItem = res?.data
-        await this.loadExportItems()
-        const updatedItem = this.extractItems.find(item => item.id === newItem?.id)
-        if (updatedItem && this.pendingItemRow) this.selectRowItem(this.pendingItemRow, updatedItem)
-        this.newExportItemForm = { name: '', currentPrice: '' }
-        this.pendingItemRow = null
-        this.showAddExportItemDialog = false
-      } catch (error) {
-        this.exportItemDialogError = error?.response?.data?.message || error?.message || 'Error'
-      } finally {
-        this.creatingExportItem = false
       }
     },
     saveCommonDataToStorage() {
@@ -1326,6 +1169,14 @@ export default {
         console.warn('Failed to load extracts data:', err)
       }
     }
+  },
+  mounted() {
+    window.addEventListener('keydown', this.handleModalKeydown, true)
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.handleModalKeydown, true)
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
   }
 }
 </script>
@@ -1344,6 +1195,11 @@ export default {
 
 .modal-body-container {
   max-height: 70vh;
+}
+
+.extract-rows-container {
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 </style>

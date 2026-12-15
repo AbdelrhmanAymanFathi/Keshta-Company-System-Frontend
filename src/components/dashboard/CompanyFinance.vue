@@ -15,48 +15,57 @@
       <div :class="['flex items-center justify-between mb-3']">
         <div class="flex items-center gap-2">
           <h3 :class="['text-sm font-semibold theme-accent-strong', isRTL ? 'text-end' : 'text-start']">{{ $t('finance.wallets') }}</h3>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             @click="sidebarCollapsed = !sidebarCollapsed"
-            class="sidebar-toggle-glow theme-text-muted hover:theme-text-secondary transition-colors p-1 rounded"
+            class="sidebar-toggle-glow theme-text-muted hover:theme-text-secondary p-1"
             :title="sidebarCollapsed ? ($t('finance.showSidebar') || 'Show wallets') : ($t('finance.hideSidebar') || 'Hide wallets')"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path v-if="!sidebarCollapsed && !isRTL" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
               <path v-else-if="sidebarCollapsed && !isRTL" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
-              <!-- RTL variants (flip directions) -->
               <path v-if="!sidebarCollapsed && isRTL" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
               <path v-else-if="sidebarCollapsed && isRTL" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
             </svg>
-          </button>
+          </Button>
         </div>
 
         <div class="flex items-center gap-2">
-          <button v-if="previousOrders.length" @click="undoOrder" title="Undo"
-            class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-xs">Undo</button>
+          <Button v-if="previousOrders.length" type="button" variant="secondary" size="sm" @click="undoOrder" title="Undo" class="px-2 py-1 text-xs">
+            Undo
+          </Button>
           <span v-if="savingOrder" class="text-xs theme-caption">Saving...</span>
         </div>
       </div>
 
       <!-- Main Treasury (drop target) -->
       <div class="mb-3">
-        <button @click="selectBranch(null)" @dragover.prevent="onDragOverMain" @dragleave="dragOverMain = false"
+        <Button
+          type="button"
+          @click="selectBranch(null)"
+          @dragover.prevent="onDragOverMain"
+          @dragleave="dragOverMain = false"
           @drop.prevent="onDropOnMain"
-          :class="[selectedBranch === null ? 'theme-button' : 'bg-white theme-accent-strong', 'w-full px-3 py-2 rounded transition border', dragOverMain ? 'border-dashed border-2 theme-border' : '']">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold">{{ $t('finance.companyWallet') }}</span>
-            <svg v-if="dragOverMain" class="w-4 h-4 theme-text-light/60" fill="none" stroke="currentColor"
-              viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-          </div>
-        </button>
+          :variant="selectedBranch === null ? 'default' : 'outline'"
+          class="w-full justify-between px-3 py-2"
+          :class="dragOverMain ? 'border-dashed border-2 theme-border' : ''"
+        >
+          <span class="font-semibold">{{ $t('finance.companyWallet') }}</span>
+          <svg v-if="dragOverMain" class="w-4 h-4 theme-text-light/60" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+        </Button>
       </div>
 
       <!-- Sub-wallets header -->
       <div class="flex items-center justify-between mb-2">
         <div class="flex items-center gap-2">
-          <button @click="sublistOpen = !sublistOpen"
-            class="text-xs theme-text-secondary px-2 py-1 rounded hover:bg-gray-50">{{ sublistOpen ? '▼' : '▶' }}</button>
+          <Button type="button" variant="ghost" size="icon-sm" @click="sublistOpen = !sublistOpen" class="text-xs theme-text-secondary px-2 py-1 rounded hover:bg-gray-50">
+            {{ sublistOpen ? '▼' : '▶' }}
+          </Button>
           <span class="text-xs theme-text-secondary">{{ $t('finance.subWallets') || 'Sub-wallets' }}</span>
         </div>
         <div class="text-xs theme-caption">{{ branches.length }}</div>
@@ -87,12 +96,9 @@
             </div>
 
             <div class="flex items-center gap-2 ml-3">
-              <button @click.stop="openEditBranch(branch)" title="Edit"
-                class="px-2 py-1 rounded hover:bg-gray-50 text-xs">✏️</button>
-              <button @click.stop="togglePin(index)" title="Pin"
-                class="px-2 py-1 rounded hover:bg-gray-50 text-xs">📌</button>
-              <button @click.stop="promoteToTop(index)" title="Promote"
-                class="px-2 py-1 rounded hover:bg-gray-50 text-xs">⬆️</button>
+              <Button type="button" variant="ghost" size="icon-xs" @click.stop="openEditBranch(branch)" title="Edit" class="px-2 py-1 rounded hover:bg-gray-50 text-xs">✏️</Button>
+              <Button type="button" variant="ghost" size="icon-xs" @click.stop="togglePin(index)" title="Pin" class="px-2 py-1 rounded hover:bg-gray-50 text-xs">📌</Button>
+              <Button type="button" variant="ghost" size="icon-xs" @click.stop="promoteToTop(index)" title="Promote" class="px-2 py-1 rounded hover:bg-gray-50 text-xs">⬆️</Button>
             </div>
           </li>
         </ul>
@@ -102,15 +108,16 @@
 
     <!-- Floating Show Sidebar button when collapsed -->
     <div v-if="sidebarCollapsed" :class="['fixed top-20 right-6 z-40', isRTL ? 'left-6 right-auto' : '']">
-      <button
+      <Button
+        type="button"
         @click="sidebarCollapsed = false"
-        class="theme-button p-4 rounded-full shadow-xl transition-all duration-200 flex items-center justify-center"
+        class="p-4 rounded-full shadow-xl transition-all duration-200 flex items-center justify-center"
         :title="$t('finance.showSidebar') || 'Show wallets'"
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
-      </button>
+      </Button>
     </div>
     <!-- Main Content -->
     <div :class="['w-[72%] flex-1 p-4 sm:p-6 space-y-6 transition-all duration-200', isRTL ? 'text-end' : 'text-start']">
@@ -148,20 +155,20 @@
 
       <!-- Summary Stats Bar -->
       <div :class="['flex items-center justify-end gap-3', isRTL ? 'text-end' : 'text-start']">
-        <button @click="openTransferModal"
+        <ShadcnButton variant="outline" size="native" @click="openTransferModal"
           class="px-4 py-2 bg-green-600 theme-text-light rounded-lg hover:bg-green-700 transition flex items-center gap-2">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
           </svg>
           {{ $t('finance.transfer') || 'Transfer' }}
-        </button>
-        <button @click="openExpenseModal"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="openExpenseModal"
           class="px-4 py-2 theme-button rounded-lg transition flex items-center gap-2">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
           </svg>
           {{ $t('expenses.addExpense') || 'Add Expense' }}
-        </button>
+        </ShadcnButton>
       </div>
       <div :dir="isRTL ? 'rtl' : 'ltr'"
   class="grid gap-4 my-5
@@ -314,7 +321,7 @@
                       </div>
                     </div>
                   </div>
-                  <button type="button" @click="addSubcategoryPrompt(expensesFilters.categoryId)" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</button>
+                  <ShadcnButton variant="outline" size="native" type="button" @click="addSubcategoryPrompt(expensesFilters.categoryId)" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</ShadcnButton>
                 </div>
               </div>
 
@@ -362,10 +369,10 @@
           />
 
           <div class="flex gap-2 items-center">
-            <button type="button" @click="clearExpensesFilters" :disabled="loading"
+            <ShadcnButton variant="outline" size="native" type="button" @click="clearExpensesFilters" :disabled="loading"
               class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 text-xs">
               {{ $t('labels.clear') || 'Clear' }}
-            </button>
+            </ShadcnButton>
             <div v-if="loading" class="ml-2">
               <div class="animate-spin rounded-full h-5 w-5 border-b-2 theme-border-accent"></div>
             </div>
@@ -565,18 +572,18 @@
           <div v-if="expenses.totalPages > 1"
             :class="['bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6', isRTL ? 'flex-row-reverse' : '']">
             <div :class="['flex-1 flex justify-between sm:hidden', isRTL ? 'flex-row-reverse' : '']">
-              <button @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
+              <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
                 class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-xs font-medium rounded-md theme-text-secondary bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
                 {{ $t('labels.previous') }}
-              </button>
+              </ShadcnButton>
               <span :class="['text-xs theme-text-secondary self-center', isRTL ? 'order-2' : '']">
                 {{ expenses.page }} / {{ expenses.totalPages }}
               </span>
-              <button @click="changePage(expenses.page + 1)"
+              <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page + 1)"
                 :disabled="expenses.page >= expenses.totalPages"
                 class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-xs font-medium rounded-md theme-text-secondary bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
                 {{ $t('labels.next') }}
-              </button>
+              </ShadcnButton>
             </div>
             <div
               :class="['hidden sm:flex-1 sm:flex sm:items-center sm:justify-between', isRTL ? 'flex-row-reverse' : '']">
@@ -597,16 +604,16 @@
                   :class="['relative z-0 inline-flex rounded-md shadow-sm -space-x-px', isRTL ? 'flex-row-reverse' : '']">
                   <template v-if="!isRTL">
                     <!-- Previous Button (LTR: left) -->
-                    <button @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
+                    <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
                       class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-xs font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-l-md">
                       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd"
                           d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
                           clip-rule="evenodd" />
                       </svg>
-                    </button>
+                    </ShadcnButton>
                     <!-- Next Button (LTR: right) -->
-                    <button @click="changePage(expenses.page + 1)"
+                    <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page + 1)"
                       :disabled="expenses.page >= expenses.totalPages"
                       class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-xs font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-r-md">
                       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
@@ -614,11 +621,11 @@
                           d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
                           clip-rule="evenodd" />
                       </svg>
-                    </button>
+                    </ShadcnButton>
                   </template>
                   <template v-else>
                     <!-- Next Button (RTL: left, visually first) -->
-                    <button @click="changePage(expenses.page + 1)"
+                    <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page + 1)"
                       :disabled="expenses.page >= expenses.totalPages"
                       class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-xs font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-l-md">
                       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
@@ -626,16 +633,16 @@
                           d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
                           clip-rule="evenodd" />
                       </svg>
-                    </button>
+                    </ShadcnButton>
                     <!-- Previous Button (RTL: right, visually last) -->
-                    <button @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
+                    <ShadcnButton variant="outline" size="native" @click="changePage(expenses.page - 1)" :disabled="expenses.page <= 1"
                       class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-xs font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed rounded-r-md">
                       <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd"
                           d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
                           clip-rule="evenodd" />
                       </svg>
-                    </button>
+                    </ShadcnButton>
                   </template>
                 </nav>
               </div>
@@ -647,17 +654,17 @@
       <!-- Add Expense Modal -->
       <div v-if="showExpenseModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="fixed inset-0 bg-black bg-opacity-50" @click="closeExpenseModal"></div>
-        <div :class="['bg-white rounded-lg shadow-xl w-full max-w-2xl relative z-10 max-h-[90vh] overflow-y-auto', isRTL ? 'direction-rtl' : '']">
+        <div v-modal-focus="{ onEscape: closeExpenseModal }" :class="['bg-white rounded-lg shadow-xl w-full max-w-2xl relative z-10 max-h-[90vh] overflow-y-auto', isRTL ? 'direction-rtl' : '']">
           <div class="p-6">
             <div class="flex items-center justify-between mb-4">
               <h3 :class="['text-sm font-semibold theme-text-primary', isRTL ? 'text-start' : 'text-start']">
                 {{ $t('expenses.addExpense') || 'Add Expense' }}
               </h3>
-              <button @click="closeExpenseModal" class="theme-caption hover:theme-text-secondary">
+              <ShadcnButton variant="outline" size="native" @click="closeExpenseModal" class="theme-caption hover:theme-text-secondary">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
-              </button>
+              </ShadcnButton>
             </div>
 
             <form @submit.prevent="handleCreateExpense" class="grid gap-4 grid-cols-1 md:grid-cols-2">
@@ -687,7 +694,7 @@
                     <option :value="null">{{ $t('expenses.category') || 'Category' }}</option>
                     <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
                   </select>
-                  <button type="button" @click="addCategoryPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</button>
+                  <ShadcnButton variant="outline" size="native" type="button" @click="addCategoryPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</ShadcnButton>
                 </div>
               </div>
 
@@ -700,7 +707,7 @@
                   <option :value="null">{{ $t('expenses.subcategory') || 'Subcategory' }}</option>
                   <option v-for="sc in filteredSubcategoriesForForm" :key="sc.id" :value="sc.id">{{ sc.name }}</option>
                 </select>
-                <button type="button" @click="addSubcategoryPrompt()" class="ml-2 px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</button>
+                <ShadcnButton variant="outline" size="native" type="button" @click="addSubcategoryPrompt()" class="ml-2 px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</ShadcnButton>
               </div>
 
               <!-- Kind (EXPENSE / ADVANCE) - Column 1 -->
@@ -785,7 +792,7 @@
                     <option :value="null">{{ $t('finance.companyWallet') || 'Main Treasury' }}</option>
                     <option v-for="branch in branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option>
                   </select>
-                  <button type="button" @click="addBranchPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</button>
+                  <ShadcnButton variant="outline" size="native" type="button" @click="addBranchPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</ShadcnButton>
                 </div>
               </div>
 
@@ -803,7 +810,7 @@
                     <option :value="null">{{ $t('expenses.location') || 'Location' }}</option>
                     <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
                   </select>
-                  <button type="button" @click="addLocationPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</button>
+                  <ShadcnButton variant="outline" size="native" type="button" @click="addLocationPrompt" class="px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">+</ShadcnButton>
                 </div>
               </div>
 
@@ -838,21 +845,21 @@
 
               <!-- Buttons - Full Width -->
               <div :class="['col-span-1 md:col-span-2 flex gap-3 pt-4', isRTL ? 'flex-row-reverse' : '']">
-                <button 
+                <ShadcnButton variant="outline" size="native"
                   type="button" 
                   @click="closeExpenseModal"
                   class="flex-1 px-4 py-2 theme-text-secondary border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   {{ $t('labels.cancel') || 'Cancel' }}
-                </button>
-                <button 
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="native"
                   type="submit" 
                   :disabled="expenseProcessing"
                   class="flex-1 px-4 py-2 theme-button rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
                   <div v-if="expenseProcessing" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                   {{ expenseProcessing ? ($t('labels.processing') || 'Processing...') : ($t('expenses.addExpense') || 'Add Expense') }}
-                </button>
+                </ShadcnButton>
               </div>
             </form>
           </div>
@@ -863,6 +870,7 @@
     <div v-if="showEditBranchModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" style="margin-top: 0;"
       @click.self="closeEditBranchModal">
       <div
+        v-modal-focus="{ onEscape: closeEditBranchModal }"
         :class="['relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white', isRTL ? 'text-end' : 'text-start']">
         <div class="mt-3">
           <h3 :class="['text-sm font-medium theme-text-primary mb-4', isRTL ? 'text-end' : 'text-start']">
@@ -877,14 +885,14 @@
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus">
             </div>
             <div class="flex justify-end gap-3 pt-4">
-              <button type="button" @click="closeEditBranchModal"
+              <ShadcnButton variant="outline" size="native" type="button" @click="closeEditBranchModal"
                 class="px-4 py-2 border border-gray-300 rounded-md theme-text-secondary hover:bg-gray-50 transition">
                 {{ $t('labels.cancel') || 'Cancel' }}
-              </button>
-              <button type="submit" :disabled="editBranchProcessing"
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native" type="submit" :disabled="editBranchProcessing"
                 class="px-4 py-2 theme-button rounded-md disabled:opacity-50 transition">
                 {{ editBranchProcessing ? ($t('labels.processing') || 'Processing...') : ($t('labels.save') || 'Save') }}
-              </button>
+              </ShadcnButton>
             </div>
           </form>
         </div>
@@ -896,6 +904,7 @@
   class="fixed inset-0 z-50 flex items-center justify-center bg-gray-600 bg-opacity-50 px-4"
   @click.self="closeTransferModal" style="margin-top: 0px;">
         <div
+          v-modal-focus="{ onEscape: closeTransferModal }"
           :class="[
     'relative w-full max-w-2xl bg-white rounded-md shadow-lg p-5 max-h-[90vh] overflow-y-auto',
     isRTL ? 'text-end' : 'text-start'
@@ -913,7 +922,7 @@
                   {{ $t('finance.transferType') }} *
                 </label>
                 <div class="flex gap-2">
-                  <button 
+                  <ShadcnButton variant="outline" size="native"
                     type="button"
                     @click="transferForm.transferType = 'toCompany'"
                     :class="[
@@ -924,8 +933,8 @@
                     ]"
                   >
                     {{ $t('finance.transferToCompany') }}
-                  </button>
-                  <button 
+                  </ShadcnButton>
+                  <ShadcnButton variant="outline" size="native"
                     type="button"
                     @click="transferForm.transferType = 'toBranch'"
                     :class="[
@@ -936,7 +945,7 @@
                     ]"
                   >
                     {{ $t('finance.transferToBranch') }}
-                  </button>
+                  </ShadcnButton>
                 </div>
               </div>
 
@@ -1016,20 +1025,20 @@
 
               <!-- Buttons - Full Width -->
               <div :class="['col-span-1 md:col-span-2 flex gap-3 pt-4', isRTL ? 'flex-row-reverse' : 'justify-end']">
-                <button 
+                <ShadcnButton variant="outline" size="native"
                   type="button" 
                   @click="closeTransferModal"
                   class="px-4 py-2 border border-gray-300 rounded-md theme-text-secondary hover:bg-gray-50 transition"
                 >
                   {{ $t('labels.cancel') || 'Cancel' }}
-                </button>
-                <button 
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="native"
                   type="submit" 
                   :disabled="processing"
                   class="px-4 py-2 theme-button rounded-md disabled:opacity-50 transition"
                 >
                   {{ processing ? ($t('labels.processing') || 'Processing...') : ($t('finance.transfer') || 'Transfer') }}
-                </button>
+                </ShadcnButton>
               </div>
             </form>
           </div>
@@ -1046,14 +1055,13 @@ import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getBranches, getBranchWalletSummary, getBranchExpenses, getExpenses, getExpensesSummary, getLocations, getExpenseCategories, createExpenseCategory, createExpense, createBranch, createLocation, createExpenseSubCategory, saveBranchesOrder, updateBranch, transferFromCompanyToBranch, transferFromBranchToCompany, transferFromBranchToBranch } from '@/api'
 import { useCompanyFinanceStore } from '@/stores/useCompanyFinanceStore'
-
+import { Button } from '@/components/ui/button'
 import AddFieldModal from '@/components/shared/AddFieldModal.vue'
 import DateField from '@/components/shared/DateField.vue'
 import { getTodayISO } from '@/utils/dateUtils'
-
 export default {
   name: 'CompanyFinance',
-  components: { AddFieldModal, DateField },
+  components: { AddFieldModal, Button, DateField },
   setup() {
     const financeStore = useCompanyFinanceStore()
     const showTransferModal = ref(false)

@@ -1,11 +1,11 @@
 <template>
   <div class="p-0 sm:p-0.5 md:p-1 lg:p-0 space-y-6">
-    <div class="app-page-header flex flex-wrap items-center justify-between gap-4 rounded-2xl theme-page-header-bar p-5 shadow-lg shadow-slate-200/50">
-      <h2 class="text-xl sm:text-2xl font-bold theme-text-primary">{{ $t('locations.title') || 'Locations' }}</h2>
-      <div class="flex items-center gap-3">
-        <button @click="openAddSite()" class="rounded-xl theme-button px-4 py-2 theme-text-light shadow-sm  transition ">+ {{ $t('locations.addLocation') || 'Add Location' }}</button>
-      </div>
-    </div>
+    <PageHeader :title="$t('locations.title') || 'Locations'">
+      <Button class="gap-2" @click="openAddSite()">
+        <PlusIcon class="h-4 w-4" />
+        {{ $t('locations.addLocation') || 'Add Location' }}
+      </Button>
+    </PageHeader>
 
     <div class="app-table-card">
       <table v-app-table class="app-table table-auto">
@@ -24,16 +24,16 @@
               <td :class="['px-4 py-3 font-medium', isRTL ? 'text-right' : 'text-left']">{{ loc.name }}</td>
               <td class="px-4 py-3">{{ $t('locations.site') || 'Site' }}</td>
               <td :class="['px-4 py-3', isRTL ? 'text-right' : 'text-left']">
-                <RowActions :actions="rowActions(loc)" />
+                <RowActions :actions="rowActions(loc)" size="sm" />
               </td>
             </tr>
 
-            <tr v-for="(child) in loc.children" :key="child.id" class="border-b border-slate-200 bg-slate-50/70 theme-table-row-hover">
+            <tr v-for="child in loc.children" :key="child.id" class="location-area-row border-b border-slate-200 theme-table-row-hover">
               <td class="px-4 py-2">&nbsp;</td>
               <td :class="['px-4 py-2 ps-8', isRTL ? 'text-right' : 'text-left']">— {{ child.name }}</td>
               <td class="px-4 py-2">{{ $t('locations.area') || 'Area' }}</td>
               <td :class="['px-4 py-2', isRTL ? 'text-right' : 'text-left']">
-                <RowActions :actions="rowActions(child, loc)" />
+                <RowActions :actions="rowActions(child, loc)" size="sm" />
               </td>
             </tr>
           </template>
@@ -43,56 +43,57 @@
     </div>
 
     <!-- Add/Edit Modal -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/20 backdrop-blur-sm">
-      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <h3 class="text-lg font-bold mb-4">
-          {{
-            editing
-              ? (form.parentId ? ($t('locations.editArea') || 'Edit Area') : ($t('locations.editLocation') || 'Edit Location'))
-              : (form.parentId ? ($t('locations.addArea') || 'Add Area') : ($t('locations.addLocation') || 'Add Location'))
-          }}
-        </h3>
-        <div class="mb-4">
-          <label class="block text-sm theme-text-secondary mb-1">{{ $t(form.parentId ? 'locations.areaName' : 'locations.locationName') || (form.parentId ? 'Area' : 'Name') }}</label>
-          <input v-model="form.name" class="w-full rounded-xl border border-slate-200 px-3 py-2  theme-input-focus" />
-        </div>
-        <div class="flex justify-end gap-3">
-          <button @click="closeModal" class="rounded-xl border border-slate-200 px-3 py-2 theme-text-secondary hover:bg-slate-50">{{ $t('labels.cancel') || 'Cancel' }}</button>
-          <button @click="save()" :disabled="saving || !form.name.trim()" class="rounded-xl theme-button px-4 py-2 theme-text-light ">{{ saving ? ($t('labels.saving')||'Saving') : ($t('labels.save')||'Save') }}</button>
-        </div>
-        <p v-if="error" class="text-red-600 mt-3">{{ error }}</p>
+    <Modal
+      :visible="showModal"
+      :title="editing ? (form.parentId ? ($t('locations.editArea') || 'Edit Area') : ($t('locations.editLocation') || 'Edit Location')) : (form.parentId ? ($t('locations.addArea') || 'Add Area') : ($t('locations.addLocation') || 'Add Location'))"
+      size="sm"
+      @update:visible="showModal = $event"
+    >
+      <div>
+        <Label class="block text-sm theme-text-secondary mb-1">{{ $t(form.parentId ? 'locations.areaName' : 'locations.locationName') || (form.parentId ? 'Area' : 'Name') }}</Label>
+        <Input v-model="form.name" class="w-full" />
       </div>
-    </div>
+      <p v-if="error" class="text-red-600 mt-3 text-sm">{{ error }}</p>
+      <template #footer>
+        <Button variant="outline" @click="closeModal">{{ $t('labels.cancel') || 'Cancel' }}</Button>
+        <Button @click="save()" :disabled="saving || !form.name.trim()">{{ saving ? ($t('labels.saving')||'Saving') : ($t('labels.save')||'Save') }}</Button>
+      </template>
+    </Modal>
 
     <!-- Delete Confirm Modal -->
-    <div v-if="deleteConfirmModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/20 backdrop-blur-sm">
-      <div class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <h3 class="text-lg font-bold mb-3 theme-text-primary">{{ $t('labels.confirmDelete') || 'Confirm Delete' }}</h3>
-        <p class="theme-text-secondary mb-6">{{ deleteConfirmModal.message }}</p>
-        <div class="flex justify-end gap-3">
-          <button @click="closeDeleteConfirm" class="rounded-xl border border-slate-200 px-4 py-2 theme-text-secondary hover:bg-slate-50">
-            {{ $t('labels.cancel') || 'Cancel' }}
-          </button>
-          <button @click="doDelete(deleteConfirmModal.id)" :disabled="deleting" class="rounded-xl bg-red-600 px-4 py-2 theme-text-light hover:bg-red-700 disabled:opacity-50">
-            {{ deleting ? ($t('labels.deleting') || 'Deleting...') : ($t('labels.delete') || 'Delete') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      :show="deleteConfirmModal.show"
+      :title="$t('labels.confirmDelete') || 'Confirm Delete'"
+      :message="deleteConfirmModal.message"
+      :loading="deleting"
+      type="danger"
+      @confirm="doDelete(deleteConfirmModal.id)"
+      @cancel="closeDeleteConfirm"
+    />
   </div>
 </template>
 
 <script>
 import { getLocations, createLocation, updateLocation, deleteLocation } from '@/api'
+import PageHeader from '@/components/shared/PageHeader.vue'
 import RowActions from '@/components/shared/RowActions.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import Modal from '@/components/shared/Modal.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { PencilIcon, TrashIcon, PlusIcon } from '@acme/icon-packs/legacy'
 
 export default {
   name: 'Location-List',
   components: {
+    Modal,
+    ConfirmDialog,
+    Label,
+    PageHeader,
     RowActions,
-    PencilIcon,
-    TrashIcon,
+    Button,
+    Input,
     PlusIcon
   },
   computed: {
@@ -147,7 +148,7 @@ export default {
     rowActions(loc, parent = null) {
       const actions = []
       if (!parent) {
-        actions.push({ key: 'addArea', icon: PlusIcon, label: this.$t('locations.addArea') || 'Add Area', tone: 'default', showLabel: true, onClick: () => this.openAddArea(loc) })
+        actions.push({ key: 'addArea', icon: PlusIcon, label: this.$t('locations.addArea') || 'Add Area', tone: 'default', onClick: () => this.openAddArea(loc) })
       }
       actions.push({ key: 'edit', icon: PencilIcon, label: this.$t('labels.edit'), tone: 'edit', onClick: () => (parent ? this.openEdit(loc, parent) : this.openEdit(loc)) })
       actions.push({ key: 'delete', icon: TrashIcon, label: this.$t('labels.delete'), tone: 'delete', onClick: () => this.confirmDelete(loc) })

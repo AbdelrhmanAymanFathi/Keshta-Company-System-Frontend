@@ -16,6 +16,8 @@ export function usePagination(fetchFn, { initialPage = 1, initialPageSize = 20, 
   const total = ref(0)
   const totalPages = ref(0)
   const loading = ref(false)
+  let latestRequestId = 0
+  let activeController = null
 
   const normalize = (res) => {
     // res may be axios response ({ data: ... }) or already the payload/array
@@ -73,9 +75,14 @@ export function usePagination(fetchFn, { initialPage = 1, initialPageSize = 20, 
   }
 
   const load = async (extra = {}) => {
+    activeController?.abort()
+    const controller = new AbortController()
+    activeController = controller
+    const requestId = ++latestRequestId
     loading.value = true
     try {
-      const res = await fetchFn(page.value, pageSize.value, extra)
+      const res = await fetchFn(page.value, pageSize.value, { ...extra, signal: controller.signal })
+      if (requestId !== latestRequestId) return
       const result = normalize(res)
 
       // If server returned full array (no meta), slice client-side for current page
@@ -84,8 +91,14 @@ export function usePagination(fetchFn, { initialPage = 1, initialPageSize = 20, 
         const end = start + pageSize.value
         items.value = items.value.slice(start, end)
       }
+    } catch (error) {
+      if (requestId !== latestRequestId || controller.signal.aborted || error?.code === 'ERR_CANCELED' || error?.name === 'AbortError') return
+      throw error
     } finally {
-      loading.value = false
+      if (requestId === latestRequestId) {
+        loading.value = false
+        activeController = null
+      }
     }
   }
 

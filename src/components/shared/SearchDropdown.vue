@@ -1,84 +1,121 @@
 <template>
-  <div ref="rootRef" class="relative">
+  <div ref="rootRef" class="shadcn-ui relative w-full">
     <slot name="prefix"></slot>
-    <input
-      ref="inputRef"
-      :value="modelValue"
+    <Input
+      :model-value="modelValue == null ? '' : modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
-      :class="[inputClass, isRTL ? 'text-right' : 'text-left', clearable && hasValue ? 'pe-9' : '']"
-      :dir="dir"
-      @input="handleInput"
+      :class="['min-w-0 bg-background text-foreground placeholder:text-muted-foreground', effectiveInputClass, isRTL ? 'text-right' : 'text-left', clearable && hasValue ? 'pe-8' : '']"
+      :style="inputStyle"
+      :dir="effectiveDir"
+      role="combobox"
+      aria-autocomplete="list"
+      :aria-expanded="isOpen"
+      :aria-controls="listboxId"
+      :aria-activedescendant="activeDescendantId"
+      @update:model-value="handleModelUpdate"
       @focus="handleFocus"
       @blur="handleBlur"
       @keydown="handleKeydown"
     />
-    <button
+    <Button
       v-if="clearable && hasValue && !disabled"
       type="button"
+      variant="ghost"
+      size="icon-xs"
       tabindex="-1"
-      class="absolute end-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-lg leading-none text-gray-400 hover:text-gray-600 focus:outline-none"
+      class="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
       :aria-label="clearAriaLabel"
       @mousedown.prevent
       @click="clearValue"
     >
-      ×
-    </button>
+      <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </Button>
     <div
       v-if="isOpen && !teleportTarget"
       ref="options"
-      class="absolute top-full left-0 right-0 bg-white border border-gray-300 border-t-0 rounded-b-lg shadow-lg z-10 max-h-48 overflow-y-auto mt-0"
+      :id="listboxId"
+      role="listbox"
+      :dir="effectiveDir"
+      class="shadcn-ui absolute top-full inset-x-0 z-[var(--layout-z-popover,220)] mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
       @mousedown.prevent
     >
-      <div v-if="filteredItems.length">
-        <div
-          v-for="(item, i) in filteredItems"
-          :key="getKey(item, i)"
-          ref="optionItems"
-          @mousedown.prevent="selectItem(item)"
-          @mouseenter="highlightedIndex = i"
-          :class="[
-            'px-3 py-2 cursor-pointer text-sm border-b border-gray-100 last:border-b-0',
-            i === highlightedIndex ? 'theme-icon-bg theme-text font-semibold' : 'theme-hover-soft theme-text-primary'
-          ]"
-        >
-          {{ getLabel(item) }}
-        </div>
+      <div v-if="filteredItems.length" class="space-y-0.5">
+          <div
+            v-for="(item, index) in filteredItems"
+            :key="getKey(item, index)"
+            ref="optionItems"
+            :id="getOptionId(index)"
+            role="option"
+            :aria-selected="index === highlightedIndex"
+            @mousedown.prevent="selectItem(item)"
+            @pointerdown.prevent="selectItem(item)"
+            @mouseenter="highlightedIndex = index"
+            :class="[
+              'cursor-pointer select-none rounded-md px-2.5 py-1.5 text-sm transition-colors flex items-center',
+              index === highlightedIndex ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-accent/50 text-foreground'
+            ]"
+          >
+            {{ getLabel(item) }}
+            <span v-for="badge in item.badges || []" :key="badge" class="ms-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ badge }}</span>
+          </div>
       </div>
+      <div v-else class="px-2.5 py-2 text-sm text-muted-foreground select-none">
+        {{ noResultsText }}
+      </div>
+      <slot name="afterOptions"></slot>
     </div>
 
     <teleport v-else-if="isOpen && teleportTarget" :to="teleportTarget">
       <div
         ref="optionsRef"
-        class="absolute z-[9999] max-h-48 overflow-y-auto rounded-lg border border-gray-300 bg-white shadow-xl"
+        :id="listboxId"
+        role="listbox"
+        :dir="effectiveDir"
+        class="shadcn-ui absolute z-[var(--layout-z-popover,220)] max-h-56 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl"
         :style="dropdownStyle"
         @mousedown.prevent
       >
-        <div v-if="filteredItems.length">
+        <div v-if="filteredItems.length" class="space-y-0.5">
           <div
             v-for="(item, index) in filteredItems"
             :key="getKey(item, index)"
             ref="optionItems"
+            :id="getOptionId(index)"
+            role="option"
+            :aria-selected="index === highlightedIndex"
             :class="[
-              'cursor-pointer border-b border-gray-100 px-3 py-2 text-sm last:border-b-0',
-              index === highlightedIndex ? 'theme-icon-bg theme-text font-semibold' : 'theme-hover-soft theme-text-primary'
+              'cursor-pointer select-none rounded-md px-2.5 py-1.5 text-sm transition-colors',
+              index === highlightedIndex ? 'bg-accent text-accent-foreground font-medium' : 'hover:bg-accent/50 text-foreground'
             ]"
             @mousedown.prevent="selectItem(item)"
+            @pointerdown.prevent="selectItem(item)"
             @mouseenter="highlightedIndex = index"
           >
             {{ getLabel(item) }}
+            <span v-for="badge in item.badges || []" :key="badge" class="ms-auto text-xs border rounded px-1.5 py-0.5 theme-text-muted opacity-75">{{ badge }}</span>
           </div>
         </div>
+        <div v-else class="px-2.5 py-2 text-sm text-muted-foreground select-none">
+          {{ noResultsText }}
+        </div>
+        <slot name="afterOptions"></slot>
       </div>
     </teleport>
   </div>
 </template>
 
 <script>
-import { computed, onBeforeUnmount, onMounted, nextTick, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 export default {
   name: 'SearchDropdown',
+  components: { Button, Input },
   props: {
     modelValue: {
       type: [String, Number, Object, null],
@@ -110,16 +147,15 @@ export default {
     },
     inputClass: {
       type: String,
-      default:
-        'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm'
+      default: ''
     },
     dir: {
       type: String,
-      default: 'ltr'
+      default: ''
     },
     teleportTarget: {
       type: String,
-      default: ''
+      default: 'body'
     },
     clearable: {
       type: Boolean,
@@ -138,16 +174,53 @@ export default {
       default: null
     }
   },
-  emits: ['update:modelValue', 'select', 'focus', 'blur', 'clear'],
+  emits: ['update:modelValue', 'select', 'focus', 'blur', 'clear', 'keydown'],
   setup(props, { emit }) {
-    const isRTL = computed(() => (props.dir || '').toLowerCase() === 'rtl')
+    const { locale, t } = useI18n()
+    const instance = getCurrentInstance()
+    const effectiveDir = computed(() => {
+      if (props.dir) return props.dir
+      return String(locale.value || '').toLowerCase().startsWith('ar') ? 'rtl' : 'ltr'
+    })
+    const isRTL = computed(() => effectiveDir.value.toLowerCase() === 'rtl')
     const rootRef = ref(null)
-    const inputRef = ref(null)
     const optionsRef = ref(null)
     const optionItems = ref([])
     const isOpen = ref(false)
     const highlightedIndex = ref(-1)
     const dropdownStyle = ref({})
+    const listboxId = `search-dropdown-${instance?.uid ?? 'options'}`
+    const activeDescendantId = computed(() => (
+      isOpen.value && highlightedIndex.value >= 0
+        ? getOptionId(highlightedIndex.value)
+        : undefined
+    ))
+    const inputStyle = {
+      height: 'var(--theme-control-min-height, 2.5rem)',
+      minHeight: 'var(--theme-control-min-height, 2.5rem)',
+      lineHeight: '1.25rem'
+    }
+
+    function getOptionId(index) {
+      return `${listboxId}-option-${index}`
+    }
+
+    const effectiveInputClass = computed(() => {
+      const base = ''
+      const raw = props.inputClass || ''
+      let list = []
+      if (typeof raw === 'string') {
+        list = raw.split(/\s+/).filter(Boolean)
+      } else if (Array.isArray(raw)) {
+        list = raw.flatMap(c => typeof c === 'string' ? c.split(/\s+/) : []).filter(Boolean)
+      }
+
+      const filtered = list.filter(token => {
+        return !/^(border($|-gray-|-slate-)|rounded($|-md|-lg|-xl)|theme-input-focus|focus:(outline|ring)|focus-visible:)/.test(token)
+      })
+
+      return [base, ...filtered].join(' ')
+    })
 
     const sourceItems = computed(() => {
       if (Array.isArray(props.items) && props.items.length) return props.items
@@ -158,63 +231,89 @@ export default {
     const normalize = (value) => String(value ?? '').toLowerCase().trim()
 
     const getLabel = (item) => {
-      if (item == null) return ''
-      if (typeof props.itemLabel === 'function') return props.itemLabel(item)
-      if (typeof item === 'object') return item?.[props.itemLabel] ?? item?.label ?? item?.name ?? String(item)
-      return String(item)
+      if (!item) return ''
+      if (typeof props.itemLabel === 'function') {
+        return String(props.itemLabel(item) ?? '')
+      }
+      return String(item[props.itemLabel] ?? '')
+    }
+
+    const getDisplayLabel = (item) => {
+      if (!item) return ''
+      if (typeof props.displayLabel === 'function') {
+        return String(props.displayLabel(item) ?? '')
+      }
+      if (typeof props.displayLabel === 'string' && props.displayLabel) {
+        return String(item[props.displayLabel] ?? '')
+      }
+      return getLabel(item)
     }
 
     const getKey = (item, index) => {
-      if (typeof props.itemKey === 'function') return props.itemKey(item, index)
-      if (item && typeof item === 'object' && item[props.itemKey] != null) return item[props.itemKey]
-      return `${getLabel(item)}-${index}`
+      if (!item) return index
+      if (typeof props.itemKey === 'function') {
+        return props.itemKey(item) ?? index
+      }
+      return item[props.itemKey] ?? index
     }
+
+    /* Empty state: shown when the search/list has no matching items */
+    const noResultsText = computed(() => String(t('labels.noResults') || 'No results found'))
 
     const filteredItems = computed(() => {
       const query = normalize(props.modelValue)
-      if (!query) return sourceItems.value
+      const list = sourceItems.value
+      if (!query) return list
+
       if (typeof props.filterFn === 'function') {
-        return sourceItems.value.filter((item) => props.filterFn(item, query))
+        return list.filter((item) => props.filterFn(item, query))
       }
-      return sourceItems.value.filter((item) => normalize(getLabel(item)).includes(query))
+
+      return list.filter((item) => {
+        const primary = normalize(getLabel(item))
+        const display = normalize(getDisplayLabel(item))
+        return primary.includes(query) || display.includes(query)
+      })
     })
 
-    const hasValue = computed(() => normalize(props.modelValue).length > 0)
-
-    const clearValue = () => {
-      emit('update:modelValue', '')
-      emit('clear')
-      openDropdown()
-      inputRef.value?.focus()
-    }
+    const hasValue = computed(() => {
+      return props.modelValue !== null && props.modelValue !== undefined && String(props.modelValue).trim() !== ''
+    })
 
     const updateDropdownPosition = async () => {
       if (!props.teleportTarget) return
       await nextTick()
-      const inputEl = inputRef.value
+      const inputEl = rootRef.value?.querySelector('[data-slot="input"]')
       const targetElement = document.querySelector(props.teleportTarget)
       if (!inputEl || !targetElement) return
 
       const inputRect = inputEl.getBoundingClientRect()
-      const useFixed = props.teleportTarget === 'body'
+      const useFixed = targetElement === document.body
 
       if (useFixed) {
         const viewportPadding = 8
-        const maxDropdownHeight = 192
+        const maxDropdownHeight = 224
+        const viewportWidth = document.documentElement.clientWidth
+        const viewportHeight = window.innerHeight
+        const width = Math.min(inputRect.width, Math.max(0, viewportWidth - viewportPadding * 2))
+        const left = Math.min(
+          Math.max(viewportPadding, inputRect.left),
+          Math.max(viewportPadding, viewportWidth - width - viewportPadding)
+        )
         const spaceBelow = window.innerHeight - inputRect.bottom - viewportPadding
         const spaceAbove = inputRect.top - viewportPadding
         const openAbove = spaceBelow < Math.min(maxDropdownHeight, spaceAbove) && spaceAbove > spaceBelow
-        const availableHeight = Math.max(
-          0,
-          Math.min(maxDropdownHeight, openAbove ? spaceAbove : spaceBelow)
-        )
+        const availableHeight = Math.min(maxDropdownHeight, Math.max(0, openAbove ? spaceAbove : spaceBelow))
 
         dropdownStyle.value = {
           position: 'fixed',
-          top: `${openAbove ? Math.max(viewportPadding, inputRect.top - availableHeight) : inputRect.bottom}px`,
-          left: `${inputRect.left}px`,
-          width: `${inputRect.width}px`,
-          maxHeight: `${availableHeight}px`
+          top: openAbove ? 'auto' : `${inputRect.bottom + 4}px`,
+          bottom: openAbove ? `${Math.max(viewportPadding, viewportHeight - inputRect.top + 4)}px` : 'auto',
+          left: `${left}px`,
+          width: `${width}px`,
+          maxHeight: `${availableHeight}px`,
+          visibility: availableHeight > 0 && inputRect.bottom > 0 && inputRect.top < viewportHeight ? 'visible' : 'hidden',
+          zIndex: 'var(--layout-z-popover, 220)'
         }
         return
       }
@@ -251,160 +350,154 @@ export default {
       highlightedIndex.value = -1
     }
 
-    const getDisplayLabel = (item) => {
-      if (!props.displayLabel) return getLabel(item)
-      if (typeof props.displayLabel === 'function') return props.displayLabel(item)
-      if (typeof item === 'object') return item?.[props.displayLabel] ?? getLabel(item)
-      return getLabel(item)
-    }
-
     const selectItem = (item) => {
+      if (!item) return
+      const displayVal = getDisplayLabel(item) || getLabel(item)
+      emit('update:modelValue', displayVal)
       emit('select', item)
-      emit('update:modelValue', getDisplayLabel(item))
       closeDropdown()
     }
 
-    const handleInput = (event) => {
-      emit('update:modelValue', event.target.value)
+    const clearValue = () => {
+      emit('update:modelValue', '')
+      emit('clear')
+      closeDropdown()
+    }
+
+    const handleModelUpdate = (val) => {
+      emit('update:modelValue', val)
       if (!isOpen.value) {
         openDropdown()
       } else {
         highlightedIndex.value = filteredItems.value.length ? 0 : -1
-        updateDropdownPosition()
       }
     }
 
-    const handleFocus = () => {
-      emit('focus')
+    const handleFocus = (event) => {
+      emit('focus', event)
+      // Programmatic focus (e.g. modal autofocus) must not open the options.
+      const target = event && event.target
+      if (target && target.dataset && target.dataset.suppressFocusOpen !== undefined) return
       openDropdown()
     }
 
-    const handleBlur = () => {
-      emit('blur')
-      window.setTimeout(() => {
-        closeDropdown()
-      }, 150)
+    const handleBlur = (event) => {
+      closeDropdown()
+      emit('blur', event)
     }
 
     const handleKeydown = (event) => {
-      if (props.clearable && event.key === 'Delete' && hasValue.value) {
-        event.preventDefault()
-        clearValue()
-        return
-      }
-
-      if (event.key === 'Escape') {
+      if (event.key === 'Tab') {
         if (isOpen.value) {
-          event.preventDefault()
-          event.stopPropagation()
-          closeDropdown()
-        }
-        return
-      }
-
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        if (!isOpen.value) {
-          event.preventDefault()
-          openDropdown()
-          return
-        }
-        if (!filteredItems.value.length) return
-        event.preventDefault()
-        event.stopPropagation()
-        if (event.key === 'ArrowDown') {
-          highlightedIndex.value = highlightedIndex.value === -1
-            ? 0
-            : (highlightedIndex.value + 1) % filteredItems.value.length
-        } else {
-          highlightedIndex.value = highlightedIndex.value <= 0
-            ? filteredItems.value.length - 1
-            : highlightedIndex.value - 1
-        }
-        scrollOptionIntoView()
-        return
-      }
-
-      if (event.key === 'Enter') {
-        if (isOpen.value) {
-          event.preventDefault()
-          event.stopPropagation()
-          if (highlightedIndex.value >= 0 && filteredItems.value.length) {
-            const item = filteredItems.value[highlightedIndex.value]
-            if (item) selectItem(item)
+          const selected = filteredItems.value[highlightedIndex.value]
+          if (selected) {
+            selectItem(selected)
           } else {
             closeDropdown()
           }
         }
-        return
+      } else if (!props.disabled && event.key === 'ArrowDown') {
+        event.preventDefault()
+        if (!isOpen.value) {
+          openDropdown()
+        } else if (filteredItems.value.length) {
+          highlightedIndex.value = (highlightedIndex.value + 1) % filteredItems.value.length
+          scrollOptionIntoView()
+        }
+      } else if (!props.disabled && event.key === 'ArrowUp') {
+        event.preventDefault()
+        if (!isOpen.value) {
+          openDropdown()
+        } else if (filteredItems.value.length) {
+          highlightedIndex.value =
+            (highlightedIndex.value - 1 + filteredItems.value.length) % filteredItems.value.length
+          scrollOptionIntoView()
+        }
+      } else if (!props.disabled && event.key === 'Enter') {
+        if (isOpen.value) {
+          event.preventDefault()
+          const selected = filteredItems.value[highlightedIndex.value]
+          if (selected) {
+            selectItem(selected)
+          }
+        }
+      } else if (!props.disabled && event.key === 'Escape' && isOpen.value) {
+        event.preventDefault()
+        closeDropdown()
       }
 
-      if (event.key === 'Tab' && isOpen.value) {
-        if (highlightedIndex.value >= 0 && filteredItems.value.length) {
-          const item = filteredItems.value[highlightedIndex.value]
-          if (item) selectItem(item)
-        } else {
-          closeDropdown()
-        }
-        return
-      }
+      emit('keydown', event)
     }
 
     const handleDocumentPointerDown = (event) => {
-      if (!isOpen.value) return
-      const rootEl = rootRef.value
-      const optionsEl = optionsRef.value
-      if (rootEl && rootEl.contains(event.target)) return
-      if (optionsEl && optionsEl.contains(event.target)) return
-      closeDropdown()
+      const root = rootRef.value
+      const options = optionsRef.value
+      if (!root) return
+
+      const clickedInsideRoot = root.contains(event.target)
+      const clickedInsideOptions = options && options.contains(event.target)
+
+      if (!clickedInsideRoot && !clickedInsideOptions) {
+        closeDropdown()
+      }
     }
 
     watch(
-      () => props.teleportTarget,
-      async () => {
-        if (isOpen.value) await updateDropdownPosition()
+      () => props.disabled,
+      (disabled) => {
+        if (disabled) closeDropdown()
       }
     )
 
     watch(
-      () => filteredItems.value.length,
-      async () => {
-        if (isOpen.value) await updateDropdownPosition()
-      }
+      () => [isOpen.value, filteredItems.value.length, props.teleportTarget],
+      ([open]) => {
+        if (open) updateDropdownPosition()
+      },
+      { flush: 'post' }
     )
 
-    watch(
-      () => props.modelValue,
-      async () => {
-        if (isOpen.value) await updateDropdownPosition()
-      }
-    )
+    let resizeObserver
 
     onMounted(() => {
-      document.addEventListener('mousedown', handleDocumentPointerDown, true)
+      document.addEventListener('pointerdown', handleDocumentPointerDown, true)
       window.addEventListener('resize', updateDropdownPosition)
       window.addEventListener('scroll', updateDropdownPosition, true)
+      if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
+        resizeObserver = new ResizeObserver(() => {
+          if (isOpen.value) updateDropdownPosition()
+        })
+        resizeObserver.observe(rootRef.value)
+      }
     })
 
     onBeforeUnmount(() => {
-      document.removeEventListener('mousedown', handleDocumentPointerDown, true)
+      document.removeEventListener('pointerdown', handleDocumentPointerDown, true)
       window.removeEventListener('resize', updateDropdownPosition)
       window.removeEventListener('scroll', updateDropdownPosition, true)
+      resizeObserver?.disconnect()
     })
 
-      return {
+    return {
       rootRef,
-      inputRef,
       optionsRef,
       optionItems,
+      effectiveDir,
       isOpen,
       highlightedIndex,
       dropdownStyle,
+      inputStyle,
+      listboxId,
+      activeDescendantId,
       filteredItems,
+      noResultsText,
       hasValue,
+      effectiveInputClass,
       getKey,
       getLabel,
       getDisplayLabel,
-      handleInput,
+      getOptionId,
+      handleModelUpdate,
       handleFocus,
       handleBlur,
       handleKeydown,

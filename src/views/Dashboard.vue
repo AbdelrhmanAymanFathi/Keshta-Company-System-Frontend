@@ -1,58 +1,81 @@
 <template>
-  <div class="flex min-h-screen h-dvh flex-col" :class="{ 'direction-rtl': isRTL }" :dir="isRTL ? 'rtl' : 'ltr'">
+  <div class="dashboard-shell flex min-h-screen h-dvh flex-col" :class="{ 'direction-rtl': isRTL }" :dir="isRTL ? 'rtl' : 'ltr'">
     <!-- Top horizontal navbar -->
-    <header :class="headerClasses">
+    <header ref="dashboardHeader" :class="headerClasses">
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
         <!-- Hamburger for mobile and overlay/drawer/reveal desktop layouts -->
-        <button
+        <Button
+          variant="ghost"
           @click="toggleSidebar"
+          :aria-label="$t('dashboard.toggleSidebar') || 'Toggle sidebar'"
           :class="[
-            'p-2 theme-rounded hover:bg-white/12 transition-all',
+            'p-2 theme-rounded hover:bg-white/12 dark:hover:bg-white/5 transition-all',
             showDesktopMenuToggle ? '' : 'sm:hidden'
           ]"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
-        </button>
+        </Button>
         <!-- Brand -->
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
           <img
             src="../assets/logo.png"
             alt="Keshta Logo"
-            class="h-11 w-auto shrink-0 sm:h-12 transition-transform duration-300 hover:scale-105"
+            class="dashboard-brand-logo h-11 w-auto shrink-0 sm:h-12 transition-transform duration-300"
           />
         </div>
+        <Button
+          variant="ghost"
+          type="button"
+          @click="toggleCompactNav"
+          :aria-label="compactNavOpen ? $t('dashboard.closeTopNavigation') : $t('dashboard.openTopNavigation')"
+          aria-controls="dashboard-primary-navigation"
+          :aria-expanded="compactNavOpen"
+          class="top-nav-toggle h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 dark:border-white/20 bg-white/10 dark:bg-white/5 p-2 theme-text-light transition-colors hover:bg-white/16 dark:hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </Button>
         <!-- Top menus (desktop) -->
         <VueDraggable
           v-model="menuOrder"
+          id="dashboard-primary-navigation"
           tag="nav"
+          :aria-label="$t('dashboard.primaryNavigation')"
           handle=".menu-drag-handle"
           draggable=".top-nav-item"
           :animation="150"
           :disabled="!editLayout"
-          :class="editLayout ? 'hidden md:flex ml-2 min-w-0 max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap lg:ml-4 lg:gap-2 rounded-xl ring-2 ring-amber-400/60 bg-white/5 px-2 py-1' : 'hidden md:flex ml-2 min-w-0 max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap lg:ml-4 lg:gap-2'"
+          :class="[
+            'top-nav-desktop ml-2 min-w-0 max-w-full flex-1 items-center gap-1 [&>.top-nav-item]:shrink-0',
+            editLayout ? 'rounded-xl ring-2 ring-amber-400/60 dark:ring-amber-500/60 bg-white/5 dark:bg-white/10 px-2 py-1' : '',
+            compactNavOpen ? 'top-nav-compact-open' : ''
+          ]"
           @end="onLayoutEnd"
         >
-          <button v-for="key in menuOrder" :key="key" @click="selectTop(key)"
-            class="top-nav-item flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition-all duration-200 hover:scale-105 hover:shadow-md lg:px-4 lg:py-2 lg:text-sm"
-            :class="selectedTop === key ? 'bg-white theme-text-primary shadow-md shadow-slate-950/10' : 'hover:bg-white/10 text-slate-200'">
+          <Button variant="ghost" v-for="key in menuOrder" :key="key" @click="selectTop(key)"
+            class="top-nav-item flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition-all duration-200 hover:shadow-md"
+            :class="selectedTop === key ? 'top-nav-item-active shadow-md dark:shadow-slate-950/20' : 'hover:bg-white/10 dark:hover:bg-white/5 text-slate-200 dark:text-slate-300'"
+            :aria-current="selectedTop === key ? 'page' : undefined">
             {{ $t('navbar.' + key) }}
             <span v-if="editLayout" @click.stop.prevent class="menu-drag-handle inline-flex cursor-grab opacity-70 hover:opacity-100" title="">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
             </span>
-          </button>
+          </Button>
         </VueDraggable>
       </div>
 
       <!-- Right side: Language + User Avatar -->
-      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="header-controls flex shrink-0 items-center gap-2 sm:gap-3">
         <!-- Edit menu layout -->
-        <button
+        <Button
+          variant="ghost"
           @click="toggleEditLayout"
           :title="$t('dashboard.editLayout')"
+          class="dashboard-layout-edit-toggle hidden h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 shadow-sm shadow-slate-950/10 sm:flex sm:h-10 sm:w-10"
           :class="[
-            'relative flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10',
             editLayout
               ? 'border-amber-300/60 bg-amber-400/20 text-amber-200'
               : 'border-white/15 bg-white/10 hover:bg-white/16 theme-text-light'
@@ -65,17 +88,18 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
           </svg>
           <span v-if="layoutSaving" class="absolute -top-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-400 animate-pulse"></span>
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           v-if="editLayout"
           @click="resetLayout"
           :title="$t('dashboard.resetLayout')"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-slate-200 transition-all duration-200 hover:scale-105 hover:bg-white/16 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10"
+          class="dashboard-layout-edit-toggle dashboard-layout-reset-toggle relative flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-slate-200 transition-all duration-200 hover:scale-105 hover:bg-white/16 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10"
         >
           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
           </svg>
-        </button>
+        </Button>
 
         <!-- Language Switcher -->
         <div
@@ -83,27 +107,30 @@
           role="group"
           aria-label="Language switcher"
         >
-          <button
+          <Button
+            variant="ghost"
             @click="switchLang('en')"
             :class="langBtnClass('en')"
             class="rounded-lg p-1 transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:theme-input-focus focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900"
             aria-label="Switch to English"
           >
             <img src="/flags/us.png" alt="English" class="h-5 w-5 rounded sm:h-6 sm:w-6" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             @click="switchLang('ar')"
             :class="langBtnClass('ar')"
             class="rounded-lg p-1 transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:theme-input-focus focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900"
             aria-label="التبديل إلى العربية"
           >
             <img src="/flags/eg.png" alt="العربية" class="h-5 w-5 rounded sm:h-6 sm:w-6" />
-          </button>
+          </Button>
         </div>
 
         <!-- Notification Bell -->
         <div class="relative shrink-0">
-          <button @click="toggleNotificationMenu"
+          <Button variant="ghost" @click="toggleNotificationMenu"
+            :aria-label="$t('notifications.title') || 'Notifications'"
             class="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-sm transition-all duration-200 hover:bg-white/16 hover:scale-105 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10">
             <svg class="w-5 h-5 theme-text-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
@@ -112,20 +139,20 @@
               class="absolute -top-1 -end-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white leading-none shadow-md shadow-red-500/40">
               {{ notificationStore.unreadCount > 99 ? '99+' : notificationStore.unreadCount }}
             </span>
-          </button>
+          </Button>
           <!-- Notification Dropdown -->
           <div v-if="notificationMenuOpen"
             class="fixed inset-x-3 top-16 transition-all duration-300 ease-out transform opacity-100 scale-100 sm:absolute sm:top-12"
-            :class="isRTL ? 'sm:left-0 sm:right-auto' : 'sm:right-0 sm:left-auto'" style="z-index: 60;">
+            :class="['layout-dropdown', isRTL ? 'sm:left-0 sm:right-auto' : 'sm:right-0 sm:left-auto']">
             <div class="mx-auto w-full max-w-md sm:w-96 animate-fade-in rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 overflow-hidden">
               <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
                 <span class="text-sm font-semibold theme-text-primary">{{ $t('notifications.title') || 'Notifications' }}</span>
                 <div class="flex items-center gap-2">
-                  <button @click="notificationMenuOpen = false" class="text-slate-400 hover:text-slate-600 transition-colors">
+                  <Button variant="ghost" size="icon-sm" @click="notificationMenuOpen = false" :aria-label="$t('labels.close') || 'Close'" class="text-slate-400 hover:text-slate-600 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div v-if="notifLoading && notifItems.length === 0" class="flex items-center justify-center py-8">
@@ -165,21 +192,23 @@
                 </div>
               </div>
               <div class="border-t border-slate-100 p-2 flex items-center gap-2">
-                <button @click="markAllRead" :disabled="notificationStore.unreadCount === 0 || markingAllRead"
+                <Button variant="outline" @click="markAllRead" :disabled="notificationStore.unreadCount === 0 || markingAllRead"
                   style="color: var(--theme-primary); border-color: var(--theme-primary);"
                   class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border bg-white px-3 py-2 text-sm font-medium transition-all hover:bg-slate-50 hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-none">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2 12.5l4.5 4.5L15 8.5M9.5 16.5l1 1L22 6" />
                   </svg>
                   {{ $t('notifications.markAllRead') || 'Mark all read' }}
-                </button>
-                <router-link :to="{ name: 'notifications' }" @click="notificationMenuOpen = false"
-                  class="theme-btn-primary flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all hover:shadow-md active:scale-[0.97]">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                  {{ $t('notifications.viewAll') || 'View all notifications' }}
-                </router-link>
+                </Button>
+                <Button as-child>
+                  <router-link :to="{ name: 'notifications' }" @click="notificationMenuOpen = false"
+                    class="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all hover:shadow-md active:scale-[0.97]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    {{ $t('notifications.viewAll') || 'View all notifications' }}
+                  </router-link>
+                </Button>
               </div>
             </div>
           </div>
@@ -187,25 +216,25 @@
 
         <!-- User Avatar with Dropdown -->
         <div class="relative shrink-0">
-          <button @click="toggleUserMenu"
+          <Button variant="ghost" @click="toggleUserMenu" :aria-label="$t('dashboard.userMenu') || 'User menu'"
             class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-sm font-semibold theme-text-light transition-all duration-200 hover:bg-white/16 hover:scale-105 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10 sm:text-lg">
             {{ userInitials }}
-          </button>
+          </Button>
           <!-- User Dropdown Menu -->
-          <div v-if="userMenuOpen" class="absolute top-12 transition-all duration-300 ease-out transform opacity-100 scale-100" :class="isRTL ? 'left-0' : 'right-0'" style="z-index: 60;">
+          <div v-if="userMenuOpen" class="layout-dropdown absolute top-12 transition-all duration-300 ease-out transform opacity-100 scale-100" :class="isRTL ? 'left-0' : 'right-0'">
             <div class="min-w-[160px] animate-fade-in rounded-xl border border-slate-200 bg-white py-2 shadow-xl shadow-slate-200/60">
-              <button @click="goToProfile(); userMenuOpen = false"
+              <Button variant="ghost" @click="goToProfile(); userMenuOpen = false"
                 class="w-full px-4 py-2 text-sm text-left hover:bg-gray-100 flex items-center gap-3 theme-text-primary transition-colors duration-200">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 15c2.485 0 4.824.645 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
                 {{ $t('profile.title') || 'Profile' }}
-              </button>
-              <button @click="goToSettings(); userMenuOpen = false"
+              </Button>
+              <Button variant="ghost" @click="goToSettings(); userMenuOpen = false"
                 class="w-full px-4 py-2 text-sm text-left hover:bg-gray-100 flex items-center gap-3 theme-text-primary transition-colors duration-200">
                 <WrenchScrewdriverIcon class="w-4 h-4" />
                 {{ $t('settings') || 'Settings' }}
-              </button>
+              </Button>
               <div
                 @click="togglePresence()"
                 role="menuitemcheckbox"
@@ -227,7 +256,34 @@
                   ></span>
                 </span>
               </div>
-              <button @click="showLogoutDialog = true; userMenuOpen = false"
+              <div
+                @click="toggleColorMode()"
+                role="menuitemcheckbox"
+                :aria-checked="isDarkMode"
+                :aria-label="$t('profile.darkModeLabel') || 'Dark mode'"
+                class="w-full px-4 py-2 text-sm text-left hover:bg-gray-100 flex items-center gap-3 theme-text-primary transition-colors duration-200 cursor-pointer"
+              >
+                <svg v-if="!isDarkMode" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                    d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                </svg>
+                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4" stroke-width="1.8" />
+                  <path stroke-linecap="round" stroke-width="1.8"
+                    d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.07-7.07l-1.41 1.41M8.34 15.66l-1.41 1.41m0-10.48l1.41 1.41m7.32 7.32l1.41 1.41" />
+                </svg>
+                <span class="flex-1">{{ $t('profile.darkModeLabel') || 'Dark mode' }}</span>
+                <span
+                  class="relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200"
+                  :class="isDarkMode ? 'bg-green-500' : 'bg-gray-300'"
+                >
+                  <span
+                    class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-200"
+                    :class="isDarkMode ? 'start-0.5' : 'end-0.5'"
+                  ></span>
+                </span>
+              </div>
+              <Button variant="ghost" @click="showLogoutDialog = true; userMenuOpen = false"
                 class="w-full px-4 py-2 text-sm text-left hover:bg-gray-100 flex items-center gap-3 theme-text-primary transition-colors duration-200">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -235,7 +291,7 @@
                   </path>
                 </svg>
                 {{ $t('labels.logout') }}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -253,8 +309,8 @@
         @end="onLayoutEnd"
       >
         <span v-for="item in filteredVerticalMenu" :key="item.routeName" class="horiz-nav-item inline-flex items-center gap-1">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             @click="selectVertical(item.routeName)"
             :class="[
               'rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 hover:shadow-md hover:scale-[1.02]',
@@ -262,7 +318,7 @@
             ]"
           >
             {{ $t(item.label) }}
-          </button>
+          </Button>
           <span v-if="editLayout" class="menu-drag-handle cursor-grab text-slate-500 opacity-70 hover:opacity-100">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
           </span>
@@ -288,12 +344,12 @@
             </div> -->
             <!-- App name visible only when expanded -->
             <transition name="sidebar-label">
-              <div v-if="showSidebarLabels" class="sidebar-label-text font-semibold text-base lg:text-lg">
+              <div v-if="showSidebarLabels" class="sidebar-label-text font-semibold text-base lg:text-lg theme-text-secondary">
                 {{ $t('appName') }}
               </div>
             </transition>
           </div>
-          <button v-if="showCollapseControl" @click="toggleCollapsed" class="theme-sidebar-collapse-btn theme-rounded p-2 sm:p-3 hover:scale-105 transition-all duration-200">
+          <Button v-if="showCollapseControl" variant="ghost" size="icon" @click="toggleCollapsed" :aria-label="$t('dashboard.toggleSidebar') || 'Toggle sidebar'" class="theme-sidebar-collapse-btn theme-rounded p-2 sm:p-3 hover:scale-105 transition-all duration-200">
             <!-- English: collapse left, expand right | Arabic: collapse right, expand left -->
             <svg v-if="!effectiveCollapsed" class="w-5 h-5 theme-accent-strong" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" :style="{ transform: isRTL ? 'scaleX(-1)' : 'scaleX(1)' }">
@@ -302,7 +358,7 @@
             <svg v-else class="w-5 h-5 theme-accent-strong" viewBox="0 0 24 24" fill="none" stroke="currentColor" :style="{ transform: isRTL ? 'scaleX(-1)' : 'scaleX(1)' }">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
             </svg>
-          </button>
+          </Button>
         </div>
 
         <!-- Mobile Header -->
@@ -313,11 +369,11 @@
             </div>
             <div class="truncate font-semibold text-base">{{ $t('appName') }}</div>
           </div>
-          <button @click="toggleSidebar" class="theme-sidebar-collapse-btn p-2 rounded-lg hover:scale-105 transition-all duration-200">
+          <Button variant="ghost" size="icon" @click="toggleSidebar" :aria-label="$t('dashboard.closeSidebar') || 'Close sidebar'" class="theme-sidebar-collapse-btn p-2 rounded-lg hover:scale-105 transition-all duration-200">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
-          </button>
+          </Button>
         </div>
 
         <!-- Mobile Top Menu -->
@@ -333,15 +389,26 @@
             @end="onLayoutEnd"
           >
             <div v-for="key in menuOrder" :key="key" class="mobile-top-item flex items-center gap-2">
-              <button @click="selectTop(key)"
+              <Button variant="ghost" @click="selectTop(key)"
                 :class="['w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition-all duration-200 hover:scale-105', selectedTop === key ? 'theme-sidebar-item-active' : 'theme-sidebar-item']">
                 {{ $t('navbar.' + key) }}
-              </button>
+              </Button>
               <span v-if="editLayout" class="menu-drag-handle cursor-grab opacity-70 hover:opacity-100">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
               </span>
             </div>
           </VueDraggable>
+          <Button
+            v-if="editLayout"
+            variant="ghost"
+            @click="resetLayout"
+            class="w-full justify-start gap-2 rounded-xl px-3 py-2 text-sm theme-sidebar-item"
+          >
+            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            {{ $t('dashboard.resetLayout') }}
+          </Button>
         </div>
 
         <!-- Vertical Menu -->
@@ -356,10 +423,11 @@
           @end="onLayoutEnd"
         >
           <li v-for="item in filteredVerticalMenu" :key="item.name" class="vertical-item">
-            <button
+            <Button
+              variant="ghost"
               @click="selectVertical(item.routeName)"
               :title="effectiveCollapsed ? $t(item.label) : undefined"
-              :class="['sidebar-link group flex w-full items-center gap-3 theme-rounded px-3 py-2.5 transition-all duration-200 hover:scale-[1.02] hover:shadow-md sm:px-4 sm:py-1.5', item.routeName === 'admin-reports-list' ? (isReportsListActive ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item') : (currentRouteName === item.routeName ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item'), effectiveCollapsed ? 'sidebar-link-collapsed justify-center px-2.5 py-2.5' : '']">
+              :class="['sidebar-link group flex w-full items-center justify-start gap-3 theme-rounded px-3 py-2.5 transition-all duration-200 hover:scale-[1.02] hover:shadow-md sm:px-4 sm:py-1.5', item.routeName === 'admin-reports-list' ? (isReportsListActive ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item') : (currentRouteName === item.routeName ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item'), effectiveCollapsed ? 'sidebar-link-collapsed justify-center px-2.5 py-2.5' : '']">
               <div
                 class="sidebar-link-icon theme-sidebar-icon flex h-9 w-9 flex-shrink-0 items-center justify-center theme-rounded transition-all duration-200"
                 :class="(item.routeName === 'admin-reports-list' ? isReportsListActive : currentRouteName === item.routeName) ? 'scale-110' : ''"
@@ -372,7 +440,7 @@
               <span v-if="editLayout" @click.stop.prevent class="menu-drag-handle cursor-grab opacity-70 hover:opacity-100 ml-auto">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
               </span>
-            </button>
+            </Button>
           </li>
         </VueDraggable>
           <!-- Transport module: show dynamic reports inline under the transport menu -->
@@ -380,10 +448,11 @@
             <h4 v-if="showSidebarLabels" class="sidebar-label-text px-4 text-xs uppercase theme-text-muted tracking-wide mt-4 m:px-5 sm:py-3">{{ $t('reports.moduleReports') || 'Reports' }}</h4>
             <ul class=" space-y-2 ">
               <li v-for="r in reportsForModule" :key="r.id">
-                <button
+                <Button
+                  variant="ghost"
                   @click="openReport(r.id)"
                   :title="effectiveCollapsed ? ($i18n.locale === 'ar' ? (r.arTitle || r.title) : (r.title || r.arTitle)) : undefined"
-                  :class="['sidebar-link group flex w-full items-center gap-3 theme-rounded px-3 py-2.5 transition-all duration-200 hover:scale-[1.02] hover:shadow-md sm:px-4 sm:py-3', isDynamicReportActive(r) ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item', effectiveCollapsed ? 'sidebar-link-collapsed justify-center px-2.5 py-2.5' : '']">
+                  :class="['sidebar-link group flex w-full items-center justify-start gap-3 theme-rounded px-3 py-2.5 transition-all duration-200 hover:scale-[1.02] hover:shadow-md sm:px-4 sm:py-3', isDynamicReportActive(r) ? 'sidebar-link-active theme-sidebar-item-active' : 'theme-sidebar-item', effectiveCollapsed ? 'sidebar-link-collapsed justify-center px-2.5 py-2.5' : '']">
                   <div
                     class="sidebar-link-icon theme-sidebar-icon flex h-9 w-9 items-center justify-center theme-rounded transition-all duration-200"
                     :class="isDynamicReportActive(r) ? 'scale-110' : ''"
@@ -391,7 +460,7 @@
                     <DocumentTextIcon class="h-5 w-6" />
                   </div>
                   <span v-if="showSidebarLabels" class="sidebar-label-text truncate text-sm font-medium">{{ $i18n.locale === 'ar' ? (r.arTitle || r.title) : (r.title || r.arTitle) }}</span>
-                </button>
+                </Button>
               </li>
             </ul>
           </li>
@@ -445,10 +514,14 @@ import { getReportDefs, getNotifications, markNotificationRead, markAllNotificat
 import { DocumentTextIcon, WrenchScrewdriverIcon } from '@acme/icon-packs/legacy'
 import { iconRevision, getMenuIcon } from '@acme/icon-packs'
 import { themeRevision, loadTheme } from '@acme/theme-engine'
+import { colorMode, setColorMode } from '@/utils/colorMode'
 import { useNotificationStore } from '@/stores/useNotificationStore'
 import { resolveNotificationRoute } from '@/utils/notificationRouting'
 import { VueDraggable } from 'vue-draggable-plus'
 import NotificationChanges from '@/components/shared/NotificationChanges.vue'
+import { Button } from '@/components/ui/button'
+import { usePermissions } from '@/permissions/usePermissions'
+import { permissionKeyForRoute } from '@/permissions/registry'
 import {
   getSidebarAsideClasses,
   shouldShowBackdrop,
@@ -500,7 +573,7 @@ function presenceRecordForRoute(route) {
 
 export default {
   name: 'DashboardLayout',
-  components: { AuthLogout, DocumentTextIcon, WrenchScrewdriverIcon, ThemeIcon, VueDraggable, NotificationChanges, PresenceCursors },
+  components: { AuthLogout, Button, DocumentTextIcon, WrenchScrewdriverIcon, ThemeIcon, VueDraggable, NotificationChanges, PresenceCursors },
   setup() {
     const { logout: authLogout, user } = useAuth()
     const router = useRouter()
@@ -514,11 +587,19 @@ export default {
       savePresenceSettings(!presenceEnabled.value)
     }
 
-    return { authLogout, user, router, notificationStore, presenceMembers, presenceEnabled, togglePresence }
+    // Dark mode (menu bindings — state lives in @/utils/colorMode)
+    const isDarkMode = computed(() => colorMode.value === 'dark')
+    const toggleColorMode = () => {
+      setColorMode(isDarkMode.value ? 'light' : 'dark')
+    }
+
+    const perm = usePermissions()
+
+    return { authLogout, user, router, notificationStore, presenceMembers, presenceEnabled, togglePresence, isDarkMode, toggleColorMode, can: perm.can, hasAnyPage: perm.hasAnyPage, permissionsForModule: perm.permissionsForModule }
   },
   data() {
     return {
-      topMenus: { supplies: 'supplies', transport: 'transport', equipmentLog: 'equipmentLog', extracts: 'extracts', expenses: 'expenses', payments: 'payments', treasury: 'treasury', orgCharts: 'orgCharts', reports: 'reports', admin: 'admin' }, // messaging: 'messaging' (hidden for now)
+      topMenus: { supplies: 'supplies', transport: 'transport', equipment: 'equipment', extracts: 'extracts', expenses: 'expenses', payments: 'payments', treasury: 'treasury', orgCharts: 'orgCharts', reports: 'reports', admin: 'admin' }, // messaging: 'messaging' (hidden for now)
       menuMap: {
         messaging: [
           { name: 'messaging', label: 'messaging.title', routeName: 'messaging' }
@@ -531,7 +612,7 @@ export default {
           { name:'suppliesItemList', label: 'dashboard.itemsList', routeName: 'supplies-items-list' },
           { name: 'vehiclesList', label: 'dashboard.vehiclesList', routeName: 'vehicles-list' },
           { name: 'contractorSupplyStatement', label: 'dashboard.contractorSupplyStatement', routeName: 'contractor-supply-statement' },
-          // { name: 'suppliesReport', label: 'dashboard.suppliesReport', routeName: 'supplies-report' }
+          { name: 'suppliesReport', label: 'dashboard.suppliesReport', routeName: 'supplies-report' }
         ],
         transport: [
           { name: 'transportList', label: 'dashboard.transportList', routeName: 'transport-list' },
@@ -540,14 +621,13 @@ export default {
           { name:'transportItemsList', label: 'dashboard.itemsList', routeName: 'transport-items-list' },
           { name: 'vehiclesList', label: 'dashboard.vehiclesList', routeName: 'transport-vehicles' },
           { name: 'contractorTransportStatement', label: 'dashboard.contractorTransportStatement', routeName: 'contractor-transport-statement' },
-          // { name: 'transportReport', label: 'transport.reportMenu', routeName: 'transport-report' },
-
+          { name: 'transportReport', label: 'transport.reportMenu', routeName: 'transport-report' }
         ],
-        equipmentLog: [
+        equipment: [
           { name: 'equipmentLogList', label: 'dashboard.equipmentLog', routeName: 'equipment-log-list' },
           { name: 'contractorsList', label: 'dashboard.contractorsList', routeName: 'equipment-contractors-list' },
           { name: 'equipmentList', label: 'equipment.title', routeName: 'equipment-list' },
-          // { name: 'equipmentReport', label: 'equipment.reportMenu', routeName: 'equipment-report' },
+          { name: 'equipmentReport', label: 'equipment.reportMenu', routeName: 'equipment-report' },
           { name: 'driversList', label: 'dashboard.driversList', routeName: 'equipment-drivers-list' },
           { name: 'contractorRentals', label: 'dashboard.contractorStatement', routeName: 'equipment-contractor-statement' }
         ],
@@ -571,12 +651,7 @@ export default {
         ],
         reports: [
           { name: 'reportsLanding', label: 'navbar.reports', routeName: 'reports-landing' },
-          { name: 'contractorsActivityReport', label: 'dashboard.contractorsActivityReport', routeName: 'contractors-activity-report' },
-          // { name: 'suppliesReport', label: 'dashboard.suppliesReport', routeName: 'supplies-report' },
-          // { name: 'transportReport', label: 'transport.reportMenu', routeName: 'transport-report' },
-          // { name: 'equipmentReport', label: 'equipment.reportMenu', routeName: 'equipment-report' },
-          { name: 'expensesReport', label: 'expenses.report', routeName: 'report-expenses-report' },
-          { name: 'companyTransactions', label: 'treasury.report', routeName: 'report-company-transactions' },
+          { name: 'contractorsActivityReport', label: 'dashboard.contractorsActivityReport', routeName: 'contractors-activity-report' }
         ],
         orgCharts: [
           { name: 'modulesChart', label: 'orgCharts.modulesTitle', routeName: 'admin-org-chart-modules' },
@@ -592,6 +667,7 @@ export default {
           { name: 'changesByDate', label: 'changes.title', routeName: 'changes-by-date' },
           { name: 'approvalsInbox', label: 'approvals.title', routeName: 'approvals-inbox' },
           { name: 'usersList', label: 'users.title', routeName: 'users-list' },
+          { name: 'userPermissions', label: 'users.permissions', routeName: 'admin-user-permissions' },
           { name: 'locations', label: 'locations.title', routeName: 'locations' },
           { name: 'units', label: 'units.title', routeName: 'admin-units-list' },
           { name: 'databaseBackup', label: 'admin.databaseBackup', routeName: 'admin-database-backup' },
@@ -610,6 +686,7 @@ export default {
       markingAllRead: false,
       notifItems: [],
       isMobile: window.innerWidth < 768,
+      compactNavOpen: false,
       reports: [],
       menuOrder: [],
       moduleOrders: {},
@@ -662,8 +739,9 @@ export default {
     },
     headerClasses() {
       return [
-        'flex items-center justify-between gap-2 px-3 py-2.5 theme-text-light shadow-lg shadow-slate-950/20 sm:gap-4 sm:px-4 sm:py-3 lg:px-6 transition-all duration-300 ease-in-out border-b border-slate-800/70 theme-dashboard-header',
-        this.isMobile ? 'fixed inset-x-0 top-0 z-50 w-full' : 'relative'
+        'flex items-center justify-between gap-2 px-3 py-2.5 theme-text-light shadow-lg shadow-slate-950/20 sm:gap-4 sm:px-4 sm:py-3 lg:px-6 transition-all duration-300 ease-in-out border border-slate-800/70 theme-dashboard-header',
+        this.isMobile ? 'fixed inset-x-2 top-2 z-50 w-auto' : 'relative mx-2 mt-2',
+        this.compactNavOpen ? 'z-[45]' : ''
       ]
     },
     mainClasses() {
@@ -702,7 +780,7 @@ export default {
     defaultTopKeys() {
       const keys = Object.keys(this.topMenus)
       if (this.isAdmin) return ['admin'].concat(keys.filter(k => k !== 'admin'))
-      return keys.filter(k => k !== 'admin')
+      return keys.filter(k => this.hasAnyPage(k) && k !== 'admin')
     },
     currentModuleOrder: {
       get() {
@@ -717,12 +795,11 @@ export default {
       if (this.$route?.meta?.module === 'notifications') return []
 
       // When viewing profile-related pages, show a small profile menu
-      const profileRoutes = ['profile', 'settings', 'theme-studio']
+      const profileRoutes = ['profile', 'settings']
       if (profileRoutes.includes(this.currentRouteName) || ['profile', 'settings'].includes(this.$route?.meta?.module)) {
         return [
           { name: 'profile', label: 'profile.title', routeName: 'profile' },
           { name: 'settings', label: 'profile.settings', routeName: 'settings' },
-          { name: 'themeStudio', label: 'themeStudio.title', routeName: 'theme-studio' },
           { name: 'signout', label: 'labels.signOut', routeName: 'signout' }
         ]
       }
@@ -731,7 +808,11 @@ export default {
       if (this.selectedTop === 'admin' && !this.isAdmin) {
         return []
       }
-      return menu
+      const normalizeTitle = title => String(title || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+      const dynamicReportTitles = new Set(
+        this.reportsForModule.flatMap(report => [report.title, report.arTitle]).map(normalizeTitle).filter(Boolean)
+      )
+      return menu.filter(item => !dynamicReportTitles.has(normalizeTitle(this.$t(item.label))))
     },
     reportsForModule() {
       if (!this.reports || !this.selectedTop) return []
@@ -764,7 +845,7 @@ export default {
 
       // If route has explicit mode (params/query/meta) prefer it to determine the top menu
       const routeMode = (this.$route && (this.$route.params?.mode || this.$route.query?.mode || this.$route.meta?.mode)) || ''
-      if (String(routeMode).toLowerCase() === 'equipment') return 'equipmentLog'
+      if (String(routeMode).toLowerCase() === 'equipment') return 'equipment'
       // If we're opening a report, look up the report and use its module
       if (routeName === 'admin-reports-run') {
         const reportId = this.$route?.params?.id
@@ -782,7 +863,7 @@ export default {
         if (f === 'transport') return 'transport'
         if (f === 'supplies' || f === 'export') return 'supplies'
         // Accept various legacy and new identifiers for equipment/rentals
-        if (f === 'equipment' || f === 'equipmentlogs' || f === 'equipmentlog') return 'equipmentLog'
+        if (f === 'equipment' || f === 'equipmentlogs' || f === 'equipmentlog') return 'equipment'
         if (f === 'extract' || f === 'extracts') return 'extracts'
       }
       // Extracts module routes
@@ -795,12 +876,12 @@ export default {
       const expensesRoutes = ['expenses-list', 'expenses-terms', 'expenses-report']
       const paymentRoutes = ['payments']
       const reportsRoutes = ['reports-landing', 'contractors-activity-report', 'admin-reports-list', 'admin-reports-run']
-      const adminRoutes = ['admin-statistics', 'admin-database-backup', 'admin-system-logs', 'admin-active-users', 'changes-by-date', 'approvals-inbox', 'users-list', 'locations', 'admin-units-list', 'admin-reports-list', 'admin-reports-edit', 'admin-reports-run']
+      const adminRoutes = ['admin-statistics', 'admin-database-backup', 'admin-system-logs', 'admin-active-users', 'changes-by-date', 'approvals-inbox', 'users-list', 'admin-user-permissions', 'locations', 'admin-units-list', 'admin-reports-list', 'admin-reports-edit', 'admin-reports-run']
       const orgChartRoutes = ['admin-org-chart-modules', 'admin-org-chart-contractors', 'admin-org-chart-treasuries', 'org-chart-supplies', 'org-chart-transport', 'org-chart-equipment', 'org-chart-expenses']
       if (routeName === 'messaging') return 'messaging'
       if (suppliesRoutes.includes(routeName)) return 'supplies'
       if (transportRoutes.includes(routeName)) return 'transport'
-      if (equipmentRoutes.includes(routeName)) return 'equipmentLog'
+      if (equipmentRoutes.includes(routeName)) return 'equipment'
       if (paymentRoutes.includes(routeName)) return 'payments'
       if (expensesRoutes.includes(routeName)) return 'expenses'
       if (walletRoutes.includes(routeName)) return 'treasury'
@@ -810,7 +891,11 @@ export default {
       return 'supplies'
     },
     verticalMenu() {
-      const items = this.menuMap[this.selectedTop] || []
+      const allowedKeys = new Set(this.permissionsForModule(this.selectedTop) || [])
+      const items = (this.menuMap[this.selectedTop] || []).filter(item => {
+        const key = permissionKeyForRoute(item.routeName)
+        return !key || allowedKeys.has(key)
+      })
       const order = this.moduleOrders[this.selectedTop] || []
       if (!order.length) return items
       const ordered = []
@@ -865,7 +950,7 @@ export default {
         'rentals',
         'equipmentrental',
         'equipmentrentals'
-      ].includes(norm)) return 'equipmentLog'
+      ].includes(norm)) return 'equipment'
       if ([
         'companywallet',
         'wallet',
@@ -888,11 +973,16 @@ export default {
       return String(this.$route?.params?.id) === String(report.id)
     },
     selectTop(key) {
-      const first = this.menuMap[key]?.[0]
+      const allowedKeys = new Set(this.permissionsForModule(key) || [])
+      const first = (this.menuMap[key] || []).find(item => {
+        const k = permissionKeyForRoute(item.routeName)
+        return !k || allowedKeys.has(k)
+      })
       if (first) {
         this.router.push({ name: first.routeName })
       }
       this.sidebarOpen = false
+      this.compactNavOpen = false
     },
     selectVertical(routeName) {
       if (routeName === 'contractor-supply-statement') {
@@ -930,8 +1020,11 @@ export default {
       }
     },
     onSidebarEscape(e) {
-      if (e.key === 'Escape' && this.sidebarOpen) this.sidebarOpen = false
+      if (e.key !== 'Escape') return
+      this.sidebarOpen = false
+      this.compactNavOpen = false
     },
+    toggleCompactNav() { this.compactNavOpen = !this.compactNavOpen },
     resetSidebarHover() { this.sidebarHovered = false },
     toggleUserMenu() { this.userMenuOpen = !this.userMenuOpen },
     navigateToReport() { 
@@ -941,7 +1034,7 @@ export default {
       let routeName = 'contractor-supply-statement'
       const top = this.selectedTop
       if (top === 'transport') routeName = 'contractor-transport-statement'
-      else if (top === 'equipmentLog') routeName = 'equipment-contractor-statement'
+      else if (top === 'equipment') routeName = 'equipment-contractor-statement'
       else if (top === 'extracts') routeName = 'contractor-extract-statement'
 
       this.router.push({ name: routeName, params: { id: contractorId } })
@@ -1040,7 +1133,15 @@ export default {
       return getMenuIcon(name)
     },
     onResize() {
+      const wasMobile = this.isMobile
       this.isMobile = window.innerWidth < 768
+      if (wasMobile !== this.isMobile) {
+        this.sidebarOpen = false
+        this.syncSidebarOpenState()
+      }
+      if (window.innerWidth < 768 || window.innerWidth > 959) {
+        this.compactNavOpen = false
+      }
     }
     ,
     mergeByOrder(stored, defaults) {
@@ -1139,6 +1240,9 @@ export default {
     this.loadReports()
     this.loadMenuLayout()
     document.addEventListener('click', (e) => {
+      if (this.compactNavOpen && !this.$refs.dashboardHeader?.contains(e.target)) {
+        this.compactNavOpen = false
+      }
       const relatives = this.$el.querySelectorAll('.relative')
       const inside = Array.from(relatives).some(el => el.contains(e.target))
       if (!inside) {
@@ -1158,6 +1262,311 @@ export default {
 <style scoped>
 .direction-rtl {
   direction: rtl;
+}
+
+.dashboard-shell > header {
+  min-height: 4.25rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-image:
+    linear-gradient(110deg, rgba(var(--theme-primary-rgb), 0.98), rgba(var(--theme-primary-rgb), 0.84));
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(16px);
+}
+
+.dark .dashboard-shell > header {
+  background-image:
+    linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(var(--theme-primary-rgb), 0.12) 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+.top-nav-toggle {
+  display: none;
+}
+
+.top-nav-desktop {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .top-nav-desktop {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+
+  .top-nav-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding-inline: 0.5rem;
+    padding-block: 0.375rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1285px) {
+  .dashboard-shell > header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    row-gap: 0.25rem;
+  }
+
+  .dashboard-shell > header > div:first-child {
+    display: contents;
+  }
+
+  .dashboard-shell > header > div:first-child > button:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dashboard-shell > header > div:first-child > div:first-of-type {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .dashboard-shell > header > div:first-child > nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+    width: 100%;
+    margin-inline: 0 !important;
+  }
+
+  .dashboard-shell > header > div:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .top-nav-toggle {
+    display: inline-flex;
+  }
+
+  .top-nav-compact-open {
+    position: absolute;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-start: calc(var(--layout-sidebar-expanded) + 0.5rem);
+    inset-inline-end: 0.5rem;
+    z-index: var(--layout-z-popover);
+    display: grid;
+    max-height: calc(100dvh - 7rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0.375rem;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, rgba(var(--theme-primary-rgb), 0.99), rgba(var(--theme-primary-rgb), 0.92));
+    padding: 0.5rem;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+  }
+
+  .top-nav-compact-open .top-nav-item {
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    white-space: nowrap;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  .top-nav-desktop {
+    gap: 0.5rem;
+  }
+
+  .top-nav-item {
+    padding-inline: 1rem;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-shell > header {
+    gap: 0.375rem;
+  }
+
+  .dashboard-shell > header > div:first-child {
+    gap: 0.25rem;
+  }
+
+  .dashboard-shell > header > div:first-child > button:first-child {
+    width: 2rem;
+    height: 2rem;
+    padding: 0.375rem;
+  }
+
+  .dashboard-shell > header > div:first-child > button:first-child svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .dashboard-brand-logo {
+    height: 2.25rem;
+  }
+
+  .header-controls {
+    gap: 0.375rem;
+  }
+
+  .dashboard-layout-reset-toggle {
+    display: none;
+  }
+
+  .dashboard-layout-edit-toggle {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .dashboard-layout-edit-toggle svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .header-controls > [role='group'] {
+    gap: 0;
+    padding: 0.125rem;
+  }
+
+  .header-controls > [role='group'] button {
+    padding: 0.125rem;
+  }
+
+  .header-controls > [role='group'] img {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .header-controls > .relative > button {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .header-controls > .relative > button svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .dashboard-shell > header {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+    padding-block: 0.375rem;
+  }
+
+  .dashboard-shell > header > div:first-child {
+    gap: 0.25rem;
+  }
+
+  .dashboard-shell > header > div:first-child > button:first-child {
+    width: 2rem;
+    height: 2rem;
+    padding: 0.375rem;
+  }
+
+  .dashboard-shell > header > div:first-child > button:first-child svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .dashboard-brand-logo {
+    height: 2rem;
+  }
+
+  .header-controls {
+    gap: 0.25rem;
+  }
+}
+
+.dashboard-shell > header :deep(button:focus-visible),
+.dashboard-shell .layout-sidebar :deep(button:focus-visible) {
+  outline: 2px solid rgba(var(--theme-primary-rgb), 0.7);
+  outline-offset: 2px;
+}
+
+.dashboard-shell .layout-sidebar {
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.12);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+  backdrop-filter: blur(14px);
+}
+
+.dark .dashboard-shell .layout-sidebar {
+  background: var(--theme-surface-bg);
+  border-color: var(--theme-surface-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(14px);
+}
+
+.dashboard-shell .layout-sidebar :deep(.sidebar-link) {
+  border-radius: 0.75rem;
+  min-height: 2.875rem;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.dashboard-shell .layout-sidebar :deep(.sidebar-link:not(.sidebar-link-active):hover) {
+  background: rgba(var(--theme-primary-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--theme-primary-rgb), 0.12);
+}
+
+.dark .dashboard-shell .layout-sidebar :deep(.sidebar-link:not(.sidebar-link-active):hover) {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.dashboard-shell .layout-sidebar :deep(.sidebar-link-active) {
+  box-shadow: 0 8px 20px rgba(var(--theme-primary-rgb), 0.22);
+}
+
+.dashboard-shell .layout-sidebar :deep(.sidebar-link-icon) {
+  border-radius: 0.75rem;
+}
+
+.dark .dashboard-shell .layout-sidebar :deep(.sidebar-link-icon) {
+  color: var(--theme-text-light-secondary);
+  fill: none;
+  stroke: currentColor;
+}
+
+.dashboard-shell .top-nav-item {
+  border: 1px solid transparent;
+  min-height: 2.5rem;
+  border-radius: 0.75rem;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.dashboard-shell .top-nav-item-active {
+  background: linear-gradient(90deg, var(--theme-primary), var(--theme-primary-dark));
+  color: #f8fafc !important;
+}
+
+.dashboard-shell .theme-sidebar-item-active,
+.dashboard-shell .sidebar-link-active {
+  color: #f8fafc !important;
+}
+
+.dashboard-shell .top-nav-item:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.dashboard-shell .top-nav-item:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.8);
 }
 
 .sidebar-link {
@@ -1191,6 +1600,9 @@ export default {
 .sidebar-link-collapsed:not(.sidebar-link-active) .sidebar-link-icon {
   background: transparent !important;
   color: rgb(var(--theme-primary-600)) !important;
+}
+.dark .sidebar-link-collapsed:not(.sidebar-link-active) .sidebar-link-icon {
+  color: var(--theme-text-light-secondary) !important;
 }
 
 .sidebar-link-collapsed:not(.sidebar-link-active):hover .sidebar-link-icon {

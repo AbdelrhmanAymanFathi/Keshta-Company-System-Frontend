@@ -4,25 +4,35 @@
     <div class="flex justify-between items-center gap-4 flex-wrap">
       <h2 class="text-2xl font-semibold mb-6 theme-text-primary">{{ $t('supply.exportTableTitle') }}</h2>
       <div class="flex items-center gap-2">
-        <button @click="refresh" :disabled="loading"
+        <ShadcnButton variant="outline" size="native" @click="refresh" :disabled="loading"
           class="bg-gray-100 hover:bg-gray-200 theme-text-primary px-3 py-2 rounded-lg transition-colors disabled:opacity-50">
           {{ $t('labels.refresh') }}
-        </button>
-        <button @click="downloadReport" :disabled="downloading"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="downloadReport" :disabled="downloading"
           class="theme-button px-4 py-2 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14" />
           </svg>
           {{ downloading ? $t('labels.downloading') : $t('labels.download') }}
-        </button>
+        </ShadcnButton>
+        <label class="text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.pdfDensity') }}:</label>
+        <NativeSelect v-model="pdfDensity" size="sm" class="w-32 text-xs">
+          <option value="compact">{{ $t('labels.densityCompact') }}</option>
+          <option value="readable">{{ $t('labels.densityReadable') }}</option>
+          <option value="large">{{ $t('labels.densityLarge') }}</option>
+          <option value="a3">{{ $t('labels.densityA3') }}</option>
+        </NativeSelect>
+        <span class="text-[11px] theme-text-muted whitespace-nowrap">
+          {{ $t('reports.pdfPreviewNote') || 'PDF preview: table headers repeat and totals stay on the last page.' }}
+        </span>
       </div>
     </div>
 
     <!-- Filters Section -->
-    <div class="bg-white rounded-lg shadow p-4 space-y-4">
+    <div class="app-filter-panel bg-white rounded-lg shadow p-4 space-y-4">
       <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Start Date -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.startDate') }}</label>
@@ -40,20 +50,17 @@
         <!-- Contractor -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.contractor') }}</label>
-          <div class="relative">
-            <input v-model="filters.contractorSearch" @focus="filters.showContractorDropdown = true"
-              @blur="closeDropdownDelayed('showContractorDropdown')" type="text"
-              :placeholder="$t('placeholders.searchContractor')"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
-            <div v-if="filters.showContractorDropdown && filteredContractors.length"
-              class="absolute top-full left-0 right-0 bg-white border border-gray-300 border-t-0 rounded-b-md shadow-lg z-10 max-h-48 overflow-y-auto mt-0">
-              <div v-for="contractor in filteredContractors" :key="contractor.id"
-                @click="filters.contractorId = contractor.id; filters.contractorSearch = contractor.name; filters.showContractorDropdown = false"
-                class="px-3 py-2 theme-hover-soft cursor-pointer text-sm border-b border-gray-100 last:border-b-0">
-                {{ contractor.name }}
-              </div>
-            </div>
-          </div>
+          <SearchDropdown
+            v-model="filters.contractorSearch"
+            :items="contractors"
+            :all-items="contractors"
+            itemLabel="name"
+            :placeholder="$t('placeholders.searchContractor')"
+            clearable
+            :clear-aria-label="$t('labels.clear')"
+            @select="(sel) => { filters.contractorId = sel?.id ?? ''; filters.contractorSearch = sel?.name || '' }"
+            @clear="() => { filters.contractorId = ''; filters.contractorSearch = '' }"
+          />
         </div>
 
         <!-- Location -->
@@ -106,22 +113,96 @@
               <div v-for="vehicle in filteredVehicles" :key="vehicle.id"
                 @click="filters.vehicleId = vehicle.id; filters.vehicleSearch = vehicle.plateNumber || vehicle.name; filters.showVehicleDropdown = false"
                 class="px-3 py-2 theme-hover-soft cursor-pointer text-sm border-b border-gray-100 last:border-b-0">
-                {{ vehicle.plateNumber || vehicle.name }}
+                {{ vehicle.plateNumber || vehicle.name }} ({{ vehicle.contractor?.name || '' }})
               </div>
             </div>
           </div>
         </div>
+
+        <!-- Show vehicle number in exports -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <input
+            id="show-vehicle-number-supplies"
+            v-model="showVehicleNumber"
+            type="checkbox"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+            @change="setVehicleNumberPreference(showVehicleNumber)"
+          />
+          <label for="show-vehicle-number-supplies" class="text-xs font-semibold theme-text-primary">
+            {{ $t('reports.showVehicleNumber') }}
+          </label>
+        </div>
       </div>
 
-      <div class="flex gap-2">
-        <button @click="loadReport" :disabled="loading"
+      <div class="app-filter-actions flex gap-2">
+        <ShadcnButton variant="outline" size="native" @click="loadReport" :disabled="loading"
           class="px-4 py-2 theme-button rounded-lg transition-colors disabled:opacity-50 text-sm font-medium">
           {{ $t('labels.search') }}
-        </button>
-        <button @click="clearFilters"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="clearFilters"
           class="px-4 py-2 bg-gray-200 hover:bg-gray-300 theme-text-primary rounded-lg transition-colors text-sm font-medium">
           {{ $t('labels.clear') }}
-        </button>
+        </ShadcnButton>
+      </div>
+    </div>
+
+    <!-- Ticket filters section -->
+    <div class="app-filter-panel bg-white rounded-lg shadow p-4 space-y-4">
+      <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Crusher Ticket Number -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.crusherTicketFilter') }}</label>
+          <div class="relative">
+            <input v-model="filters.crusherTicket"
+              @keyup.enter="loadReport"
+              @blur="filters.crusherTicket = filters.crusherTicket?.trim()"
+              placeholder="e.g. 62429"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
+            <button v-if="filters.crusherTicket" @click="filters.crusherTicket = ''; loadReport()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <!-- Company Ticket Number -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.companyTicketFilter') }}</label>
+          <div class="relative">
+            <input v-model="filters.companyTicket"
+              @keyup.enter="loadReport"
+              @blur="filters.companyTicket = filters.companyTicket?.trim()"
+              placeholder="e.g. CO-100"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus text-sm" />
+            <button v-if="filters.companyTicket" @click="filters.companyTicket = ''; loadReport()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <!-- Ticket Match Mode -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <label class="text-xs font-medium theme-text-secondary">{{ $t('labels.ticketMatch') }}</label>
+          <NativeSelect v-model="filters.ticketMatch" size="sm" class="w-40 text-xs">
+            <option value="contains">{{ $t('labels.ticketMatchContains') }}</option>
+            <option value="exact">{{ $t('labels.ticketMatchExact') }}</option>
+          </NativeSelect>
+        </div>
+
+        <!-- Duplicates Only -->
+        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
+          <input
+            id="duplicates-only-supplies"
+            v-model="filters.duplicatesOnly"
+            type="checkbox"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <label for="duplicates-only-supplies" class="text-xs font-semibold theme-text-primary">
+            {{ $t('labels.duplicatesOnly') }}
+          </label>
+        </div>
       </div>
     </div>
 
@@ -142,103 +223,77 @@
     </div>
 
     <!-- Data Table -->
-    <div v-else class="bg-white shadow-sm rounded-lg">
+    <div v-else class="bg-white shadow-sm rounded-lg overflow-x-auto max-h-[70vh]">
       <div class="px-4 py-3 text-sm theme-text-secondary">Exports/Supplies Report</div>
       <table v-app-table class="app-table divide-y divide-gray-200">
         <colgroup>
-          <col style="width: 7%" />
+          <col style="width: 10%" />
+          <col style="width: 13%" />
+          <col style="width: 12%" />
+          <col style="width: 12%" />
+          <col style="width: 12%" />
           <col style="width: 10%" />
           <col style="width: 8%" />
-          <col style="width: 7%" />
-          <col style="width: 7%" />
-          <col style="width: 7%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 7%" />
-          <col style="width: 6%" />
           <col style="width: 8%" />
-          <col style="width: 9%" />
+          <col style="width: 8%" />
+          <col style="width: 12%" />
+          <col style="width: 14%" />
         </colgroup>
-        <thead class="theme-dashboard-bg-soft">
+        <thead class="theme-dashboard-bg-soft sticky top-0 z-20">
           <tr>
-            <th data-col="subtitle"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">
               <SortableDateHeader :active="!!dateSortOrder" :dir="dateSortOrder || 'asc'" :title="$t('labels.sortByDate')" @toggle="toggleDateSort">
                 {{ $t('labels.date') }}
               </SortableDateHeader>
             </th>
-            <th data-col="title"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.contractor') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.location') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusher') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.item') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.vehicle') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyTicket') }}</th>
-                            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherTicket') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyCapacity') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherCapacity') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.unitPrice') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.discount') }}</th>
-            <th data-col="amount"
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.rowTotal') }}</th>
-            <th
-              class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.accumulativeTotal') }}</th>
-            <!-- <th class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.notes') }}</th> -->
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.item') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.vehicle') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.crusherTicket') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.companyTicket') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.quantity') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.unitPrice') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.discount') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.rowTotal') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.permitNo') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.notes') }}</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200" v-if="mappedItems.length">
-          <tr v-for="item in sortedRows" :key="item.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.contractor }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.location }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusher }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.item || '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.companyTicket }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.crusherTicket }}</td>
-
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.companyCapacity) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatQuantity(item.crusherCapacity) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ formatCurrency(item.unitPrice) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary" :title="`Discount: ${item.discount}`">{{
-              formatCurrency(item.discount) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold theme-text-primary">{{
-              formatCurrency(item.rowTotal) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold theme-text"
-              :title="`Running total up to this row`">{{ formatCurrency(item.accumulativeTotal) }}</td>
-            <!-- <td class="px-6 py-4 whitespace-nowrap text-sm theme-text-primary">{{ item.notes || '-' }}</td> -->
-          </tr>
+          <template v-for="group in groupedRows" :key="`${group.contractor}-${group.location}-${group.area}`">
+            <tr>
+              <td colspan="11" class="bg-indigo-50 px-4 py-3 text-sm font-bold theme-text-primary text-start">
+                المورد: {{ group.contractor }} | الموقع/المشروع: {{ [group.location, group.area].filter(Boolean).join(' - ') || '-' }}
+                <span v-if="group.crusher"> | الكسارة: {{ group.crusher }}</span>
+              </td>
+            </tr>
+            <tr v-for="item in group.rows" :key="item.id" class="hover:bg-gray-50">
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
+              <td class="px-3 py-3 text-sm theme-text-primary">{{ item.item || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
+                {{ item.crusherTicket }}
+                <span v-if="item.isDuplicate && item.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: item.crusherTicketDuplicateCount }) }}
+                </span>
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
+                {{ item.companyTicket }}
+                <span v-if="item.isDuplicate && item.companyTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: item.companyTicketDuplicateCount }) }}
+                </span>
+              </td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatQuantity(item.companyCapacity || item.crusherCapacity) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.unitPrice) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.discount) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm font-semibold theme-text-primary text-end">{{ formatCurrency(item.rowTotal) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
+              <td class="px-3 py-3 text-sm theme-text-primary">{{ item.notes || '-' }}</td>
+            </tr>
+          </template>
         </tbody>
         <tbody v-else>
           <tr>
-            <td colspan="14" class="px-6 py-2 text-start text-sm theme-text-muted">{{ $t('labels.noData') }}</td>
+            <td colspan="11" class="px-6 py-2 text-start text-sm theme-text-muted">{{ $t('labels.noData') }}</td>
           </tr>
         </tbody>
       </table>
@@ -274,13 +329,18 @@ import { getSuppliesReportData, downloadSuppliesReport, getContractors, getLocat
 import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
+import SearchDropdown from '@/components/shared/SearchDropdown.vue'
+import { NativeSelect } from '@/components/ui/native-select'
 import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
+import { formatToISODate } from '@/utils/dateUtils'
+import { showVehicleNumber, loadVehicleNumberPreference, setVehicleNumberPreference } from '@/composables/useVehicleNumberPreference'
+import { pdfDensity, loadPdfDensityPreference, setPdfDensityPreference } from '@/composables/usePdfDensityPreference'
 
 export default {
   name: 'SuppliesReport',
-  components: { DateField, SortableDateHeader },
+  components: { DateField, SortableDateHeader, SearchDropdown, NativeSelect },
   setup() {
     const downloading = ref(false)
     const error = ref(null)
@@ -308,31 +368,34 @@ export default {
       showContractorDropdown: false,
       showLocationDropdown: false,
       showItemDropdown: false,
-      showVehicleDropdown: false
+      showVehicleDropdown: false,
+      pdfDensity: pdfDensity.value,
+      crusherTicket: '',
+      companyTicket: '',
+      ticketMatch: 'contains',
+      duplicatesOnly: false,
     })
-
+    
     /**
      * Load dropdown data
      */
     const loadFilterData = async () => {
       try {
-        // Load contractors
-        const contractorsRes = await getContractors({ pageSize: 1000, mode: 'supply' })
+        const [contractorsRes, locationsRes, itemsRes, vehiclesRes] = await Promise.all([
+          getContractors({ pageSize: 1000 }),
+          getLocations(),
+          getExportItems({ mode: 'supply' }),
+          getVehicles({ pageSize: 1000 })
+        ])
         const contractorsData = contractorsRes.data?.data || contractorsRes.data || []
         contractors.value = Array.isArray(contractorsData) ? contractorsData : []
 
-        // Load locations
-        const locationsRes = await getLocations()
         const locationsData = locationsRes.data?.data || locationsRes.data || []
         locations.value = Array.isArray(locationsData) ? locationsData : []
 
-        // Load items
-        const itemsRes = await getExportItems({ mode: 'supply' })
         const itemsData = itemsRes.data?.items || itemsRes.data?.data || itemsRes.data || []
         items.value = Array.isArray(itemsData) ? itemsData.map(normalizeItem) : []
 
-        // Load vehicles
-        const vehiclesRes = await getVehicles({ pageSize: 1000 })
         const vehiclesData = vehiclesRes.data?.data || vehiclesRes.data || []
         vehicles.value = Array.isArray(vehiclesData) ? vehiclesData : []
 
@@ -370,8 +433,12 @@ export default {
 
     const filteredVehicles = computed(() => {
       if (!filters.value.showVehicleDropdown) return []
-      if (!filters.value.vehicleSearch) return vehicles.value
-      return vehicles.value.filter(v => {
+      let list = vehicles.value
+      if (filters.value.contractorId) {
+        list = list.filter(v => v.contractor?.id === filters.value.contractorId)
+      }
+      if (!filters.value.vehicleSearch) return list
+      return list.filter(v => {
         const displayName = v.plateNumber || v.name
         return displayName.toLowerCase().includes(filters.value.vehicleSearch.toLowerCase())
       })
@@ -387,18 +454,24 @@ export default {
         date: rawItem.date,
         crusher: rawItem.crusherName,
         location: rawItem.locationName,
+        area: rawItem.areaName || '',
         contractor: rawItem.contractorName,
         item: rawItem.itemName || '—',
         vehicle: rawItem.vehicleName || '—',
-        companyTicket: rawItem.companyTicket,
-        crusherTicket: rawItem.crusherTicket,
+        permitNo: rawItem.permitNo || '—',
+        companyTicket: rawItem.companyTicket || '—',
+        crusherTicket: rawItem.crusherTicket || '—',
         companyCapacity: parseFloat(rawItem.companyCapacity) || 0,
         crusherCapacity: parseFloat(rawItem.crusherCapacity) || 0,
         unitPrice: parseFloat(rawItem.unitPrice) || 0,
         discount: parseFloat(rawItem.discount) || 0,
         rowTotal: parseFloat(rawItem.rowTotal) || 0,
         accumulativeTotal: parseFloat(rawItem.accumulativeTotal) || 0,
-        notes: rawItem.notes
+        notes: rawItem.notes,
+        isDuplicate: rawItem.isDuplicate === true,
+        duplicateGroup: rawItem.duplicateGroup ?? undefined,
+        crusherTicketDuplicateCount: Number(rawItem.crusherTicketDuplicateCount) || 0,
+        companyTicketDuplicateCount: Number(rawItem.companyTicketDuplicateCount) || 0,
       }
     }
 
@@ -423,6 +496,24 @@ export default {
     })
 
     const { dateSortOrder, sortedRows, toggleDateSort } = useDateSort(mappedItems, (item) => item.date)
+
+    const groupedRows = computed(() => {
+      const groups = new Map()
+      for (const row of sortedRows.value) {
+        const key = `${row.contractor || '-'}|${row.location || '-'}|${row.area || '-'}|${row.crusher || '-'}`
+        if (!groups.has(key)) {
+          groups.set(key, {
+            contractor: row.contractor || '-',
+            location: row.location || '-',
+            area: row.area || '-',
+            crusher: row.crusher || '',
+            rows: [],
+          })
+        }
+        groups.get(key).rows.push(row)
+      }
+      return Array.from(groups.values())
+    })
 
     /**
      * Summary Calculations
@@ -579,7 +670,12 @@ const formatDate = (dateString) => {
           locationId: filters.value.locationId,
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
-          vehicleId: filters.value.vehicleId
+          vehicleId: filters.value.vehicleId,
+          includeVehicleNumber: showVehicleNumber.value,
+          crusherTicket: filters.value.crusherTicket,
+          companyTicket: filters.value.companyTicket,
+          ticketMatch: filters.value.ticketMatch,
+          duplicatesOnly: filters.value.duplicatesOnly,
         }
 
         const response = await getSuppliesReportData(
@@ -589,9 +685,6 @@ const formatDate = (dateString) => {
 
         const items = extractItemsFromResponse(response)
         rawItems.value = items
-
-        if (items.length > 0) {
-        }
       } catch (err) {
         console.error('✗ Error loading supplies report:', err)
         error.value = err.response?.data?.message || 'Failed to load report'
@@ -626,7 +719,12 @@ const formatDate = (dateString) => {
         showContractorDropdown: false,
         showLocationDropdown: false,
         showItemDropdown: false,
-        showVehicleDropdown: false
+        showVehicleDropdown: false,
+        pdfDensity: pdfDensity.value,
+        crusherTicket: '',
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false,
       }
       rawItems.value = []
     }
@@ -647,7 +745,13 @@ const formatDate = (dateString) => {
           locationId: filters.value.locationId,
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
-          vehicleId: filters.value.vehicleId
+          vehicleId: filters.value.vehicleId,
+          includeVehicleNumber: showVehicleNumber.value,
+          density: pdfDensity.value,
+          crusherTicket: filters.value.crusherTicket,
+          companyTicket: filters.value.companyTicket,
+          ticketMatch: filters.value.ticketMatch,
+          duplicatesOnly: filters.value.duplicatesOnly,
         }
 
         const { data, headers } = await downloadSuppliesReport(
@@ -683,19 +787,28 @@ const formatDate = (dateString) => {
       const endDate = new Date()
       const startDate = new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000)
 
-      filters.value.endDate = endDate.toISOString().split('T')[0]
-      filters.value.startDate = startDate.toISOString().split('T')[0]
+      filters.value.endDate = formatToISODate(endDate)
+      filters.value.startDate = formatToISODate(startDate)
 
       // Load filter data
       loadFilterData()
+      loadVehicleNumberPreference()
+      loadPdfDensityPreference().then((density) => {
+        filters.value.pdfDensity = density
+      })
     })
 
     return {
       downloading,
       error,
       loading,
+      showVehicleNumber,
+      setVehicleNumberPreference,
+      pdfDensity,
+      setPdfDensityPreference,
       mappedItems,
       sortedRows,
+      groupedRows,
       dateSortOrder,
       toggleDateSort,
       filters,

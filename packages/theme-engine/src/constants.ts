@@ -26,7 +26,7 @@ export const DENSITY_PRESETS = ['compact', 'comfortable', 'spacious'] as const
 export const SHADOW_PRESETS = ['flat', 'soft', 'elevated', 'glow'] as const
 
 export const DEFAULT_ANIMATION = 'bubbles'
-export const DEFAULT_ICON_PACK = 'heroicons'
+export const DEFAULT_ICON_PACK = 'lucide'
 export const DEFAULT_SIDEBAR_TYPE = 'static'
 export const DEFAULT_RADIUS = 'md'
 export const DEFAULT_DENSITY = 'comfortable'
@@ -98,16 +98,16 @@ export const FONT_PRESETS: Record<
 export const TYPOGRAPHY_DEFAULTS = {
   fontPreset: DEFAULT_FONT_PRESET,
   fontFamily: FONT_PRESETS[DEFAULT_FONT_PRESET].family,
-  textPrimary: '#111827',
-  textSecondary: '#4b5563',
-  textMuted: '#6b7280',
+  textPrimary: '#0f172a',
+  textSecondary: '#475569',
+  textMuted: '#64748b',
   textLight: '#ffffff',
   textLightSecondary: '#e5e7eb',
   textLightMuted: '#d1d5db',
   headingColor: '#0f172a',
   linkColor: null as string | null,
   sidebarText: '#334155',
-  cardText: '#111827'
+  cardText: '#0f172a'
 }
 
 export const DEFAULT_THEME = {

@@ -1,45 +1,45 @@
 <template>
   <teleport to="body">
     <transition name="kc-modal">
-      <div v-if="isOpen" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[1000] p-4" :dir="isRTL ? 'rtl' : 'ltr'" @click.self="closeModal">
-        <div class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
+      <div v-if="isOpen" class="fixed inset-0 z-[var(--layout-z-modal,200)] flex items-center justify-center bg-black/60 p-4" :dir="isRTL ? 'rtl' : 'ltr'" @click.self="requestClose">
+        <div v-modal-focus class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
           <h2 class="text-2xl font-bold theme-heading">{{ modalHeaderTitle }}</h2>
-          <button @click="closeModal" class="theme-text-muted hover:theme-text-primary text-3xl leading-none focus:outline-none">×</button>
+          <ShadcnButton variant="outline" size="native" @click="requestClose" class="theme-text-muted hover:theme-text-primary text-3xl leading-none focus:outline-none">×</ShadcnButton>
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative" @scroll.passive="onDriverDropdownParentScroll">
+        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4" @scroll.passive="onDriverDropdownParentScroll">
 
           <!-- ============================================ STEP 0 ============================================ -->
           <div v-if="currentStep === 0" class="w-full">
             <h3 class="text-lg font-bold mb-6 text-center theme-text-primary">{{ $t('equipmentLog.selectOwnershipType') || 'Choose Equipment Type' }}</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-              <button @click="chooseOwnership(false)" type="button"
-                class="w-full rounded-2xl border theme-border bg-white p-6 text-left shadow-sm hover:theme-border theme-hover-soft transition">
-                <div class="flex items-center justify-between gap-4">
-                  <div>
+              <ShadcnButton variant="outline" size="native" @click="chooseOwnership(false)" type="button"
+                class="!h-auto min-h-32 !w-full !min-w-0 !shrink !justify-start !whitespace-normal rounded-2xl border theme-border bg-white p-4 text-start shadow-sm transition hover:theme-hover-soft focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] sm:p-5">
+                <div class="flex w-full min-w-0 items-center justify-start gap-4">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full theme-icon-bg theme-accent-strong">1</span>
+                  <div class="min-w-0 flex-1">
                     <p class="text-lg font-semibold theme-text-primary">{{ $t('equipmentLog.companyOwned') || 'Company-owned Equipment' }}</p>
                     <p class="mt-2 text-sm theme-text-secondary">{{ $t('equipmentLog.addCompanyOwnedEntry') || 'Add a log for equipment owned by the company.' }}</p>
                   </div>
-                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-full theme-icon-bg theme-accent-strong">1</span>
                 </div>
-              </button>
+              </ShadcnButton>
 
-              <button @click="chooseOwnership(true)" type="button"
-                class="w-full rounded-2xl border theme-border bg-white p-6 text-left shadow-sm hover:theme-border theme-hover-soft transition">
-                <div class="flex items-center justify-between gap-4">
-                  <div>
+              <ShadcnButton variant="outline" size="native" @click="chooseOwnership(true)" type="button"
+                class="!h-auto min-h-32 !w-full !min-w-0 !shrink !justify-start !whitespace-normal rounded-2xl border theme-border bg-white p-4 text-start shadow-sm transition hover:theme-hover-soft focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] sm:p-5">
+                <div class="flex w-full min-w-0 items-center justify-start gap-4">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full theme-icon-bg theme-accent-strong">2</span>
+                  <div class="min-w-0 flex-1">
                     <p class="text-lg font-semibold theme-text-primary">{{ $t('equipmentLog.external') || 'Rented Equipment' }}</p>
                     <p class="mt-2 text-sm theme-text-secondary">{{ $t('equipmentLog.addRentalEntry') || 'Add a log for rented equipment.' }}</p>
                   </div>
-                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-full theme-icon-bg theme-accent-strong">2</span>
                 </div>
-              </button>
+              </ShadcnButton>
             </div>
             <div class="mt-10 flex justify-center">
-              <button @click="closeModal" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition">{{ $t('labels.cancel') }}</button>
+              <ShadcnButton variant="outline" size="native" @click="requestClose" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition">{{ $t('labels.cancel') }}</ShadcnButton>
             </div>
           </div>
 
@@ -54,7 +54,7 @@
                   <label class="block text-sm font-medium theme-text-secondary mb-1.5">{{ $t('equipmentLog.equipment') }} <span class="text-red-600">*</span></label>
                   <div class="relative flex items-center gap-2">
                     <div class="flex-1 relative">
-                      <SearchDropdown v-model="form.equipmentLabel" :items="equipmentOptions" :allItems="equipmentOptions" :itemLabel="equipmentOptionLabel" displayLabel="name" :filterFn="equipmentMatches" :placeholder="$t('equipmentLog.equipment')" :inputClass="'w-full px-3 py-2.5 ps-11 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm'" @select="selectEquipment" clearable :clearAriaLabel="$t('labels.clear')" @clear="() => selectEquipment(null)" />
+                      <SearchDropdown v-model="form.equipmentLabel" :items="equipmentOptions" :allItems="equipmentOptions" :itemLabel="equipmentOptionLabel" displayLabel="name" :filterFn="equipmentMatches" :placeholder="$t('equipmentLog.equipment')" :dir="isRTL ? 'rtl' : 'ltr'" :inputClass="'w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm'" @select="selectEquipment" clearable :clearAriaLabel="$t('labels.clear')" @clear="() => selectEquipment(null)" />
                     </div>
                   </div>
                 </div>
@@ -63,7 +63,7 @@
                 <div v-if="!isCompanyOwnedEquipment">
                   <label class="block text-sm font-medium theme-text-secondary mb-1.5">{{ $t('labels.price') }} <span class="text-red-600">*</span></label>
                   <div class="relative">
-                    <input type="number" v-model.number="form.hourlyRate" step="0.01" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition" />
+                    <input type="number" v-model.number="form.hourlyRate" step="0.01" :dir="isRTL ? 'rtl' : 'ltr'" class="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm leading-5 text-foreground shadow-sm placeholder:text-muted-foreground transition focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60" />
                   </div>
                 </div>
 
@@ -75,7 +75,8 @@
                     :items="drivers"
                     :allItems="drivers"
                     :placeholder="$t('labels.driver')"
-                    :inputClass="'w-full px-3 py-2.5 ps-11 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm'"
+                    :dir="isRTL ? 'rtl' : 'ltr'"
+                    :inputClass="'w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm'"
                     @select="selectDriver"
                     clearable
                     :clearAriaLabel="$t('labels.clear')"
@@ -101,6 +102,7 @@
                     <div class="flex-1 relative">
                       <SearchDropdown v-model="filters.commonSiteSearch" :items="sites" :allItems="sites"
                         :placeholder="$t('labels.site')"
+                        :dir="isRTL ? 'rtl' : 'ltr'"
                         :inputClass="'w-full px-3 py-2.5 ps-11 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm'"
                         @select="(sel) => { form.site = sel; filters.commonSiteSearch = sel.name; onCommonSiteChange() }"
                         clearable
@@ -109,12 +111,6 @@
                         <template #prefix>
                           <MapPinIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div @click="showAddSite = true; pendingRow = null" style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('supply.addNewSite') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -130,6 +126,7 @@
                     <div class="flex-1 relative">
                       <SearchDropdown v-model="filters.commonAreaSearch" :items="commonAvailableAreas"
                         :allItems="commonAvailableAreas" :placeholder="$t('labels.area')" :disabled="!form.site"
+                        :dir="isRTL ? 'rtl' : 'ltr'"
                         :inputClass="'w-full px-3 py-2.5 ps-11 border border-gray-300 rounded-lg focus:outline-none theme-input-focus text-sm disabled:bg-gray-100 disabled:cursor-not-allowed'"
                         @select="(sel) => { form.area = sel; filters.commonAreaSearch = sel.name }"
                         clearable
@@ -138,13 +135,6 @@
                         <template #prefix>
                           <MapIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div v-if="form.site" @click="showAddArea = true; pendingRow = null"
-                            style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('supply.addNewArea') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -155,24 +145,29 @@
 
             <!-- Back / Next Buttons -->
             <div class="mt-10 flex justify-end gap-6">
-              <button @click="goBackToStep0" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</button>
-              <button @click="goToStep2" :disabled="!isStep1Valid()" class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">{{ $t('labels.next') }} <ArrowRightIcon class="w-6 h-6 transition-transform rtl:rotate-180" /></button>
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep0" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="goToStep2" :disabled="!isStep1Valid()" class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">{{ $t('labels.next') }} <ArrowRightIcon class="w-6 h-6 transition-transform rtl:rotate-180" /></ShadcnButton>
             </div>
           </div>
 
           <!-- ============================================ STEP 2 ============================================ -->
-          <div v-if="currentStep === 2" class="w-full">
+          <div v-if="currentStep === 2" class="flex min-h-0 flex-1 flex-col">
             <!-- Back Button and Title -->
             <div class="flex items-center justify-between mb-8">
-              <button @click="goBackToStep1" class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</button>
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep1" class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</ShadcnButton>
               <h3 class="text-lg font-bold theme-text-primary">{{ $t('labels.step2DataEquipment') }}</h3>
               <div></div>
             </div>
 
             <!-- Summary Card of Common Data -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                  {{ summaryCollapsed ? '▾' : '▴' }}
+                </button>
+              </div>
+              <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                 <div class="flex flex-col">
                   <dt class="font-semibold theme-text-secondary">{{ $t('equipmentLog.equipment') }}:</dt>
                   <dd class="theme-text-primary mt-1">{{ selectedEquipmentName || '-' }}</dd>
@@ -201,14 +196,10 @@
             </div>
 
             <!-- Fields table simplified for EquipmentLog: hours, driver, notes -->
-            <div class="    mb-8
-    relative
-    border border-gray-200 rounded-lg
-    overflow-visible
-    p-2">
-              <div class="overflow-x-auto w-full">
-                <table ref="tableRef" class="w-full  divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+            <div :class="[entryShellClass, 'equipment-rows-container mb-4 relative rounded-lg border border-gray-200 p-2']">
+              <div :class="[entryScrollClass, 'w-full']">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{ $t('labels.date') }}</th>
@@ -225,24 +216,24 @@
 
                       <!-- Date -->
                       <td class="px-3 py-2">
-                        <DateField v-model="row.date" class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
+                        <DateField v-model="row.date" :default-to-today="true" @keydown.enter.prevent="handleEnterKey(index, $event)" class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
                       </td>
 
                       <!-- Hours -->
                       <td class="px-3 py-2">
-                        <input :ref="el => row.hoursInput = el" type="number" v-model.number="row.hours" step="0.01" @keydown.enter.prevent="handleEnterKey(index)"
+                        <input :ref="el => row.hoursInput = el" type="number" v-model.number="row.hours" step="0.01" @keydown.enter.prevent="handleEnterKey(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                       </td>
 
                       <!-- Discount -->
                       <td v-if="!isCompanyOwnedEquipment" class="px-3 py-2">
-                        <input type="number" v-model.number="row.discount" min="0" step="0.01" @keydown.enter.prevent="handleEnterKey(index)"
+                        <input type="number" v-model.number="row.discount" min="0" step="0.01" @keydown.enter.prevent="handleEnterKey(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                       </td>
 
                       <!-- Notes -->
                       <td class="px-3 py-2">
-                        <input type="text" v-model="row.notes" @keydown.enter.prevent="handleEnterKey(index)" @keydown.tab="onLastFieldTab(index, $event)"
+                        <input type="text" v-model="row.notes" @keydown.enter.prevent="handleEnterKey(index, $event)" @keydown.tab="onLastFieldTab(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
                       </td>
 
@@ -254,12 +245,12 @@
                       <!-- Actions -->
                       <td class="px-4 py-3 text-center">
                         <div class="flex justify-center gap-3">
-                          <button @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition" title="Duplicate" tabindex="-1">
+                          <ShadcnButton variant="outline" size="native" @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition" title="Duplicate" tabindex="-1">
                             <DocumentDuplicateIcon class="w-5 h-5" />
-                          </button>
-                          <button @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition" title="Delete" tabindex="-1">
+                          </ShadcnButton>
+                          <ShadcnButton variant="outline" size="native" @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition" title="Delete" tabindex="-1">
                             <TrashIcon class="w-5 h-5" />
-                          </button>
+                          </ShadcnButton>
                         </div>
                       </td>
                     </tr>
@@ -277,9 +268,9 @@
             </div>
 
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
-              <button @click="goBackToStep1" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</button>
-              <button @click="save" :disabled="isSaving" class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">{{ isSaving ? $t('labels.saving') : $t('labels.save') }} <CheckIcon class="w-6 h-6" /></button>
+            <div :class="[entryFooterClass, 'flex justify-end gap-6']">
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep1" class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3"><ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />{{ $t('labels.back') }}</ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="save" :disabled="isSaving" class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">{{ isSaving ? $t('labels.saving') : $t('labels.save') }} <CheckIcon class="w-6 h-6" /></ShadcnButton>
             </div>
 
             <p v-if="saveError" class="mt-6 text-center text-red-600 font-medium text-lg">{{ saveError }}</p>
@@ -290,49 +281,37 @@
     </transition>
   </teleport>
 
-  <!-- Dialog: Add Site -->
-  <div v-if="showAddSite" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('supply.addSite') }}</h3>
-      <input v-model="newSiteName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.siteName')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddSite = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-        <button @click="addSite" :disabled="!newSiteName || addingLocation"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Area -->
-  <div v-if="showAddArea" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('supply.addArea') }}</h3>
-      <input v-model="newAreaName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.areaName')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddArea = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-        <button @click="addArea" :disabled="!newAreaName || addingLocation"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-    </div>
-  </div>
+  <!-- Draft restore / unsaved-data confirm dialog -->
+  <ConfirmDialog
+    :show="confirmDialog.show"
+    :title="confirmDialog.title"
+    :message="confirmDialog.message"
+    :confirm-text="confirmDialog.confirmText"
+    :cancel-text="confirmDialog.cancelText"
+    :type="confirmDialog.type"
+    :prevent-backdrop-close="false"
+    @confirm="confirmDialog.onConfirm"
+    @cancel="confirmDialog.onCancel"
+  />
 </template>
 
 <script>
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
+import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import { ArrowRightIcon, ArrowLeftIcon, CheckIcon, DocumentDuplicateIcon, TrashIcon, MapPinIcon, MapIcon } from '@acme/icon-packs/legacy'
-import { getLocations, createLocation } from '@/api'
+import { getLocations } from '@/api'
+import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
+
+const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   name: 'EquipmentLogCreationModal',
-  components: { SearchDropdown, DateField, ArrowRightIcon, ArrowLeftIcon, CheckIcon, DocumentDuplicateIcon, TrashIcon, MapPinIcon, MapIcon },
+  components: { SearchDropdown, DateField, ConfirmDialog, ArrowRightIcon, ArrowLeftIcon, CheckIcon, DocumentDuplicateIcon, TrashIcon, MapPinIcon, MapIcon },
   props: {
     isOpen: { type: Boolean, default: false },
     modalTitle: { type: String, default: '' },
@@ -345,6 +324,13 @@ export default {
   emits: ['close', 'saved'],
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       currentStep: 0,
       form: {
         date: this.modelValue.date ? formatToISODate(this.modelValue.date) : getTodayISO(),
@@ -366,20 +352,24 @@ export default {
       },
       rows: [],
       isSaving: false,
+      isRestoringDraft: false,
       saveError: '',
+      confirmDialog: {
+        show: false,
+        title: '',
+        message: '',
+        confirmText: '',
+        cancelText: '',
+        type: 'default',
+        onConfirm: () => {},
+        onCancel: () => {}
+      },
       sites: [],
       allLocations: [],
       filters: {
         commonSiteSearch: '',
         commonAreaSearch: ''
-      },
-      showAddSite: false,
-      newSiteName: '',
-      showAddArea: false,
-      newAreaName: '',
-      addingLocation: false,
-      pendingRow: null,
-      locationError: ''
+      }
     }
   },
   computed: {
@@ -438,7 +428,6 @@ export default {
   watch: {
     isOpen(val) {
       if (val) {
-        this.locationError = ''
         this.$nextTick(() => {
           this.onModalOpen()
         })
@@ -446,10 +435,23 @@ export default {
         this.currentStep = 0
         this.saveCommonDataToStorage()
       }
+    },
+    form: {
+      deep: true,
+      handler() {
+        this.persistEquipmentDraft()
+      }
+    },
+    rows: {
+      deep: true,
+      handler() {
+        this.persistEquipmentDraft()
+      }
     }
   },
   methods: {
     async onModalOpen() {
+      this.isRestoringDraft = true
       this.currentStep = this.isEditing ? 1 : 0
       this.rows = []
       await this.refreshLocations()
@@ -475,6 +477,144 @@ export default {
       } else {
         this.syncFormLocationsFromModel()
         this.loadCommonDataFromStorage()
+        await this.restoreEquipmentDraftIfPresent()
+      }
+      this.isRestoringDraft = false
+    },
+    equipmentDraftEntity(value) {
+      return value ? { id: value.id, name: value.name } : null
+    },
+    persistEquipmentDraft() {
+      if (!this.isOpen || this.isRestoringDraft || this.isSaving || this.isEditing) return
+      try {
+        if (!this.hasUnsavedData()) {
+          localStorage.removeItem('equipmentLogCreationModalDraft')
+          return
+        }
+        localStorage.setItem('equipmentLogCreationModalDraft', JSON.stringify({
+          currentStep: this.currentStep,
+          form: {
+            date: this.form.date,
+            equipmentId: this.form.equipmentId,
+            equipmentLabel: this.form.equipmentLabel,
+            contractorId: this.form.contractorId,
+            contractorLabel: this.form.contractorLabel,
+            hourlyRate: this.form.hourlyRate,
+            discount: this.form.discount,
+            hours: this.form.hours,
+            driverId: this.form.driverId,
+            driverLabel: this.form.driverLabel,
+            site: this.equipmentDraftEntity(this.form.site),
+            area: this.equipmentDraftEntity(this.form.area),
+            notes: this.form.notes,
+            isRental: this.form.isRental
+          },
+          rows: this.rows.map(row => ({
+            date: row.date,
+            hours: row.hours,
+            discount: row.discount,
+            driver: this.equipmentDraftEntity(row.driver),
+            driverLabel: row.driverLabel,
+            search: row.search,
+            notes: row.notes,
+            hourlyRate: row.hourlyRate
+          }))
+        }))
+      } catch (err) {
+        console.warn('Failed to save equipment log draft:', err)
+      }
+    },
+    showConfirm({ title, message, confirmText, cancelText, type = 'default' }) {
+      return new Promise((resolve) => {
+        this.confirmDialog = {
+          show: true,
+          title,
+          message,
+          confirmText: confirmText || (this.isRTL ? 'نعم' : 'Yes'),
+          cancelText: cancelText || (this.isRTL ? 'إلغاء' : 'Cancel'),
+          type,
+          onConfirm: () => { this.confirmDialog.show = false; resolve(true) },
+          onCancel: () => { this.confirmDialog.show = false; resolve(false) }
+        }
+      })
+    },
+    async restoreEquipmentDraftIfPresent() {
+      let savedDraft
+      try {
+        savedDraft = localStorage.getItem('equipmentLogCreationModalDraft')
+      } catch (err) {
+        console.warn('Failed to read equipment log draft:', err)
+        return
+      }
+      if (!savedDraft) return
+
+      try {
+        const draft = JSON.parse(savedDraft)
+        const title = this.isRTL ? 'استرجاع المسودة' : 'Restore Draft'
+        const message = this.isRTL
+          ? 'توجد مسودة سجل معدات محفوظة. هل تريد استرجاعها؟'
+          : 'A saved equipment log draft was found. Would you like to restore it?'
+        const confirmed = await this.showConfirm({
+          title,
+          message,
+          confirmText: this.isRTL ? 'استرجاع' : 'Restore',
+          cancelText: this.isRTL ? 'تجاهل وحذف' : 'Discard',
+          type: 'default'
+        })
+        if (!confirmed) {
+          localStorage.removeItem('equipmentLogCreationModalDraft')
+          return
+        }
+
+        const savedForm = draft.form || {}
+        Object.assign(this.form, {
+          date: savedForm.date || this.form.date,
+          equipmentId: savedForm.equipmentId || '',
+          equipmentLabel: savedForm.equipmentLabel || '',
+          contractorId: savedForm.contractorId || '',
+          contractorLabel: savedForm.contractorLabel || '',
+          hourlyRate: savedForm.hourlyRate ?? 0,
+          discount: savedForm.discount ?? 0,
+          hours: savedForm.hours ?? 1,
+          driverId: savedForm.driverId || '',
+          driverLabel: savedForm.driverLabel || '',
+          notes: savedForm.notes || '',
+          isRental: Boolean(savedForm.isRental)
+        })
+        this.form.site = this.allLocations.find(location =>
+          String(location.id) === String(savedForm.site?.id)
+        ) || null
+        this.form.area = this.commonAvailableAreas.find(area =>
+          String(area.id) === String(savedForm.area?.id)
+        ) || this.allLocations.find(location =>
+          String(location.id) === String(savedForm.area?.id)
+        ) || null
+        this.filters.commonSiteSearch = this.form.site?.name || ''
+        this.filters.commonAreaSearch = this.form.area?.name || ''
+        this.restoreEquipmentFromSavedData()
+        const drivers = this.drivers || []
+        this.rows = (Array.isArray(draft.rows) ? draft.rows : []).map(saved => ({
+          ...this.createEmptyRow(saved.date || this.form.date),
+          hours: saved.hours ?? 1,
+          discount: saved.discount ?? 0,
+          driver: drivers.find(driver => String(driver.id) === String(saved.driver?.id)) || null,
+          driverLabel: saved.driverLabel || saved.driver?.name || '',
+          search: saved.search || saved.driverLabel || saved.driver?.name || '',
+          notes: saved.notes || '',
+          hourlyRate: saved.hourlyRate ?? this.form.hourlyRate ?? 0
+        }))
+        if (!this.rows.length && draft.currentStep === 2) {
+          this.rows = [this.createEmptyRow()]
+        }
+        this.summaryCollapsed = this.rows.length > 0
+        this.currentStep = [0, 1, 2].includes(draft.currentStep) ? draft.currentStep : 1
+        if (this.currentStep === 2 && this.rows.length) {
+          await this.$nextTick()
+          this.focusNewRow(this.rows[this.rows.length - 1])
+        }
+      } catch (err) {
+        console.warn('Failed to restore equipment log draft:', err)
+        localStorage.removeItem('equipmentLogCreationModalDraft')
       }
     },
     chooseOwnership(isRental) {
@@ -488,7 +628,7 @@ export default {
 
       this.currentStep = 1
       if (!this.rows || !this.rows.length) {
-        this.rows = [this.createEmptyRow('')]
+        this.rows = [this.createEmptyRow()]
       }
       this.loadCommonDataFromStorage()
     },
@@ -591,77 +731,64 @@ export default {
       }
     },
     onCommonSiteChange() {
-      if (this.form.site === '__new__') {
-        this.showAddSite = true
-        this.form.site = null
-        this.form.area = null
-        this.filters.commonSiteSearch = ''
-        this.filters.commonAreaSearch = ''
-        return
-      }
       if (this.form.site && this.form.site.id) {
         this.form.area = null
         this.filters.commonAreaSearch = ''
       }
     },
-    async addSite() {
-      if (!this.newSiteName?.trim()) return
-      this.addingLocation = true
-      this.locationError = ''
-      try {
-        const res = await createLocation({ name: this.newSiteName.trim(), parentId: null })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newSite = this.allLocations.find(l => l.id === created.id)
-          if (newSite && this.currentStep === 1 && !this.pendingRow) {
-            this.form.site = newSite
-            this.filters.commonSiteSearch = newSite.name || ''
-            this.form.area = null
-            this.filters.commonAreaSearch = ''
-          }
-        }
-        this.showAddSite = false
-        this.newSiteName = ''
-        this.pendingRow = null
-      } catch (err) {
-        this.locationError = err?.response?.data?.message || 'Failed to add site'
-        console.error('addSite error:', err)
-      } finally {
-        this.addingLocation = false
+    hasUnsavedData() {
+      const form = this.form || {}
+      const hasFormData = Boolean(
+        form.equipmentId || form.equipmentLabel || form.contractorId || form.contractorLabel ||
+        Number(form.hourlyRate) > 0 || Number(form.discount) > 0 || Number(form.hours) !== 1 ||
+        form.driverId || form.driverLabel || form.site || form.area || form.notes || form.isRental
+      )
+      const hasRowData = this.rows.some(row =>
+        Boolean(row.date || Number(row.hours) !== 1 || Number(row.discount) ||
+          row.driver || row.driverLabel || row.search || row.notes || Number(row.hourlyRate) > 0)
+      )
+      return hasFormData || hasRowData
+    },
+    async requestClose() {
+      if (this.hasUnsavedData()) {
+        const confirmed = await this.showConfirm({
+          title: this.isRTL ? 'تنبيه' : 'Warning',
+          message: this.isRTL
+            ? 'لديك بيانات غير محفوظة. هل أنت متأكد أنك تريد الخروج؟'
+            : 'You have unsaved data. Are you sure you want to leave?',
+          confirmText: this.isRTL ? 'خروج' : 'Leave',
+          cancelText: this.isRTL ? 'البقاء' : 'Stay',
+          type: 'danger'
+        })
+        if (!confirmed) return
+      }
+      this.closeModal()
+    },
+    handleModalKeydown(event) {
+      if (!this.isOpen || this.confirmDialog.show) return
+      const target = event.target
+      const isEditable = target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+
+      if (event.key === 'Backspace' && !isEditable) {
+        event.preventDefault()
+        event.stopPropagation()
+      } else if (event.key === 'Escape') {
+        // Let an open calendar/dropdown consume the first Escape press.
+        if (hasOpenFloatingLayer()) return
+        event.preventDefault()
+        event.stopPropagation()
+        this.requestClose()
       }
     },
-    async addArea() {
-      if (!this.newAreaName?.trim()) return
-      const siteId = this.currentStep === 1 ? this.form.site?.id : this.pendingRow?.site?.id
-      if (!siteId) return
-      this.addingLocation = true
-      this.locationError = ''
-      try {
-        const res = await createLocation({
-          name: this.newAreaName.trim(),
-          parentId: siteId
-        })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newArea = this.allLocations.find(l => l.id === created.id)
-          if (newArea && this.currentStep === 1 && !this.pendingRow) {
-            this.form.area = newArea
-            this.filters.commonAreaSearch = newArea.name || ''
-          }
-        }
-        this.showAddArea = false
-        this.newAreaName = ''
-        this.pendingRow = null
-      } catch (err) {
-        this.locationError = err?.response?.data?.message || 'Failed to add area'
-        console.error('addArea error:', err)
-      } finally {
-        this.addingLocation = false
-      }
+    handleBeforeUnload(event) {
+      if (!this.isOpen || this.isSaving || !this.hasUnsavedData()) return
+      this.persistEquipmentDraft()
+      event.preventDefault()
+      event.returnValue = ''
     },
     closeModal() {
+      this.persistEquipmentDraft()
       this.currentStep = 0
       this.$emit('close')
     },
@@ -724,12 +851,14 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
-      if (!this.rows || !this.rows.length) this.rows = [this.createEmptyRow('')]
+      this.summaryCollapsed = true
+      if (!this.rows || !this.rows.length) this.rows = [this.createEmptyRow()]
     },
     goBackToStep0() { this.currentStep = 0 },
     goBackToStep1() { this.currentStep = 1 },
     formatNumber(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) },
-    createEmptyRow(date = '') {
+    // New rows inherit the header date; never auto-increment it.
+    createEmptyRow(date = this.form.date) {
       return {
         id: Date.now() + Math.random(),
         date,
@@ -745,9 +874,7 @@ export default {
       }
     },
     addRow() {
-      const lastRow = this.rows[this.rows.length - 1]
-      const prevDate = lastRow?.date || ''
-      this.rows.push(this.createEmptyRow(this.addOneDayISO(prevDate)))
+      this.rows.push(this.createEmptyRow())
     },
     duplicateRow(index) {
       const src = this.rows[index]
@@ -878,45 +1005,41 @@ export default {
       const discount = this.isCompanyOwnedEquipment ? 0 : Number(row.discount || 0)
       return Math.max(0, h * r - discount)
     },
-    addOneDayISO(isoDate) {
-      if (!isoDate || typeof isoDate !== 'string') return ''
-      const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-      if (!m) return ''
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-      if (Number.isNaN(d.getTime())) return ''
-      d.setDate(d.getDate() + 1)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      return `${d.getFullYear()}-${mm}-${dd}`
-    },
-
-    handleEnterKey(index) {
-      if (index !== this.rows.length - 1) return
-      const prevDate = this.rows[index]?.date || ''
-      const newRow = this.createEmptyRow(this.addOneDayISO(prevDate))
+    handleEnterKey(index, event) {
+      const rowElement = event.target.closest('tr')
+      if (!rowElement) return
+      const fields = Array.from(rowElement.querySelectorAll(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+      )).filter(field => field.getClientRects().length)
+      const fieldIndex = fields.indexOf(event.target)
+      if (fieldIndex < 0) return
+      if (fieldIndex < fields.length - 1) {
+        fields[fieldIndex + 1].focus()
+        return
+      }
+      if (index < this.rows.length - 1) {
+        this.focusNewRow(index + 1)
+        return
+      }
+      const newRow = this.createEmptyRow()
       this.rows.push(newRow)
-      this.$nextTick(() => {
-        const input = newRow.hoursInput
-        if (input && typeof input.focus === 'function') {
-          input.focus()
-          if (typeof input.select === 'function') input.select()
-        }
-      })
+      this.focusNewRow(newRow)
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (index === (this.rows.length - 1)) {
-        event.preventDefault()
-        const prevDate = this.rows[index]?.date || ''
-        const newRow = this.createEmptyRow(this.addOneDayISO(prevDate))
-        this.rows.push(newRow)
-        this.$nextTick(() => {
-          if (newRow.hoursInput && typeof newRow.hoursInput.focus === 'function') {
-            newRow.hoursInput.focus()
-            if (typeof newRow.hoursInput.select === 'function') newRow.hoursInput.select()
-          }
+      addRowOnTab(event, index === this.rows.length - 1, () => {
+        this.rows.push(this.createEmptyRow())
+      }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
+    },
+    focusNewRow(row) {
+      this.$nextTick(() => {
+        const rowIndex = this.rows.indexOf(row)
+        const rowElement = this.$refs.tableRef?.querySelector(`tbody tr:nth-child(${rowIndex + 1})`)
+        rowElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        requestAnimationFrame(() => {
+          const input = rowElement?.querySelector('input, select, textarea') || row.hoursInput
+          input?.focus()
         })
-      }
+      })
     },
     async save() {
       this.saveError = ''
@@ -1060,10 +1183,19 @@ export default {
         console.warn('Failed to load equipment log data:', err)
       }
     }
+  },
+  mounted() {
+    window.addEventListener('keydown', this.handleModalKeydown, true)
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.handleModalKeydown, true)
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
   }
 }
 </script>
 
 <style scoped>
-.modal-body-container { max-height: 80vh; overflow: auto; }
+.modal-body-container { min-height: 0; }
+.equipment-rows-container { overflow: auto; overscroll-behavior: contain; }
 </style>

@@ -6,16 +6,16 @@
       </div>
 
       <div class="mt-3 sm:mt-0 flex items-center gap-2">
-        <button @click="onPay" class="theme-button px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl flex items-center gap-2">
+        <Button @click="onPay" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl flex items-center gap-2">
           {{ $t('dashboard.pay') || 'Pay' }}
-        </button>
+        </Button>
       </div>
     </div>
 
-    <div class="theme-surface rounded-lg shadow-sm p-4">
+    <div class="app-filter-panel theme-surface rounded-lg shadow-sm p-4">
       <h4 class="text-sm font-semibold theme-text-primary">{{ $t('labels.filters') || 'Filters' }}</h4>
 
-      <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div class="app-filter-grid mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div>
           <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.dateFrom') || 'Date from' }}</label>
           <DateField v-model="filters.dateFrom" :class="fieldClass" />
@@ -59,9 +59,8 @@
             :items="contractorOptions"
             :all-items="contractorOptions"
             itemLabel="name"
-            :placeholder="filters.moduleSelected ? ($t('placeholders.searchContractor') || 'Search contractor...') : ($t('payments.selectModuleFirst') || 'Select module first')"
+            :placeholder="$t('placeholders.searchContractor') || 'Search contractor...'"
             :inputClass="fieldClass"
-            :disabled="!filters.moduleSelected"
             @select="handleContractorSelect"
           />
         </div>
@@ -93,13 +92,13 @@
         </div>
       </div>
 
-      <div class="mt-4 flex flex-wrap gap-2">
-        <button @click="applyFilters" class="theme-button px-4 py-2">
+      <div class="app-filter-actions mt-4 flex flex-wrap gap-2">
+        <Button @click="applyFilters" class="px-4 py-2">
           {{ $t('labels.search') || 'Search' }}
-        </button>
-        <button @click="resetFilters" class="rounded-md border border-gray-200 px-4 py-2 theme-text-secondary hover:theme-hover-soft">
+        </Button>
+        <Button variant="outline" @click="resetFilters" class="px-4 py-2">
           {{ $t('labels.clear') || 'Clear' }}
-        </button>
+        </Button>
       </div>
     </div>
 
@@ -187,25 +186,44 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 bg-white">
-          <tr v-for="(payment, index) in filteredPayments" :key="payment.id || index" :data-focus-id="payment.id">
+          <tr v-for="(payment, index) in filteredPayments" :key="payment.id || index" :data-focus-id="payment.id" :class="approvalRowClass(payment)">
             <td class="px-4 py-3 theme-text-primary">{{ index + 1 }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ formatDate(paymentDate(payment)) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentSite(payment) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentModule(payment) }}</td>
-            <td class="px-4 py-3 theme-text-primary">{{ paymentContractor(payment) }}</td>
+            <td class="px-4 py-3 theme-text-primary">
+              {{ paymentContractor(payment) }}
+              <Badge v-if="approvalBadge(payment)" variant="outline" :class="approvalBadge(payment).cls" :title="approvalBadge(payment).title" size="sm">{{ approvalBadge(payment).label }}</Badge>
+            </td>
             <td class="px-4 py-3 theme-text-primary">{{ formatAmount(payment.amount) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentMethodLabel(payment) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentTreasury(payment) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ paymentNotes(payment) }}</td>
             <td class="px-4 py-3">
-              <button
-                type="button"
-                class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="cancellingId === payment.id"
-                @click="confirmCancel(payment)"
-              >
-                {{ cancellingId === payment.id ? ($t('labels.loading') || 'Loading...') : ($t('payments.cancelPayment') || 'Cancel') }}
-              </button>
+              <div class="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="px-3 py-1.5 text-xs font-medium"
+                  :disabled="isPaymentPending(payment)"
+                  :title="isPaymentPending(payment) ? $t('payments.editDisabledPending') || 'Cannot edit: a change is already pending approval' : undefined"
+                  @click="openEdit(payment)"
+                >
+                  {{ $t('labels.edit') || 'Edit' }}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  class="px-3 py-1.5 text-xs font-medium"
+                  :disabled="cancellingId === payment.id || isPaymentPending(payment)"
+                  :title="isPaymentPending(payment) ? $t('payments.cancelDisabledPending') || 'Cannot cancel: a change is already pending approval' : undefined"
+                  @click="confirmCancel(payment)"
+                >
+                  {{ cancellingId === payment.id ? ($t('labels.loading') || 'Loading...') : ($t('payments.cancelPayment') || 'Cancel') }}
+                </Button>
+              </div>
             </td>
           </tr>
           <tr v-if="!filteredPayments.length">
@@ -216,27 +234,24 @@
     </div>
 
     <PaymentCreationModal v-model:visible="paymentModalVisible" @saved="onPaymentCreated" />
+    <PaymentEditModal
+      v-model:visible="editModalVisible"
+      :payment="paymentToEdit"
+      @saved="onPaymentUpdated"
+    />
 
     <!-- Cancel Confirmation Modal -->
-    <div v-if="showCancelConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div class="theme-surface rounded-lg p-6 w-96 max-w-md shadow-xl">
-        <h3 class="text-lg font-bold mb-3 theme-text-primary">{{ $t('labels.confirm') || 'Confirm' }}</h3>
-        <p class="theme-text-secondary mb-4">{{ $t('payments.confirmCancelPayment') || 'Are you sure you want to cancel this payment?' }}</p>
-        <div v-if="paymentToCancel" class="mb-6 rounded-lg border border-gray-200 theme-dashboard-bg-soft p-3 text-sm">
-          <p class="theme-text-primary font-medium">{{ paymentContractor(paymentToCancel) }}</p>
-          <p class="theme-text-secondary mt-1">{{ formatDate(paymentDate(paymentToCancel)) }} - {{ formatAmount(paymentToCancel.amount) }}</p>
-          <p v-if="paymentSite(paymentToCancel) && paymentSite(paymentToCancel) !== '-'" class="theme-text-secondary mt-1">{{ paymentSite(paymentToCancel) }}</p>
-        </div>
-        <div class="flex justify-end gap-3">
-          <button @click="closeCancelConfirm" class="rounded-md border border-gray-200 px-4 py-2 theme-text-secondary hover:theme-hover-soft">
-            {{ $t('labels.cancel') || 'Cancel' }}
-          </button>
-          <button @click="confirmCancelAction" :disabled="cancellingId === paymentToCancel?.id" class="rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700 disabled:opacity-50">
-            {{ cancellingId === paymentToCancel?.id ? ($t('labels.loading') || 'Loading...') : ($t('labels.confirm') || 'Confirm') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      :show="showCancelConfirm"
+      :title="$t('labels.confirm') || 'Confirm'"
+      :message="$t('payments.confirmCancelPayment') || 'Are you sure you want to cancel this payment?'"
+      :confirm-text="$t('labels.confirm') || 'Confirm'"
+      :cancel-text="$t('labels.cancel') || 'Cancel'"
+      :loading="cancellingId === paymentToCancel?.id"
+      type="danger"
+      @confirm="confirmCancelAction"
+      @cancel="closeCancelConfirm"
+    />
   </div>
 </template>
 
@@ -246,9 +261,13 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getPayments, getLocations, getContractors, getTreasuries, getReportDefs, deletePayment } from '@/api'
 import PaymentCreationModal from '@/components/dashboard/payment/PaymentCreationModal.vue'
+import PaymentEditModal from '@/components/dashboard/payment/PaymentEditModal.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
 import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import SortIcon from '@/components/shared/SortIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { useRealtime } from '@/composables/useRealtime'
 import { debounce } from '@/utils/debounce'
 import { isPendingApproval, pendingApprovalToast } from '@/utils/approval'
@@ -265,15 +284,21 @@ export default {
   name: 'PaymentsPage',
   components: {
     PaymentCreationModal,
+    PaymentEditModal,
+    ConfirmDialog,
     DateField,
     SearchDropdown,
-    SortIcon
+    SortIcon,
+    Button,
+    Badge
   },
   setup() {
     const { locale, t } = useI18n()
     const router = useRouter()
     const isRTL = computed(() => locale.value?.toString().startsWith('ar'))
     const paymentModalVisible = ref(false)
+    const editModalVisible = ref(false)
+    const paymentToEdit = ref(null)
     const cancellingId = ref(null)
     const showCancelConfirm = ref(false)
     const paymentToCancel = ref(null)
@@ -351,6 +376,38 @@ export default {
     }
     const paymentTreasury = (payment) => textValue(payment.treasury || payment.treasuryRef?.name || payment.sourceAccount || payment.wallet || '-')
     const paymentNotes = (payment) => textValue(payment.notes || '-')
+
+    // Pending-edit / pending-delete badges, mirroring the Expenses pattern.
+    const approvalBadge = (payment) => {
+      const approval = payment?.approvalStatus
+      if (!approval) return null
+      const isDelete = approval.action === 'DELETE'
+      if (approval.status === 'PENDING') {
+        return {
+          label: t(isDelete ? 'expenses.approval.pendingDelete' : 'expenses.approval.pendingUpdate'),
+          cls: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700',
+          title: approval.createdAt ? `${t('expenses.approval.requestedAt') || 'Requested at'} ${formatDate(approval.createdAt)}` : ''
+        }
+      }
+      if (approval.status === 'REJECTED') {
+        return {
+          label: t(isDelete ? 'expenses.approval.rejectedDelete' : 'expenses.approval.rejectedUpdate'),
+          cls: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800',
+          title: approval.notes || ''
+        }
+      }
+      return null
+    }
+
+    const approvalRowClass = (payment) => {
+      const status = payment?.approvalStatus?.status
+      if (status === 'PENDING') return 'pending-approval-row'
+      if (status === 'REJECTED') return 'bg-red-50 dark:bg-red-900/10'
+      return ''
+    }
+
+    const isPaymentPending = (payment) => payment?.approvalStatus?.status === 'PENDING'
+
     const uniqueByName = (items = [], labelKey = 'name') => {
       const seen = new Set()
       return items.filter(item => {
@@ -370,7 +427,22 @@ export default {
       { value: 'extract', label: t('extracts.title') || 'Extracts' }
     ]))
 
-    const contractorOptions = computed(() => contractorFilterOptions.value)
+    const contractorOptions = computed(() =>
+      contractorFilterOptions.value.map((c) => ({
+        ...c,
+        badges: contractorBadges(c)
+      }))
+    )
+
+    const contractorBadges = (c) => {
+      const badges = []
+      if (c?.availableForSupplies) badges.push(t('payments.contractorTypeSupplies'))
+      if (c?.availableForTransports) badges.push(t('payments.contractorTypeTransport'))
+      if (c?.availableForRentals) badges.push(t('payments.contractorTypeRental'))
+      if (c?.availableForEquipmentRental) badges.push(t('payments.contractorTypeEquipmentRental'))
+      if (c?.availableForExtracts) badges.push(t('payments.contractorTypeExtracts'))
+      return badges
+    }
 
     const paymentMethodOptions = computed(() => uniqueByName(
       payments.value
@@ -461,7 +533,19 @@ export default {
     useRealtime({
       channel: 'payments',
       events: ['payment_created', 'payment_deleted'],
-      handler: debounce(() => { loadPayments() }, 300),
+      handler: debounce((event) => {
+        if (event === 'payment_created' || event === 'payment_deleted') { loadPayments(); return }
+      }, 300),
+    })
+
+    useRealtime({
+      channel: 'approvals',
+      events: ['approval_completed', 'approval_rejected'],
+      handler: debounce((event, data) => {
+        if ((event === 'approval_completed' || event === 'approval_rejected') && data?.module === 'PAYMENT') {
+          loadPayments()
+        }
+      }, 300),
     })
 
     const applyFilters = () => {
@@ -493,16 +577,13 @@ export default {
       }
     }
 
+    // Contractor filter is never gated behind a module: it lists every
+    // contractor across all account types. Choosing a module only narrows it.
     const loadContractorOptions = async (moduleValue) => {
-      if (!moduleValue) {
-        contractorFilterOptions.value = []
-        return
-      }
-
       try {
         const res = await getContractors({
           pageSize: 1000,
-          mode: moduleValue
+          mode: moduleValue || ''
         })
         contractorFilterOptions.value = normalizeList(res?.data)
       } catch (error) {
@@ -543,9 +624,9 @@ export default {
       sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
     }
 
-    const resetFilters = () => {
+    const resetFilters = async () => {
       filters.value = createFilters()
-      contractorFilterOptions.value = []
+      await loadContractorOptions('')
     }
 
     const onPay = () => {
@@ -559,6 +640,25 @@ export default {
       }
 
       await loadPayments()
+    }
+
+    const openEdit = (payment) => {
+      if (!payment?.id) return
+      paymentToEdit.value = payment
+      editModalVisible.value = true
+    }
+
+    const onPaymentUpdated = async (res) => {
+      const pending = isPendingApproval(res)
+      if (typeof window !== 'undefined' && window.$toast) {
+        window.$toast(
+          pending
+            ? pendingApprovalToast(isRTL.value)
+            : (t('payments.updateSuccess') || 'Payment updated'),
+          pending ? 'info' : 'success'
+        )
+      }
+      if (!pending) await loadPayments()
     }
 
     const confirmCancel = (payment) => {
@@ -646,6 +746,8 @@ export default {
     return {
       isRTL,
       paymentModalVisible,
+      editModalVisible,
+      paymentToEdit,
       cancellingId,
       showCancelConfirm,
       paymentToCancel,
@@ -676,6 +778,8 @@ export default {
       resetFilters,
       onPay,
       onPaymentCreated,
+      openEdit,
+      onPaymentUpdated,
       paymentDate,
       paymentSite,
       paymentModule,
@@ -687,15 +791,20 @@ export default {
       ,
       formatAmount,
       loadReports,
-      openReport
+      openReport,
+      approvalBadge,
+      approvalRowClass,
+      isPaymentPending,
+      loadContractorOptions
     }
   },
-  mounted() {
-    this.applyFilters()
-    this.loadLocations()
-    this.loadTreasuries()
-    this.loadReports()
-  }
+    mounted() {
+      this.applyFilters()
+      this.loadLocations()
+      this.loadTreasuries()
+      this.loadReports()
+      this.loadContractorOptions('')
+    }
 }
 </script>
 

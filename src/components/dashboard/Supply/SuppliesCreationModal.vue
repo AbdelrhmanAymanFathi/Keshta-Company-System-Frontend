@@ -1,29 +1,29 @@
 <template>
   <!-- Button to open the Modal (you can remove or change it depending on the page) -->
-  <button v-if="showTriggerButton" @click="openModal"
+  <ShadcnButton variant="outline" size="native" v-if="showTriggerButton" @click="openModal"
     :class="triggerButtonClass">
     {{ triggerText }}
-  </button>
+  </ShadcnButton>
 
   <!-- Modal -->
   <teleport to="body">
     <transition name="kc-modal">
       <div v-if="isOpen" class="fixed inset-0 bg-black/60 flex items-center justify-center z-80 p-4 overflow-hidden"
-        :dir="isRTL ? 'rtl' : 'ltr'" @click.self="closeModal">
-        <div class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
+        :dir="isRTL ? 'rtl' : 'ltr'" @click.self="requestClose">
+        <div v-modal-focus class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
           <h2 class="text-2xl font-bold theme-heading">
             {{ currentStep === 1 ? modalTitleComputed : ($t('labels.enterSupplies') || 'إدخال التوريدات') }}
           </h2>
-          <button @click="closeModal"
+          <ShadcnButton variant="outline" size="native" @click="requestClose"
             class="theme-text-muted hover:theme-text-primary text-3xl leading-none focus:outline-none">
             ×
-          </button>
+          </ShadcnButton>
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+        <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
 
           <!-- ============================================ STEP 1 ============================================ -->
           <div v-if="currentStep === 1" class="w-full">
@@ -41,7 +41,7 @@
                   <div class="relative">
                     <CalendarDaysIcon
                       class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                    <DateField v-model="commonData.date" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition" />
+                    <DateField v-model="commonData.date" :default-to-today="true" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 ps-11 pe-4 text-sm theme-input-focus transition" />
                   </div>
                 </div>
 
@@ -62,12 +62,6 @@
                         <template #prefix>
                           <ArchiveBoxIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div @click="showAddExportItemDialog = true" style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('labels.addNew') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -105,12 +99,6 @@
                           <MapPinIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @click="showAddSite = true; pendingRow = null" style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('supply.addNewSite') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -133,13 +121,6 @@
                         <template #prefix>
                           <MapIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div v-if="commonData.site" @click="showAddArea = true; pendingRow = null"
-                            style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('supply.addNewArea') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -164,12 +145,6 @@
                           <UserGroupIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @click="showAddContractorDialog = true" style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('labels.addNew') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -193,12 +168,6 @@
                           <WrenchScrewdriverIcon
                             class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @click="showAddCrusherDialog = true" style="color: #10b981;"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100">
-                            + {{ $t('labels.addNew') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -219,34 +188,39 @@
 
             <!-- Next / Cancel Buttons -->
             <div class="mt-10 flex justify-end gap-6">
-              <button @click="closeModal"
+              <ShadcnButton variant="outline" size="native" @click="requestClose"
                 class="px-10 py-3 sm:px-2 md:px-3 lg:px-8  border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition">
                 {{ $t('labels.cancel') }}
-              </button>
-              <button @click="goToStep2" :disabled="!isStep1Valid()"
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="goToStep2" :disabled="!isStep1Valid()"
                 class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">
                 {{ $t('labels.next') }}
                 <ArrowRightIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
-              </button>
+              </ShadcnButton>
             </div>
           </div>
           <!-- ============================================ STEP 2 ============================================ -->
-          <div v-else class="w-full">
+          <div v-else class="flex min-h-0 flex-1 flex-col">
             <!-- Back Button and Title -->
             <div class="flex items-center justify-between mb-8">
-              <button @click="goBackToStep1"
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
                 class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                 {{ $t('labels.back') }}
-              </button>
+              </ShadcnButton>
               <h3 class="text-lg font-bold theme-text-primary">{{ $t('labels.step2Data') }}</h3>
               <div></div> <!-- Placeholder to balance flex -->
             </div>
 
             <!-- Summary Card of Common Data -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft border theme-border rounded-lg px-3 py-2 mb-3', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold theme-accent-muted">{{ $t('labels.summary') }}</h4>
+                <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                  {{ summaryCollapsed ? '▾' : '▴' }}
+                </button>
+              </div>
+              <dl class="entry-summary-body mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
                 <div class="flex flex-col">
                   <dt class="font-semibold theme-text-secondary">{{ $t('labels.date') }}:</dt>
                   <dd class="theme-text-primary mt-1">{{ commonData.date || '-' }}</dd>
@@ -282,23 +256,14 @@
               </dl>
             </div>
 
-            <!-- Add New Vehicle Button -->
-            <!-- <div class="mb-6" >
-              <button @click="showAddVehicleDialog = true"style="z-index: 900;"
-                class="bg-green-600 theme-text-light px-4 py-2 rounded-lg hover:bg-green-700 font-medium shadow-md transition">
-                + {{ $t('vehicles.addVehicle') || 'Add New Vehicle' }}
-              </button>
-            </div> -->
+            <StickyTotalsStrip :values="totalsValues" :count="rows.length" />
 
             <!-- Table for Variable Data -->
-            <div class="    mb-8
-              relative
-              border border-gray-200 rounded-lg
-              overflow-visible
-              p-2">
-              <div class="overflow-x-auto overflow-y-visible w-full">
-                <table ref="tableRef" class="w-full  divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+            <div ref="rowsContainer" :class="[entryShellClass, 'supply-rows-container mb-4 relative border border-gray-200 rounded-lg p-2']"
+              @focusin="onRowFocusIn">
+              <div :class="entryScrollClass">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <template v-if="isAggregate">
@@ -323,6 +288,8 @@
                           $t('labels.supplyPermitNo') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
                           $t('labels.receiptNo') }}</th>
+                        <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
+                          $t('labels.vehicleNumber') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
                           $t('labels.quantity') }}</th>
                         <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">{{
@@ -387,12 +354,6 @@
                               :class="['px-3 py-2 cursor-pointer text-sm border-b border-gray-50 last:border-b-0 text-start', vi === row.highlightedVehicleIndex ? 'theme-icon-bg' : 'theme-hover-soft']">
                               {{ v.name }}
                             </div>
-
-                            <!-- Add new -->
-                            <!-- <div @click.stop="onAddVehicleClicked(row)"
-                            class="px-3 py-2 text-green-600 hover:bg-green-50 cursor-pointer text-sm font-medium text-start">
-                            + {{ $t('labels.addNew') }}
-                          </div> -->
                           </div>
                           </teleport>
                         </div>
@@ -400,34 +361,46 @@
 
                       <!-- Crusher Ticket -->
                       <td class="px-3 py-2">
-                        <input type="text" v-model="row.crusherTicket" @keydown.enter.prevent="handleEnterKey(index)"
+                        <input type="text" v-model="row.crusherTicket" @keydown.enter="handleEnterKey(index, $event)"
+                          @blur="checkTicketForRow(index, 'crusherTicket', row.crusherTicket, this.commonData.crusher?.id, this.export?.id)"
+                          @keydown.tab="checkTicketForRow(index, 'crusherTicket', row.crusherTicket, this.commonData.crusher?.id, this.export?.id)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                        <div v-if="ticketErrors[index] && ticketErrors[index].crusherTicket?.exists"
+                          class="text-xs text-red-600 mt-1 theme-text-danger">
+                          {{ ticketErrorMessage(index, 'crusherTicket') }}
+                        </div>
                       </td>
 
                       <!-- Company Ticket -->
                       <td class="px-3 py-2">
-                        <input type="text" v-model="row.companyTicket" @keydown.enter.prevent="handleEnterKey(index)"
+                        <input type="text" v-model="row.companyTicket" @keydown.enter="handleEnterKey(index, $event)"
+                          @blur="checkTicketForRow(index, 'companyTicket', row.companyTicket, null, this.export?.id)"
+                          @keydown.tab="checkTicketForRow(index, 'companyTicket', row.companyTicket, null, this.export?.id)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                        <div v-if="ticketErrors[index] && ticketErrors[index].companyTicket?.exists"
+                          class="text-xs text-red-600 mt-1 theme-text-danger">
+                          {{ ticketErrorMessage(index, 'companyTicket') }}
+                        </div>
                       </td>
 
                       <!-- Discount -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.discount" step="0.01"
-                          @keydown.enter.prevent="handleEnterKey(index)"
+                          @keydown.enter="handleEnterKey(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                       </td>
 
                       <!-- Company Cubic -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.companyCapacity" step="0.01"
-                          @keydown.enter.prevent="handleEnterKey(index)"
+                          @keydown.enter="handleEnterKey(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                       </td>
 
                       <!-- Crusher Cubic -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.crusherCapacity" step="0.01"
-                          @keydown.enter.prevent="handleEnterKey(index)"
+                          @keydown.enter="handleEnterKey(index, $event)"
                           @keydown.tab="onLastFieldTab(index, $event)"
                           class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                       </td>
@@ -441,21 +414,31 @@
                       <!-- Precast (انترلوك / بردورة) -->
                       <template v-else-if="isPrecast">
                         <td class="px-3 py-2">
-                          <input type="text" v-model="row.supplyPermitNo" @keydown.enter.prevent="handleEnterKey(index)"
+                          <input type="text" v-model="row.supplyPermitNo" @keydown.enter="handleEnterKey(index, $event)"
+                            @blur="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
+                            @keydown.tab="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
+                            class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                          <div v-if="ticketErrors[index] && ticketErrors[index].supplyPermitNo?.exists"
+                            class="text-xs text-red-600 mt-1 theme-text-danger">
+                            {{ ticketErrorMessage(index, 'supplyPermitNo') }}
+                          </div>
+                        </td>
+                        <td class="px-3 py-2">
+                          <input type="text" v-model="row.receiptNo" @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
                         </td>
                         <td class="px-3 py-2">
-                          <input type="text" v-model="row.receiptNo" @keydown.enter.prevent="handleEnterKey(index)"
+                          <input type="text" v-model="row.vehicleNumber" @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
                         </td>
                         <td class="px-3 py-2">
                           <input type="number" v-model.number="row.companyCapacity" step="0.01"
-                            @keydown.enter.prevent="handleEnterKey(index)"
+                            @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                         </td>
                         <td class="px-3 py-2">
                           <input type="number" v-model.number="row.discount" step="0.01"
-                            @keydown.enter.prevent="handleEnterKey(index)"
+                            @keydown.enter="handleEnterKey(index, $event)"
                             @keydown.tab="onLastFieldTab(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                         </td>
@@ -467,16 +450,22 @@
                       <!-- Petroleum (بتومين / MC / RC) -->
                       <template v-else>
                         <td class="px-3 py-2">
-                          <input type="text" v-model="row.supplyPermitNo" @keydown.enter.prevent="handleEnterKey(index)"
+                          <input type="text" v-model="row.supplyPermitNo" @keydown.enter="handleEnterKey(index, $event)"
+                            @blur="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
+                            @keydown.tab="checkTicketForRow(index, 'supplyPermitNo', row.supplyPermitNo, null, this.export?.id)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
+                          <div v-if="ticketErrors[index] && ticketErrors[index].supplyPermitNo?.exists"
+                            class="text-xs text-red-600 mt-1 theme-text-danger">
+                            {{ ticketErrorMessage(index, 'supplyPermitNo') }}
+                          </div>
                         </td>
                         <td class="px-3 py-2">
-                          <input type="text" v-model="row.vehicleNumber" @keydown.enter.prevent="handleEnterKey(index)"
+                          <input type="text" v-model="row.vehicleNumber" @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus" />
                         </td>
                         <td class="px-3 py-2">
                           <input type="number" v-model.number="row.companyCapacity" step="0.01"
-                            @keydown.enter.prevent="handleEnterKey(index)"
+                            @keydown.enter="handleEnterKey(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
                         </td>
                         <!-- Transport is optional: the supplier may deliver the load itself -->
@@ -490,7 +479,7 @@
                         <td class="px-3 py-2">
                           <input type="number" v-model.number="row.transportPrice" step="0.01" min="0"
                             :disabled="!row.transportContractorId"
-                            @keydown.enter.prevent="handleEnterKey(index)"
+                            @keydown.enter="handleEnterKey(index, $event)"
                             @keydown.tab="onLastFieldTab(index, $event)"
                             class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner disabled:bg-gray-100 disabled:cursor-not-allowed" />
                         </td>
@@ -505,14 +494,14 @@
                       <!-- Actions -->
                       <td class="px-4 py-3 text-center">
                         <div class="flex justify-center gap-3">
-                          <button @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition"
+                          <ShadcnButton variant="outline" size="native" @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition"
                             title="Duplicate" tabindex="-1">
                             <DocumentDuplicateIcon class="w-5 h-5" />
-                          </button>
-                          <button @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition"
+                          </ShadcnButton>
+                          <ShadcnButton variant="outline" size="native" @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition"
                             title="Delete" tabindex="-1">
                             <TrashIcon class="w-5 h-5" />
-                          </button>
+                          </ShadcnButton>
                         </div>
                       </td>
                     </tr>
@@ -521,49 +510,18 @@
               </div>
             </div>
 
-            <!-- Totals -->
-            <div
-              class="bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold">
-              <template v-if="isPetroleum">
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.transportTotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(transportGrandTotal) }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                  <span class="theme-accent-muted">{{ $t('labels.supplierDue') }}:</span>
-                  <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.subtotal') }}:</span>
-                  <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(subtotal) }}</span>
-                </div>
-                <div class="flex items-center justify-end gap-3">
-                  <span class="theme-text-secondary">{{ $t('labels.totalDiscount') }}:</span>
-                  <span class="text-red-600 min-w-32 text-end">-{{ formatNumber(totalDiscount) }}</span>
-                </div>
-                <div
-                  class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                  <span class="theme-accent-muted">{{ $t('labels.grandTotal') }}:</span>
-                  <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-                </div>
-              </template>
-            </div>
-
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
-              <button @click="goBackToStep1"
+            <div :class="[entryFooterClass, 'flex justify-end gap-6']">
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
                 class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                 {{ $t('labels.back') }}
-              </button>
-              <button @click="saveData" :disabled="isSaving"
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="saveData" :disabled="isSaving || hasTicketErrors()"
                 class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">
                 {{ isSaving ? $t('labels.saving') : $t('labels.save') }}
                 <CheckIcon class="w-6 h-6" />
-              </button>
+              </ShadcnButton>
             </div>
 
             <p v-if="saveError" class="mt-6 text-center text-red-600 font-medium text-lg">
@@ -576,110 +534,17 @@
     </transition>
   </teleport>
 
-  <!-- Dialog: Add Site -->
-  <div v-if="showAddSite" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('supply.addSite') }}</h3>
-      <input v-model="newSiteName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.siteName')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddSite = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-        <button @click="addSite" :disabled="!newSiteName || addingLocation"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-    </div>
-  </div>
+  <ConfirmDialog
+    :show="confirmDialog.show"
+    :title="confirmDialog.title"
+    :message="confirmDialog.message"
+    :confirm-text="confirmDialog.confirmText"
+    :cancel-text="confirmDialog.cancelText"
+    :type="confirmDialog.type"
+    @confirm="confirmDialog.onConfirm()"
+    @cancel="confirmDialog.onCancel()"
+  />
 
-  <!-- Dialog: Add Area -->
-  <div v-if="showAddArea" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('supply.addArea') }}</h3>
-      <input v-model="newAreaName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('supply.areaName')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddArea = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel') }}</button>
-        <button @click="addArea" :disabled="!newAreaName || addingLocation"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Contractor -->
-  <div v-if="showAddContractorDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('contractors.addContractor') }}</h3>
-      <input v-model="newContractorName" class="w-full border rounded px-2 py-1 mb-3"
-        :placeholder="$t('contractors.name')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddContractorDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel')
-        }}</button>
-        <button @click="createNewContractor" :disabled="!newContractorName || creatingContractor"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingContractor ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="contractorDialogError" class="text-red-600 text-sm mt-2">{{ contractorDialogError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Crusher -->
-  <div v-if="showAddCrusherDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('crushers.addCrusher') }}</h3>
-      <input v-model="newCrusherName" class="w-full border rounded px-2 py-1 mb-3" :placeholder="$t('crushers.name')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddCrusherDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel')
-        }}</button>
-        <button @click="createNewCrusher" :disabled="!newCrusherName || creatingCrusher"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingCrusher ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="crusherDialogError" class="text-red-600 text-sm mt-2">{{ crusherDialogError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Vehicle (use shared CreateVehicle modal) -->
-  <div v-if="showAddVehicleDialog" class="fixed inset-0 z-100 flex items-center justify-center px-4">
-    <div class="fixed inset-0 bg-black bg-opacity-40" @click="showAddVehicleDialog = false"></div>
-    <div class="relative w-full max-w-3xl z-[1002] mx-auto">
-      <div class="bg-white rounded-lg shadow-lg overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="flex items-center justify-between px-4 py-3 border-b">
-          <h3 class="text-lg font-semibold theme-text-primary">{{ $t('vehicles.createVehicle') }}</h3>
-          <button class="theme-text-muted hover:theme-text-secondary" @click="showAddVehicleDialog = false">✕</button>
-        </div>
-        <div class="p-4 overflow-y-auto">
-          <CreateVehicle :mode="'supply'" @created="onCreatedFromVehicleModal" :prefilledContractorId="commonData.contractor?.id"
-            :prefilledCrusherName="commonData.crusher?.name" />
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Export Item -->
-  <div v-if="showAddExportItemDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-3">{{ $t('labels.addExportItem') || 'Add Export Item' }}</h3>
-      <input v-model="newExportItemForm.name" :placeholder="$t('labels.itemName') || 'Item Name'"
-        class="w-full border rounded px-2 py-1 mb-3" />
-      <input v-model.number="newExportItemForm.currentPrice" type="number" step="0.01" :placeholder="$t('labels.price')"
-        class="w-full border rounded px-2 py-1 mb-3" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddExportItemDialog = false" class="px-3 py-1 border rounded">{{ $t('labels.cancel')
-        }}</button>
-        <button @click="createNewExportItem"
-          :disabled="!newExportItemForm.name || !newExportItemForm.currentPrice || creatingExportItem"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingExportItem ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="exportItemDialogError" class="text-red-600 text-sm mt-2">{{ exportItemDialogError }}</div>
-    </div>
-  </div>
   <!-- Transport Modal (open after successful supply save when item supports transport) -->
   <TransportCreationModal :isOpen="showTransportModal"
     :modalTitle="$t('transport.addTransportFromSupply') || 'Create Transport'" :transport="transportModalPayload"
@@ -688,20 +553,17 @@
 
 <script>
 import {
-  createLocation,
   getLocations,
   getContractors,
   getCrushers,
   getVehicles,
   getContractorsWithVehicles,
   createExport,
-  createContractor,
-  createCrusher,
-  createVehicle,
-  getExportItems,
-  createExportItem
+  checkTicket,
+  getExportItems
 } from '@/api'
 import { matchesVehicleName } from '@/utils/normalizeVehicleName'
+import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
 import {
   CalendarDaysIcon,
   ArchiveBoxIcon,
@@ -717,10 +579,16 @@ import {
   ArrowRightIcon
 } from '@acme/icon-packs/legacy'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
-import CreateVehicle from '@/components/dashboard/Vehicles/CreateVehicle.vue'
 import TransportCreationModal from '@/components/dashboard/Transport/TransportCreationModal.vue'
 import normalizeItem from '@/utils/normalizeItem'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
+import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
+
+const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   emits: ['saved'],
@@ -738,10 +606,11 @@ export default {
     TrashIcon,
     CheckIcon,
     ArrowRightIcon,
-    SearchDropdown
-    , CreateVehicle
-    , TransportCreationModal
-    , DateField
+    SearchDropdown,
+    TransportCreationModal,
+    DateField,
+    StickyTotalsStrip,
+    ConfirmDialog
   },
   props: {
     showTriggerButton: {
@@ -763,6 +632,13 @@ export default {
   },
   data() {
     return {
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
+      summaryCollapsed: false,
       // Step control
       currentStep: 1,
 
@@ -781,6 +657,17 @@ export default {
       // Modal state
       isOpen: false,
       isSaving: false,
+      isRestoringDraft: false,
+      confirmDialog: {
+        show: false,
+        title: '',
+        message: '',
+        confirmText: '',
+        cancelText: '',
+        type: 'default',
+        onConfirm: () => {},
+        onCancel: () => {}
+      },
 
       // Lookups
       sites: [],
@@ -795,42 +682,11 @@ export default {
 
       // Errors
       saveError: '',
-      locationError: '',
-      contractorDialogError: '',
-      crusherDialogError: '',
-      vehicleDialogError: '',
-      exportItemDialogError: '',
+      ticketErrors: {}, // { [rowIndex]: { crusherTicket: {exists, existing}, companyTicket: {...}, supplyPermitNo: {...} } }
 
-      // Dialog states
-      showAddSite: false,
-      newSiteName: '',
-      showAddArea: false,
-      newAreaName: '',
-      addingLocation: false,
-      pendingRow: null,
-      showAddContractorDialog: false,
-      newContractorName: '',
-      creatingContractor: false,
-      showAddCrusherDialog: false,
-      newCrusherName: '',
-      creatingCrusher: false,
-      showAddVehicleDialog: false,
-      newVehicleForm: {
-        name: '',
-        contractorId: '',
-        companyCapacity: '',
-        crusherCapacity: ''
-      },
       // Transport modal trigger/state (open after successful supply save)
       showTransportModal: false,
       transportModalPayload: null,
-      creatingVehicle: false,
-      showAddExportItemDialog: false,
-      newExportItemForm: {
-        name: '',
-        currentPrice: ''
-      },
-      creatingExportItem: false,
 
       // Search filters for Step 1
       filters: {
@@ -843,6 +699,7 @@ export default {
 
       // References
       tableRef: null,
+      rowsContainer: null,
 
       // Last entered data for localStorage
       lastEnteredData: {
@@ -919,39 +776,233 @@ export default {
       return Math.max(0, this.subtotal - this.totalDiscount)
     },
 
+    totalsValues() {
+      const fmt = (v) => this.formatNumber(v)
+      if (this.isPetroleum) {
+        return [
+          { label: this.$t('labels.transportTotal'), value: fmt(this.transportGrandTotal) },
+          { label: this.$t('labels.supplierDue'), value: fmt(this.grandTotal) }
+        ]
+      }
+      return [
+        { label: this.$t('labels.subtotal'), value: fmt(this.subtotal) },
+        { label: this.$t('labels.totalDiscount'), value: '- ' + fmt(this.totalDiscount) },
+        { label: this.$t('labels.grandTotal'), value: fmt(this.grandTotal) }
+      ]
+    },
+
     isRTL() {
       return this.$i18n.locale === 'ar'
+    }
+  },
+
+  watch: {
+    commonData: {
+      deep: true,
+      handler() {
+        this.persistSupplyDraft()
+      }
+    },
+    rows: {
+      deep: true,
+      handler() {
+        this.persistSupplyDraft()
+      }
     }
   },
 
   async mounted() {
     this.loadLastEnteredDataFromStorage()
     document.addEventListener('click', this.handleGlobalClick)
+    window.addEventListener('keydown', this.handleModalKeydown, true)
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
   },
 
   beforeUnmount() {
     document.removeEventListener('click', this.handleGlobalClick)
+    window.removeEventListener('keydown', this.handleModalKeydown, true)
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
   },
 
   methods: {
-    async onCreatedFromVehicleModal() {
-      try {
-        await this.loadLookups()
-      } catch (e) {
-        console.error('Failed to reload lookups after vehicle creation', e)
-      } finally {
-        this.showAddVehicleDialog = false
+    handleModalKeydown(event) {
+      if (!this.isOpen || this.confirmDialog.show) return
+      const target = event.target
+      const isEditable = target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+
+      if (event.key === 'Backspace' && !isEditable) {
+        event.preventDefault()
+        event.stopPropagation()
+        return
+      }
+
+      if (event.key === 'Escape') {
+        // Let an open calendar/dropdown consume the first Escape press.
+        if (hasOpenFloatingLayer()) return
+        event.preventDefault()
+        event.stopPropagation()
+        this.requestClose()
       }
     },
 
-    onAddVehicleClicked(row) {
-      try {
-        // Open the vehicle creation modal directly (same as the button above table)
-        this.showAddVehicleDialog = true
-        if (row) row.open = false
-      } catch (e) {
-        console.error('Error handling add vehicle click', e)
+    handleBeforeUnload(event) {
+      if (!this.isOpen || !this.hasUnsavedData()) return
+      this.persistSupplyDraft()
+      event.preventDefault()
+      event.returnValue = ''
+    },
+
+    hasUnsavedData() {
+      const common = this.commonData
+      const hasCommonData = Boolean(
+        common.date || common.item?.id || Number(common.price) || common.site?.id ||
+        common.area?.id || common.contractor?.id || common.crusher?.id || common.notes?.trim()
+      )
+      const rowFields = [
+        'search', 'crusherTicket', 'companyTicket', 'supplyPermitNo', 'receiptNo',
+        'vehicleNumber', 'companyCapacity', 'crusherCapacity', 'discount',
+        'transportContractorId', 'transportPrice'
+      ]
+      return hasCommonData || this.rows.length > 1 || this.rows.some(row =>
+        rowFields.some(field => {
+          const value = row[field]
+          return value !== null && value !== undefined && value !== '' && value !== 0
+        }) || row.vehicle?.id
+      )
+    },
+
+    async requestClose() {
+      if (this.hasUnsavedData()) {
+        const confirmed = await this.showConfirm({
+          title: this.isRTL ? 'تنبيه' : 'Warning',
+          message: this.isRTL
+            ? 'لديك بيانات غير محفوظة. هل أنت متأكد أنك تريد الخروج؟'
+            : 'You have unsaved data. Are you sure you want to leave?',
+          confirmText: this.isRTL ? 'خروج' : 'Leave',
+          cancelText: this.isRTL ? 'البقاء' : 'Stay',
+          type: 'danger'
+        })
+        if (!confirmed) return
       }
+      this.closeModal()
+    },
+
+    getDraftCommonData() {
+      const common = this.commonData
+      const pick = value => value ? { id: value.id, name: value.name } : null
+      return {
+        date: common.date,
+        item: pick(common.item),
+        price: common.price,
+        site: pick(common.site),
+        area: pick(common.area),
+        contractor: pick(common.contractor),
+        crusher: pick(common.crusher),
+        notes: common.notes
+      }
+    },
+
+    persistSupplyDraft() {
+      if (!this.isOpen || this.isRestoringDraft || this.isSaving) return
+      try {
+        if (!this.hasUnsavedData()) {
+          localStorage.removeItem('suppliesCreationModalDraft')
+          return
+        }
+        const rowFields = [
+          'search', 'crusherTicket', 'companyTicket', 'supplyPermitNo', 'receiptNo',
+          'vehicleNumber', 'companyCapacity', 'crusherCapacity', 'discount',
+          'transportContractorId', 'transportPrice', 'unitPrice'
+        ]
+        const rows = this.rows.map(row => {
+          const saved = {}
+          rowFields.forEach(field => { saved[field] = row[field] })
+          saved.vehicle = row.vehicle ? { id: row.vehicle.id, name: row.vehicle.name } : null
+          return saved
+        })
+        localStorage.setItem('suppliesCreationModalDraft', JSON.stringify({
+          currentStep: this.currentStep,
+          commonData: this.getDraftCommonData(),
+          rows
+        }))
+      } catch (err) {
+        console.warn('Failed to save supplies draft:', err)
+      }
+    },
+
+    async restoreSupplyDraft(draft) {
+      // Sanitize draft: remove any Item-level flags that are not Supply columns
+      // (e.g. availableForSupplies / availableForExports from older frontends)
+      const sanitizedDraft = { ...draft }
+      delete sanitizedDraft.availableForSupplies
+      delete sanitizedDraft.availableForExports
+      if (sanitizedDraft.rows) {
+        sanitizedDraft.rows.forEach(row => {
+          delete row.availableForSupplies
+          delete row.availableForExports
+        })
+      }
+      const common = sanitizedDraft?.commonData || {}
+      const findById = (list, id) => list.find(item => String(item.id) === String(id)) || null
+      this.commonData.date = common.date || ''
+      this.commonData.item = findById(this.exportItems, common.item?.id)
+      this.commonData.price = common.price || 0
+      this.commonData.site = findById(this.allLocations, common.site?.id)
+      this.commonData.area = findById(this.commonData.site?.children || this.allLocations, common.area?.id)
+      this.commonData.contractor = findById(this.contractors, common.contractor?.id)
+      this.commonData.crusher = findById(this.crushers, common.crusher?.id)
+      this.commonData.notes = common.notes || ''
+      this.filters.commonItemSearch = this.commonData.item?.name || ''
+      this.filters.commonSiteSearch = this.commonData.site?.name || ''
+      this.filters.commonAreaSearch = this.commonData.area?.name || ''
+      this.filters.commonContractorSearch = this.commonData.contractor?.name || ''
+      this.filters.commonCrusherSearch = this.commonData.crusher?.name || ''
+
+      const rowFields = [
+        'search', 'crusherTicket', 'companyTicket', 'supplyPermitNo', 'receiptNo',
+        'vehicleNumber', 'companyCapacity', 'crusherCapacity', 'discount',
+        'transportContractorId', 'transportPrice', 'unitPrice'
+      ]
+      this.rows = (Array.isArray(draft.rows) ? draft.rows : []).map(saved => {
+        const row = this.createEmptyRow()
+        rowFields.forEach(field => {
+          if (saved[field] !== undefined) row[field] = saved[field]
+        })
+        row.vehicle = findById(this.vehicles, saved.vehicle?.id)
+        row.search = row.vehicle?.name || row.search || ''
+        return row
+      })
+      if (!this.rows.length && draft.currentStep === 2) this.rows = [this.createEmptyRow()]
+      this.summaryCollapsed = this.rows.length > 0
+      this.currentStep = draft.currentStep === 2 ? 2 : 1
+      this.rows.forEach(row => row.availableVehicles = this.getAvailableVehiclesForContractor(this.commonData.contractor?.id))
+      await this.$nextTick()
+      if (this.currentStep === 2) this.focusAndRevealRow(Math.max(0, this.rows.length - 1))
+    },
+
+    focusAndRevealRow(index) {
+      this.$nextTick(() => {
+        const row = this.$refs.rowsContainer?.querySelectorAll('tbody tr')[index]
+        if (!row) return
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        requestAnimationFrame(() => {
+          const firstInput = row.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')
+          firstInput?.focus({ preventScroll: true })
+        })
+      })
+    },
+
+    // Every time a field inside the rows table receives focus (mouse or Tab),
+    // scroll it into view with `block: 'nearest'` so newly added rows are never
+    // left below the visible area.
+    onRowFocusIn(event) {
+      const el = event.target
+      if (!(el instanceof HTMLElement)) return
+      if (!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+      })
     },
 
     handleGlobalClick(e) {
@@ -979,30 +1030,8 @@ export default {
 
     // Add new row when Tab is pressed on last field
     onLastFieldTab(index, event) {
-      // Allow Shift+Tab for backwards navigation
-      if (event.shiftKey) return;
-
-      // Check if Tab key and this is the last row
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault();
-        const newRowIndex = this.rows.length;
-        this.addRow();
-
-        // Focus on the first input in the new row with a small timeout
-        setTimeout(() => {
-          this.$nextTick(() => {
-            if (!this.tableRef) return;
-            const allRows = this.tableRef.querySelectorAll('tbody tr');
-            const newRow = allRows[newRowIndex];
-            if (newRow) {
-              const vehicleInput = newRow.querySelector('input[type="text"]');
-              if (vehicleInput) {
-                vehicleInput.focus();
-              }
-            }
-          });
-        }, 10);
-      }
+      addRowOnTab(event, index === this.rows.length - 1, () => this.addRow(),
+        () => this.$refs.rowsContainer?.querySelectorAll('tbody tr'))
     },
     // ============ Step Control ============
     isStep1Valid() {
@@ -1013,12 +1042,14 @@ export default {
         this.commonData.contractor
       if (!base) return false
       if (this.isAggregate) return !!this.commonData.crusher
+      if (this.hasTicketErrors()) return false
       return true
     },
 
     async goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      this.summaryCollapsed = true
       this.rows = [this.createEmptyRow()]
       this.saveCommonDataToStorage()
     },
@@ -1027,17 +1058,66 @@ export default {
       this.currentStep = 1
     },
 
+    showConfirm({ title, message, confirmText, cancelText, type = 'default' }) {
+      return new Promise((resolve) => {
+        this.confirmDialog = {
+          show: true,
+          title,
+          message,
+          confirmText: confirmText || (this.isRTL ? 'نعم' : 'Yes'),
+          cancelText: cancelText || (this.isRTL ? 'إلغاء' : 'Cancel'),
+          type,
+          onConfirm: () => { this.confirmDialog.show = false; resolve(true) },
+          onCancel: () => { this.confirmDialog.show = false; resolve(false) }
+        }
+      })
+    },
     // ============ Modal Management ============
     async openModal() {
+      this.isRestoringDraft = true
       this.isOpen = true
       this.currentStep = 1
+      this.commonData = { date: '', item: null, price: 0, site: null, area: null, contractor: null, crusher: null, notes: '' }
       this.rows = []
       this.saveError = ''
-      await this.loadInitialData()
-      this.loadCommonDataFromStorage()
+      try {
+        await this.loadInitialData()
+        const savedDraft = localStorage.getItem('suppliesCreationModalDraft')
+        if (savedDraft) {
+          try {
+            const draft = JSON.parse(savedDraft)
+            const title = this.isRTL ? 'استرجاع المسودة' : 'Restore Draft'
+            const message = this.isRTL
+              ? 'توجد مسودة توريدات محفوظة. هل تريد استرجاعها؟'
+              : 'A saved supplies draft was found. Would you like to restore it?'
+            const confirmed = await this.showConfirm({
+              title,
+              message,
+              confirmText: this.isRTL ? 'استرجاع' : 'Restore',
+              cancelText: this.isRTL ? 'تجاهل وحذف' : 'Discard',
+              type: 'default'
+            })
+            if (confirmed) {
+              await this.restoreSupplyDraft(draft)
+            } else {
+              localStorage.removeItem('suppliesCreationModalDraft')
+              this.loadCommonDataFromStorage()
+            }
+          } catch (err) {
+            console.warn('Failed to restore supplies draft:', err)
+            localStorage.removeItem('suppliesCreationModalDraft')
+            this.loadCommonDataFromStorage()
+          }
+        } else {
+          this.loadCommonDataFromStorage()
+        }
+      } finally {
+        this.isRestoringDraft = false
+      }
     },
 
     closeModal() {
+      this.persistSupplyDraft()
       this.isOpen = false
       this.saveError = ''
       this.currentStep = 1
@@ -1217,22 +1297,28 @@ export default {
       return missing
     },
 
-    handleEnterKey(rowIndex) {
-      const currentRow = this.rows[rowIndex]
-      if (!currentRow) return
+    handleEnterKey(rowIndex, event) {
+      const row = event.target.closest('tr')
+      if (!row) return
+      const fields = Array.from(row.querySelectorAll(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+      )).filter(field => field.getClientRects().length)
+      const fieldIndex = fields.indexOf(event.target)
+      if (fieldIndex < 0) return
 
-      const newRow = this.createEmptyRow()
-      this.rows.push(newRow)
+      event.preventDefault()
+      if (fieldIndex < fields.length - 1) {
+        fields[fieldIndex + 1].focus()
+        return
+      }
 
-      this.$nextTick(() => {
-        if (!this.tableRef) return
-        const allRows = this.tableRef.querySelectorAll('tbody tr')
-        const newRowEl = allRows[rowIndex + 1]
-        if (newRowEl) {
-          const firstInput = newRowEl.querySelector('input[type="text"]')
-          firstInput?.focus()
-        }
-      })
+      if (rowIndex < this.rows.length - 1) {
+        this.focusAndRevealRow(rowIndex + 1)
+        return
+      }
+
+      this.addRow()
+      this.focusAndRevealRow(rowIndex + 1)
     },
 
     addRow() {
@@ -1265,12 +1351,6 @@ export default {
 
     // ============ Field Interactions (Step 1) ============
     onCommonSiteChange() {
-      if (this.commonData.site === '__new__') {
-        this.showAddSite = true
-        this.commonData.site = null
-        this.commonData.area = null
-        return
-      }
       // Only clear area if we actually selected a different real site
       if (this.commonData.site && this.commonData.site.id) {
         this.commonData.area = null
@@ -1278,10 +1358,6 @@ export default {
     },
 
     onCommonContractorChange() {
-      if (this.commonData.contractor === '__new__') {
-        this.showAddContractorDialog = true
-        return
-      }
       const availableVehicles = this.getAvailableVehiclesForContractor(this.commonData.contractor?.id)
       this.rows.forEach(row => {
         row.availableVehicles = availableVehicles
@@ -1293,18 +1369,10 @@ export default {
     },
 
     onCommonCrusherChange() {
-      if (this.commonData.crusher === '__new__') {
-        this.showAddCrusherDialog = true
-        return
-      }
+      // no-op: crusher changes don't cascade anything today
     },
 
     onCommonItemSelect() {
-      if (this.commonData.item === '__new__') {
-        // Keep it as __new__ so the dialog stays open
-        return
-      }
-
       if (!this.commonData.item) return
 
       // Support multiple possible field names returned by the API
@@ -1486,73 +1554,6 @@ export default {
       }
     },
 
-    async addSite() {
-      if (!this.newSiteName?.trim()) return
-      this.addingLocation = true
-      try {
-        const res = await createLocation({ name: this.newSiteName.trim(), parentId: null })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newSite = this.allLocations.find(l => l.id === created.id)
-          if (newSite) {
-            // If called from Step 1
-            if (this.currentStep === 1 && !this.pendingRow) {
-              this.commonData.site = newSite
-            }
-            // If called from Step 2 row (via pendingRow)
-            if (this.pendingRow) {
-              this.pendingRow.site = newSite
-            }
-          }
-        }
-        this.showAddSite = false
-        this.newSiteName = ''
-        this.pendingRow = null
-      } catch (err) {
-        this.locationError = err?.response?.data?.message || 'فشل إضافة الموقع'
-        console.error('❌ addSite error:', err)
-      } finally {
-        this.addingLocation = false
-      }
-    },
-
-    async addArea() {
-      if (!this.newAreaName?.trim()) return
-
-      const siteId = this.currentStep === 1 ? this.commonData.site?.id : this.pendingRow?.site?.id
-      if (!siteId) return
-
-      this.addingLocation = true
-      try {
-        const res = await createLocation({
-          name: this.newAreaName.trim(),
-          parentId: siteId
-        })
-        await this.refreshLocations()
-        const created = res?.data
-        if (created?.id) {
-          const newArea = this.allLocations.find(l => l.id === created.id)
-          if (newArea) {
-            if (this.currentStep === 1 && !this.pendingRow) {
-              this.commonData.area = newArea
-            }
-            if (this.pendingRow) {
-              this.pendingRow.area = newArea
-            }
-          }
-        }
-        this.showAddArea = false
-        this.newAreaName = ''
-        this.pendingRow = null
-      } catch (err) {
-        this.locationError = err?.response?.data?.message || 'فشل إضافة المنطقة'
-        console.error('❌ addArea error:', err)
-      } finally {
-        this.addingLocation = false
-      }
-    },
-
     // ============ Lookups Management ============
     async loadExportItems() {
       try {
@@ -1610,135 +1611,83 @@ export default {
       }
     },
 
-    // ============ Create New Items ============
-    async createNewContractor() {
-      const name = this.newContractorName.trim()
-      if (!name) return
-      this.creatingContractor = true
-      this.contractorDialogError = ''
-      try {
-        const res = await createContractor({ name })
-        const createdList = res.normalized || (Array.isArray(res.data) ? res.data : [res.data])
-        if (!createdList || createdList.length === 0) throw new Error('Invalid response')
+    // ============ Ticket duplicate checking ============
+    ticketCheckTimers: {},
 
-        // Reload all lookups to get fresh data
-        await this.loadLookups()
-
-        // Choose exporter-capable contractor when available
-        const chosen = createdList.find(c => c.availableForSupplies) || createdList.find(c => c.availableForExports) || createdList[0]
-        const updatedContractor = this.contractors.find(c => c.id === chosen.id)
-        if (updatedContractor && this.currentStep === 1) {
-          this.commonData.contractor = updatedContractor
-        }
-
-        this.newContractorName = ''
-        this.showAddContractorDialog = false
-      } catch (e) {
-        this.contractorDialogError = e?.response?.data?.message || e.message || 'Error'
-        console.error('❌ createNewContractor error:', e)
-      } finally {
-        this.creatingContractor = false
+    /**
+     * Debounced check of a ticket value against the backend.
+     * Shows an inline error under the field when a duplicate is found.
+     */
+    async checkTicketForRow(rowIndex, field, value, crusherId, excludeId) {
+      // Clear any pending timer for this row/field
+      const key = `${rowIndex}-${field}`
+      if (this.ticketCheckTimers[key]) {
+        clearTimeout(this.ticketCheckTimers[key])
       }
-    },
 
-    async createNewCrusher() {
-      const name = this.newCrusherName.trim()
-      if (!name) return
-      this.creatingCrusher = true
-      this.crusherDialogError = ''
-      try {
-        const res = await createCrusher({ name })
-        const nc = res?.data
-        if (!nc || !nc.id) throw new Error('Invalid response')
-
-        // Reload all lookups to get fresh data
-        await this.loadLookups()
-
-        // After reload, find and set the new crusher
-        const updatedCrusher = this.crushers.find(c => c.id === nc.id)
-        if (updatedCrusher && this.currentStep === 1) {
-          this.commonData.crusher = updatedCrusher
-        }
-
-        this.newCrusherName = ''
-        this.showAddCrusherDialog = false
-      } catch (e) {
-        this.crusherDialogError = e?.response?.data?.message || e.message || 'Error'
-        console.error('❌ createNewCrusher error:', e)
-      } finally {
-        this.creatingCrusher = false
-      }
-    },
-
-    async createNewVehicle() {
-      const { name, contractorId, companyCapacity, crusherCapacity } = this.newVehicleForm
-      if (!name.trim() || !companyCapacity || !crusherCapacity) {
-        this.vehicleDialogError = 'All fields required'
+      // Ignore empty / null / "0"
+      const v = (value || '').trim()
+      if (!v || v === '0') {
+        this.clearTicketError(rowIndex, field)
         return
       }
-      this.creatingVehicle = true
-      this.vehicleDialogError = ''
-      try {
-        const res = await createVehicle({
-          name: name.trim(),
-          contractorId: contractorId ? Number(contractorId) : null,
-          companyCapacity: Number(companyCapacity),
-          crusherCapacity: Number(crusherCapacity)
-        })
-        const nv = res?.data
-        if (!nv || !nv.id) throw new Error('Invalid response')
 
-        // Reload all lookups to get fresh data
-        await this.loadLookups()
-
-        this.newVehicleForm = { name: '', contractorId: '', companyCapacity: '', crusherCapacity: '' }
-        this.showAddVehicleDialog = false
-      } catch (e) {
-        this.vehicleDialogError = e?.response?.data?.message || e.message || 'Error'
-        console.error('❌ createNewVehicle error:', e)
-      } finally {
-        this.creatingVehicle = false
-      }
-    },
-
-    async createNewExportItem() {
-      const { name, currentPrice } = this.newExportItemForm
-      if (!name.trim() || !currentPrice) {
-        this.exportItemDialogError = 'All fields required'
+      // For crusher tickets, need a crusher selected
+      if (field === 'crusherTicket' && !crusherId) {
+        this.clearTicketError(rowIndex, field)
         return
       }
-      this.creatingExportItem = true
-      this.exportItemDialogError = ''
-      try {
-        // Without availableForSupplies the new item is filtered out of the supply item list
-        const res = await createExportItem({
-          name: name.trim(),
-          defaultSupplyPrice: Number(currentPrice),
-          availableForSupplies: true
-        })
-        const newItem = res?.data
-        if (!newItem || !newItem.id) throw new Error('Invalid response')
 
-        // Reload export items to get fresh data
-        await this.loadExportItems()
-
-        // After reload, find and set the new item if in Step 1
-        if (this.currentStep === 1) {
-          const updatedItem = this.exportItems.find(i => i.id === newItem.id)
-          if (updatedItem) {
-            this.commonData.item = updatedItem
-            this.onCommonItemSelect()
+      this.ticketCheckTimers[key] = setTimeout(async () => {
+        try {
+          const res = await checkTicket({ type: field, value: v, crusherId, excludeId })
+          const { exists, existing } = res.data || {}
+          if (exists) {
+            this.$set(this.ticketErrors, rowIndex, {
+              ...(this.ticketErrors[rowIndex] || {}),
+              [field]: { exists: true, existing }
+            })
+          } else {
+            this.clearTicketError(rowIndex, field)
           }
+        } catch (err) {
+          // Network/validation error: do not block the user
+          this.clearTicketError(rowIndex, field)
         }
+      }, 400)
+    },
 
-        this.newExportItemForm = { name: '', currentPrice: '' }
-        this.showAddExportItemDialog = false
-      } catch (e) {
-        this.exportItemDialogError = e?.response?.data?.message || e.message || 'Error'
-        console.error('❌ createNewExportItem error:', e)
-      } finally {
-        this.creatingExportItem = false
+    clearTicketError(rowIndex, field) {
+      this.$delete(this.ticketErrors[rowIndex] || {}, field)
+      if (this.ticketErrors[rowIndex] && Object.keys(this.ticketErrors[rowIndex]).length === 0) {
+        this.$delete(this.ticketErrors, rowIndex)
       }
+    },
+
+    clearAllTicketErrors() {
+      this.ticketErrors = {}
+    },
+
+    /**
+     * Returns true if any row has a ticket duplicate error.
+     */
+    hasTicketErrors() {
+      return Object.values(this.ticketErrors || {}).some(
+        (fieldErrors) => Object.values(fieldErrors || {}).some((e) => e && e.exists)
+      )
+    },
+
+    /**
+     * Returns a human-readable duplicate message for a field error.
+     */
+    ticketErrorMessage(rowIndex, field) {
+      const err = (this.ticketErrors[rowIndex] || {})[field]
+      if (!err || !err.exists || !err.existing) return ''
+      const e = err.existing
+      const ar =
+        `رقم الإذن مكرر: موجود في توريدة بتاريخ ${e.date || ''} للمقاول ${e.contractorName || ''} (${e.itemName || ''})`
+      // Show Arabic in RTL context
+      return ar
     },
 
     // ============ Save Data ============
@@ -1761,6 +1710,13 @@ export default {
           this.isSaving = false
           return
         }
+      }
+
+      // Block save if any ticket duplicate errors exist
+      if (this.hasTicketErrors()) {
+        this.saveError = this.$t('supply.duplicateTicketBlock') || 'يرجى تصحيح أرقام الإذن المكررة قبل الحفظ'
+        this.isSaving = false
+        return
       }
 
       try {
@@ -1793,14 +1749,25 @@ export default {
           if (this.export && this.export.id && toSave.length === 1) {
             // await updateExport(this.export.id, payload)
           } else {
-            // mark record for supplies and keep legacy exports flag for compatibility
-            payload.availableForSupplies = true
-            payload.availableForExports = true
-            const res = await createExport(payload)
+            // Build payload from explicit whitelist of Supply columns only.
+          // availableForSupplies / availableForExports are Item-level flags,
+          // NOT Supply columns — they must never be sent to prisma.supply.create.
+          const res = await createExport(payload).catch((err) => {
+            // Fallback: handle 409 duplicate ticket from the save response
+            if (err.response && err.response.status === 409 && err.response.data && err.response.data.code === 'DUPLICATE_TICKET') {
+              const { field, existing } = err.response.data
+              this.$set(this.ticketErrors, 0, {
+                [field]: { exists: true, existing }
+              })
+              this.saveError = this.ticketErrorMessage(0, field)
+            }
+            throw err
+          })
             if (res && res.data && res.data.id) createdIds.push(res.data.id)
           }
         }
 
+        localStorage.removeItem('suppliesCreationModalDraft')
         this.saveCommonDataToStorage()
 
         // capture the step-1 data so we can pass it to transport modal if needed
@@ -1869,6 +1836,26 @@ export default {
 .no-spinner {
   appearance: textfield;
   -moz-appearance: textfield;
+}
+
+.supply-rows-container {
+  /* No fixed height: let the modal body be the single scroll region so rows
+     are never clipped by a nested scroll box. `overflow: auto` stays for the
+     horizontal scrollbar the wide table needs. */
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+/* Keep the focused field clear of the sticky totals bar when it is scrolled
+   into view on Tab. */
+.supply-rows-container input,
+.supply-rows-container select {
+  scroll-margin-bottom: 7rem;
+}
+
+.supply-rows-container table {
+  min-width: max-content;
 }
 
 input:focus,

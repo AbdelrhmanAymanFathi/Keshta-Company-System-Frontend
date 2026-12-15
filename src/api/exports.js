@@ -4,7 +4,7 @@ import { BASE_URL, appendLangParam, withLangQuery } from './http'
 import { normalizeItemMode, filterItemsPayload } from './items'
 
 // Exports (Deliveries)
-export const getDeliveries = (params = {}) => {
+export const getDeliveries = (params = {}, { signal } = {}) => {
   const {
     page = 1,
     pageSize = 20,
@@ -16,6 +16,11 @@ export const getDeliveries = (params = {}) => {
     crusherId = '',
     itemId = '',
     vehicleId = '',
+    areaId = '',
+    crusherTicket = '',
+    companyTicket = '',
+    ticketMatch = '',
+    duplicatesOnly = false,
     sortField = 'date',
     sortOrder = 'desc'
   } = params;
@@ -37,8 +42,13 @@ export const getDeliveries = (params = {}) => {
   if (crusherId) queryParams.append('crusherId', crusherId.toString());
   if (itemId) queryParams.append('itemId', itemId.toString());
   if (vehicleId) queryParams.append('vehicleId', vehicleId.toString());
+  if (areaId) queryParams.append('areaId', areaId.toString());
+  if (crusherTicket) queryParams.append('crusherTicket', crusherTicket);
+  if (companyTicket) queryParams.append('companyTicket', companyTicket);
+  if (ticketMatch) queryParams.append('ticketMatch', ticketMatch);
+  if (duplicatesOnly) queryParams.append('duplicatesOnly', 'true');
 
-  return axios.get(withLangQuery(`${BASE_URL}/api/supplies`, Object.fromEntries(queryParams.entries())));
+  return axios.get(withLangQuery(`${BASE_URL}/api/supplies`, Object.fromEntries(queryParams.entries())), { signal });
 };
 
 

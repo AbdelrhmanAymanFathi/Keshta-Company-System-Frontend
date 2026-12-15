@@ -1,7 +1,7 @@
 <template>
   <div :dir="isRTL ? 'rtl' : 'ltr'" class="flex flex-col gap-6 lg:flex-row">
-    <aside class="h-fit w-full rounded-2xl border border-gray-100 bg-white/80 p-4 shadow-lg shadow-slate-200/50 backdrop-blur-sm theme-surface lg:sticky lg:top-4 lg:w-80">
-      <div class="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+    <aside class="h-fit w-full rounded-2xl border border-gray-100 dark:border-white/20 theme-card p-4 shadow-lg shadow-slate-200/50 backdrop-blur-sm theme-surface lg:sticky lg:top-4 lg:w-80">
+      <div class="flex items-center justify-between gap-3 border-b border-gray-100 dark:border-white/20 pb-3">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold theme-heading theme-text-primary">{{ t('dashboard.treasury') }}</h2>
           <p class="text-xs theme-text-secondary">{{ visibleTreasuries.length }} {{ t('treasury.items') }}</p>
@@ -15,38 +15,38 @@
             :loading="reloading"
             @click="reloadTreasuries"
           />
-          <button class="theme-button rounded-lg px-3 py-2 text-sm font-medium text-white shadow-sm transition" @click="openCreateModal">+ {{ t('treasury.add') }}</button>
+          <Button class="gap-2 rounded-lg px-3 py-2 text-sm font-medium shadow-sm" @click="openCreateModal">+ {{ t('treasury.add') }}</Button>
         </div>
       </div>
 
-      <div v-if="visibleTreasuries.length > 0" class="mt-3 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5">
-        <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ t('treasury.balance') }}</span>
-        <span class="text-sm font-bold tabular-nums" :class="totalVisibleBalance < 0 ? 'text-red-600' : 'text-emerald-700'">{{ formatCurrency(totalVisibleBalance) }}</span>
+      <div v-if="visibleTreasuries.length > 0" class="mt-3 flex items-center justify-between rounded-xl border border-emerald-100 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-900/20 px-3 py-2.5">
+        <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{{ t('treasury.balance') }}</span>
+        <span class="text-sm font-bold tabular-nums" :class="totalVisibleBalance < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'">{{ formatCurrency(totalVisibleBalance) }}</span>
       </div>
 
-      <div class="mt-3 space-y-2.5 border-b border-gray-100 pb-3">
+        <div class="mt-3 space-y-2.5 border-b border-gray-100 dark:border-white/20 pb-3">
         <div class="relative">
           <MagnifyingGlassIcon class="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-gray-400" aria-hidden="true" />
-          <input
+          <Input
             v-model="treasurySearch"
             type="text"
-            class="theme-input-focus w-full rounded-xl border border-gray-200 py-2 pe-3 ps-9 text-sm"
+            class="theme-input-focus w-full rounded-xl border border-gray-200 dark:border-white/20 py-2 pe-3 ps-9 text-sm"
             :placeholder="t('treasury.searchTreasuriesPlaceholder')"
           />
         </div>
-        <div class="flex gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
-          <button
+        <div class="flex gap-1 rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-white/10 p-1">
+          <Button
             v-for="opt in viewOptions"
             :key="opt.value"
             type="button"
+            :variant="treasuryView === opt.value ? 'secondary' : 'ghost'"
             class="flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition"
-            :class="treasuryView === opt.value ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200/60' : 'text-gray-500 hover:text-gray-700'"
             @click="treasuryView = opt.value"
-          >{{ opt.label }}</button>
+          >{{ opt.label }}</Button>
         </div>
       </div>
 
-      <div v-if="!visibleTreasuries.length" class="mt-4 rounded-xl border border-dashed border-gray-200 px-3 py-6 text-center text-xs text-gray-400">
+      <div v-if="!visibleTreasuries.length" class="mt-4 rounded-xl border border-dashed border-gray-200 dark:border-white/20 px-3 py-6 text-center text-xs text-gray-400 dark:text-slate-400">
         {{ t('labels.noData') }}
       </div>
 
@@ -63,7 +63,7 @@
           <div
             role="button"
             tabindex="0"
-            :class="['group flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-indigo-300', selectedId === treasury.id ? 'border-transparent bg-indigo-50/80 ring-1 ring-indigo-200/70' : 'border-gray-200 bg-white/70 hover:theme-hover-soft']"
+            :class="['group flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-indigo-300', selectedId === treasury.id ? 'border-transparent bg-indigo-50/80 dark:bg-indigo-900/30 ring-1 ring-indigo-200/70' : 'border-gray-200 dark:border-white/20 bg-white/70 dark:bg-white/5 hover:theme-hover-soft']"
             @click="selectTreasury(treasury.id)"
             @keydown.enter.prevent="selectTreasury(treasury.id)"
             @keydown.space.prevent="selectTreasury(treasury.id)"
@@ -78,10 +78,10 @@
                 >{{ formatCurrency(treasury.balance) }}</span>
               </div>
               <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] theme-text-secondary">
-                <span v-if="treasury.type === 'CUSTODY'" class="rounded-full bg-purple-100 px-2 py-0.5 font-semibold text-purple-700">{{ t('treasury.typeCustody') }}</span>
-                <span v-else class="rounded-full bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">{{ t('treasury.typeMain') }}</span>
-                <span v-if="treasury.deletedAt" class="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-700">{{ t('treasury.archived') }}</span>
-                <span v-else class="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-700">{{ t('treasury.active') }}</span>
+                <span v-if="treasury.type === 'CUSTODY'" class="rounded-full bg-purple-100 dark:bg-purple-900/30 px-2 py-0.5 font-semibold text-purple-700 dark:text-purple-400">{{ t('treasury.typeCustody') }}</span>
+                <span v-else class="rounded-full bg-blue-100 dark:bg-blue-900/30 px-2 py-0.5 font-semibold text-blue-700 dark:text-blue-400">{{ t('treasury.typeMain') }}</span>
+                <span v-if="treasury.deletedAt" class="rounded-full bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 font-semibold text-amber-700 dark:text-amber-400">{{ t('treasury.archived') }}</span>
+                <span v-else class="rounded-full bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400">{{ t('treasury.active') }}</span>
               </div>
             </div>
             <div v-if="!treasury.deletedAt" class="shrink-0 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
@@ -98,8 +98,8 @@
       </div>
     </aside>
 
-    <div class="min-w-0 flex-1 space-y-6">
-      <div class="rounded-2xl border border-gray-100 bg-white/80 p-4 shadow-lg shadow-slate-200/50 backdrop-blur-sm theme-surface">
+      <div class="min-w-0 flex-1 space-y-6">
+        <div class="rounded-2xl border border-gray-100 dark:border-white/20 bg-white/80 dark:bg-white/5 p-4 shadow-lg shadow-slate-200/50 backdrop-blur-sm theme-surface">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="min-w-0">
             <h1 class="text-xl font-semibold theme-heading theme-text-primary sm:text-2xl">
@@ -113,90 +113,91 @@
             <span
               v-if="selectedTreasury"
               class="inline-flex items-center justify-center rounded-full px-3 py-2 text-xs font-semibold sm:px-4"
-              :class="selectedTreasury.type === 'CUSTODY' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'"
+              :class="selectedTreasury.type === 'CUSTODY' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'"
             >
               {{ selectedTreasury.type === 'CUSTODY' ? t('treasury.typeCustody') : t('treasury.typeMain') }}
             </span>
             <span
               v-if="selectedTreasury"
               class="inline-flex items-center justify-center rounded-full px-3 py-2 text-xs font-semibold sm:px-4"
-              :class="selectedTreasury.deletedAt ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'"
+              :class="selectedTreasury.deletedAt ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'"
             >
               {{ selectedTreasury.deletedAt ? t('treasury.archived') : t('treasury.active') }}
             </span>
-            <button
+            <Button
               v-if="canDeposit"
-              class="w-full rounded-lg border border-transparent px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button sm:w-auto"
+              class="w-full rounded-lg border border-transparent px-4 py-2 text-sm font-medium text-white shadow-sm transition sm:w-auto"
               :disabled="!selectedTreasury"
               @click="openDepositModal"
             >
               {{ isCustodySelected ? t('treasury.addMoneyCustody') : t('treasury.addMoney') }}
-            </button>
-            <button
+            </Button>
+            <Button
               v-if="isAdmin && selectedTreasury && !selectedTreasury.deletedAt"
-              class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100 sm:w-auto"
+              variant="secondary"
+              class="w-full rounded-lg px-4 py-2 text-sm font-medium sm:w-auto"
               @click="openTransferModal"
             >
               💸 {{ t('treasury.transferFunds') }}
-            </button>
-            <button
+            </Button>
+            <ShadcnButton variant="outline" size="native"
               v-if="selectedTreasury && !selectedTreasury.deletedAt"
-              class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft sm:w-auto"
+              class="w-full rounded-lg border border-gray-200 dark:border-white/20 bg-white dark:bg-white/10 px-4 py-2 text-sm font-medium theme-text-secondary dark:text-slate-300 transition hover:theme-hover-soft sm:w-auto"
               :disabled="!selectedTreasury"
               @click="openEditModal(selectedTreasury)"
             >
               {{ t('treasury.edit') }}
-            </button>
-            <button
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               v-if="selectedTreasury && !selectedTreasury.deletedAt"
-              class="w-full rounded-lg border border-amber-200 px-4 py-2 text-sm font-medium text-amber-700 transition hover:bg-amber-50 sm:w-auto"
+              class="w-full rounded-lg border border-amber-200 dark:border-amber-500/30 px-4 py-2 text-sm font-medium text-amber-700 dark:text-amber-400 transition hover:bg-amber-50 dark:hover:bg-white/10 sm:w-auto"
               :disabled="!selectedTreasury"
               @click="archiveSelectedTreasury"
             >
               {{ t('treasury.archive') }}
-            </button>
-            <button
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               v-if="selectedTreasury && selectedTreasury.deletedAt"
-              class="w-full rounded-lg border border-emerald-200 px-4 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 sm:w-auto"
+              class="w-full rounded-lg border border-emerald-200 dark:border-emerald-500/30 px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-50 dark:hover:bg-white/10 sm:w-auto"
               :disabled="!selectedTreasury"
               @click="restoreSelectedTreasury"
             >
               {{ t('treasury.unarchive') }}
-            </button>
-            <button
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               v-if="selectedTreasury && selectedTreasury.type === 'CUSTODY'"
-              class="w-full rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60 sm:w-auto"
+              class="w-full rounded-lg border border-red-200 dark:border-red-500/30 px-4 py-2 text-sm font-medium text-red-700 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-white/10 disabled:opacity-60 sm:w-auto"
               :disabled="purging"
               @click="purgeSelectedTreasury"
             >
               🗑 {{ purging ? t('treasury.purging') : t('treasury.purge') }}
-            </button>
+            </ShadcnButton>
           </div>
         </div>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <div class="rounded-2xl border border-gray-100 p-3 shadow-sm theme-surface sm:p-4">
+        <div class="rounded-2xl border border-gray-100 dark:border-white/20 bg-white/80 dark:bg-white/5 p-3 shadow-sm theme-surface sm:p-4">
           <p class="text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.balance') }}</p>
           <p
             class="mt-2 text-2xl font-semibold sm:text-3xl"
-            :class="Number(store.summary.balance) < 0 ? 'text-red-600' : 'text-indigo-700'"
+            :class="Number(store.summary.balance) < 0 ? 'text-red-600 dark:text-red-400' : 'text-indigo-700 dark:text-indigo-400'"
           >
             {{ formatCurrency(store.summary.balance) }}
           </p>
         </div>
-        <div class="rounded-2xl border border-gray-100 p-3 shadow-sm theme-surface sm:p-4">
+        <div class="rounded-2xl border border-gray-100 dark:border-white/20 bg-white/80 dark:bg-white/5 p-3 shadow-sm theme-surface sm:p-4">
           <p class="text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.last30dIn') }}</p>
-          <p class="mt-2 text-2xl font-semibold text-emerald-700 sm:text-3xl">{{ formatCurrency(store.summary.last30dIn) }}</p>
+          <p class="mt-2 text-2xl font-semibold text-emerald-700 dark:text-emerald-400 sm:text-3xl">{{ formatCurrency(store.summary.last30dIn) }}</p>
         </div>
-        <div class="rounded-2xl border border-gray-100 p-3 shadow-sm theme-surface sm:p-4">
+        <div class="rounded-2xl border border-gray-100 dark:border-white/20 bg-white/80 dark:bg-white/5 p-3 shadow-sm theme-surface sm:p-4">
           <p class="text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.last30dOut') }}</p>
-          <p class="mt-2 text-2xl font-semibold text-red-700 sm:text-3xl">{{ formatCurrency(store.summary.last30dOut) }}</p>
+          <p class="mt-2 text-2xl font-semibold text-red-700 dark:text-red-400 sm:text-3xl">{{ formatCurrency(store.summary.last30dOut) }}</p>
         </div>
       </div>
 
       <div class="rounded-2xl border border-gray-100 bg-white/80 shadow-lg shadow-slate-200/50 theme-surface">
-        <div class="border-b border-gray-100 px-3 py-3 sm:px-4">
+        <div class="border-b border-gray-100 dark:border-white/20 px-3 py-3 sm:px-4">
           <div class="flex flex-col gap-4">
             <div class="flex flex-col gap-1">
               <p class="text-sm font-semibold theme-text-primary">{{ t('treasury.ledgerTitle') }}</p>
@@ -206,15 +207,15 @@
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div class="sm:col-span-2 xl:col-span-1">
                 <label class="mb-1 block text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.dateFrom') }}</label>
-                <DateField v-model="filters.startDate" @update:modelValue="applyFilters" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
+                <DateField v-model="filters.startDate" @update:modelValue="applyFilters" class="w-full rounded-xl border border-gray-200 dark:border-white/20 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
               </div>
               <div class="sm:col-span-2 xl:col-span-1">
                 <label class="mb-1 block text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.dateTo') }}</label>
-                <DateField v-model="filters.endDate" @update:modelValue="applyFilters" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
+                <DateField v-model="filters.endDate" @update:modelValue="applyFilters" class="w-full rounded-xl border border-gray-200 dark:border-white/20 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
               </div>
               <div class="sm:col-span-2 xl:col-span-1">
                 <label class="mb-1 block text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.type') }}</label>
-                <select v-model="filters.type" @change="applyFilters" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none theme-input-focus">
+                <select v-model="filters.type" @change="applyFilters" class="w-full rounded-xl border border-gray-200 dark:border-white/20 px-3 py-2 text-sm focus:outline-none theme-input-focus">
                   <option value="">{{ t('labels.all') }}</option>
                   <option value="DEPOSIT">{{ t('treasury.types.deposit') }}</option>
                   <option value="PAYMENT">{{ t('treasury.types.payment') }}</option>
@@ -224,7 +225,7 @@
               </div>
               <div class="sm:col-span-2 xl:col-span-1">
                 <label class="mb-1 block text-xs font-semibold uppercase tracking-wide theme-text-secondary">{{ t('treasury.amount') }}</label>
-                <input v-model="filters.amount" @input="debouncedApply" type="number" step="0.01" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
+                <input v-model="filters.amount" @input="debouncedApply" type="number" step="0.01" class="w-full rounded-xl border border-gray-200 dark:border-white/20 px-3 py-2 text-sm focus:outline-none theme-input-focus" />
               </div>
             </div>
 
@@ -236,27 +237,27 @@
                   type="text"
                   @input="debouncedApply"
                   @keyup.enter="applyFilters"
-                  class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none theme-input-focus"
+                  class="w-full rounded-xl border border-gray-200 dark:border-white/20 px-3 py-2 text-sm focus:outline-none theme-input-focus"
                   :placeholder="t('treasury.searchPlaceholder')"
                 />
               </div>
               <div class="flex flex-col gap-2 sm:flex-row md:shrink-0">
-                <button class="w-full rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 sm:w-auto" @click="applyFilters">
+                <ShadcnButton variant="outline" size="native" class="w-full rounded-xl bg-indigo-600 dark:bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 sm:w-auto" @click="applyFilters">
                   {{ t('labels.search') }}
-                </button>
-                <button class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft sm:w-auto" @click="resetFilters">
+                </ShadcnButton>
+                <ShadcnButton variant="outline" size="native" class="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-white dark:bg-white/10 px-4 py-2 text-sm font-medium theme-text-secondary dark:text-slate-300 transition hover:theme-hover-soft sm:w-auto" @click="resetFilters">
                   {{ t('labels.reset') }}
-                </button>
+                </ShadcnButton>
               </div>
             </div>
           </div>
         </div>
 
         <div v-if="loading" class="px-6 py-12 text-center text-sm theme-text-secondary">{{ t('labels.loading') }}</div>
-        <div v-else-if="error" class="px-6 py-12 text-center text-sm text-red-600">{{ error }}</div>
+        <div v-else-if="error" class="px-6 py-12 text-center text-sm text-red-600 dark:text-red-400">{{ error }}</div>
         <div v-else-if="!visibleTransactions.length" class="px-6 py-12 text-center text-sm theme-text-secondary">{{ t('treasury.noTransactions') }}</div>
         <div v-else>
-          <table v-app-table class="app-table divide-y divide-gray-100">
+          <table v-app-table class="app-table divide-y divide-gray-100 dark:divide-slate-700">
             <colgroup>
               <col style="width: 11%" />
               <col style="width: 9%" />
@@ -268,7 +269,7 @@
               <col style="width: 15%" />
               <col style="width: 7%" />
             </colgroup>
-            <thead class="bg-slate-50">
+            <thead style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
               <tr>
                 <th data-col="subtitle" :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider theme-text-secondary cursor-pointer select-none hover:opacity-80', isRTL ? 'text-right' : 'text-left']" @click="toggleSortOrder">
                   <span class="inline-flex items-center gap-1">
@@ -276,7 +277,7 @@
                     <SortIcon :active="true" :dir="sortOrder" />
                   </span>
                 </th>
-                <th :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider text-amber-600', isRTL ? 'text-right' : 'text-left']">{{ isRTL ? 'ت. التسوية' : 'Settlement' }}</th>
+                <th :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400', isRTL ? 'text-right' : 'text-left']">{{ isRTL ? 'ت. التسوية' : 'Settlement' }}</th>
                 <th :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider theme-text-secondary', isRTL ? 'text-right' : 'text-left']">{{ t('treasury.type') }}</th>
                 <th :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider theme-text-secondary', isRTL ? 'text-right' : 'text-left']">{{ t('treasury.source') }}</th>
                 <th data-col="title" :class="['px-4 py-3 text-xs font-medium uppercase tracking-wider theme-text-secondary', isRTL ? 'text-right' : 'text-left']">{{ t('treasury.description') }}</th>
@@ -286,12 +287,12 @@
                 <th class="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider theme-text-secondary">{{ isRTL ? 'إجراءات' : 'Actions' }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100 bg-white/70">
+            <tbody class="divide-y divide-gray-100 dark:divide-slate-700 theme-card">
               <template v-for="tx in visibleTransactions" :key="tx.id">
               <tr
                 :data-focus-id="tx.id"
                 class="transition hover:theme-hover-soft cursor-pointer"
-                :class="expandedTxId === tx.id ? 'bg-indigo-50/40' : ''"
+                :class="isTransactionPending(tx) ? 'pending-approval-row' : (expandedTxId === tx.id ? 'bg-indigo-50/40 dark:bg-indigo-900/20' : '')"
                 @click="toggleExpand(tx)"
               >
                 <!-- القائمة مترتبة بتاريخ العملية، فنعرضه هو، ووقت الإدخال تحته -->
@@ -311,6 +312,12 @@
                   <span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="badgeClass(tx.type)">
                     {{ txTypeLabel(tx.type) }}
                   </span>
+                  <span
+                    v-if="approvalBadge(tx)"
+                    class="ms-2 inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium"
+                    :class="approvalBadge(tx).className"
+                    :title="approvalBadge(tx).title"
+                  >{{ approvalBadge(tx).label }}</span>
                 </td>
                 <td class="px-4 py-3 text-sm">
                   <span v-if="tx.refType === 'TRANSFER' && tx.type === 'DEPOSIT'" class="font-medium text-emerald-700">
@@ -347,17 +354,20 @@
                 </td>
                 <td class="px-4 py-3 text-center" @click.stop>
                   <div v-if="rowEditKind(tx)" class="flex items-center justify-center gap-1.5">
-                    <button type="button" class="theme-text" :title="t('labels.edit')" @click="editRow(tx)">
+                    <ShadcnButton variant="outline" size="native" type="button" class="theme-text" :disabled="isTransactionPending(tx)" :title="isTransactionPending(tx) ? transactionPendingExplanation() : t('labels.edit')" @click="editRow(tx)">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                       </svg>
-                    </button>
-                    <button type="button" class="text-red-600" :title="t('labels.delete')" @click="deleteRow(tx)">
+                    </ShadcnButton>
+                    <ShadcnButton variant="outline" size="native" type="button" class="text-red-600" :disabled="isTransactionPending(tx)" :title="isTransactionPending(tx) ? transactionPendingExplanation() : t('labels.delete')" @click="deleteRow(tx)">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                       </svg>
-                    </button>
+                    </ShadcnButton>
                   </div>
+                  <span v-else-if="isTransactionPending(tx)" class="text-xs theme-text-secondary" :title="transactionPendingExplanation()">
+                    {{ transactionPendingExplanation() }}
+                  </span>
                   <span v-else class="text-xs text-slate-300" :title="isRTL ? 'بتتعدل من صفحة المدفوعات' : 'Managed from the payments page'">—</span>
                 </td>
               </tr>
@@ -462,7 +472,7 @@
     <div class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
         <h3 class="text-lg font-semibold theme-text-primary">{{ modalMode === 'create' ? t('treasury.create') : t('treasury.edit') }}</h3>
-        <button class="theme-caption transition hover:theme-text-secondary" @click="closeModal">×</button>
+        <ShadcnButton variant="outline" size="native" class="theme-caption transition hover:theme-text-secondary" @click="closeModal">×</ShadcnButton>
       </div>
       <form class="mt-4 space-y-4" @submit.prevent="saveTreasury">
         <div>
@@ -477,15 +487,15 @@
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeModal">{{ t('labels.cancel') }}</button>
-          <button type="submit" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('labels.save') }}</button>
+          <ShadcnButton variant="outline" size="native" type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeModal">{{ t('labels.cancel') }}</ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="submit" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('labels.save') }}</ShadcnButton>
         </div>
       </form>
     </div>
   </div>
 
   <div v-if="showDeposit" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="closeDepositModal">
-    <div class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
+    <div v-modal-focus="{ onEscape: closeDepositModal }" class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
       <div class="border-b border-gray-100 pb-3">
         <h3 class="text-lg font-semibold theme-text-primary">{{ isCustodySelected ? t('treasury.addMoneyCustody') : t('treasury.addMoney') }}</h3>
         <p class="mt-1 text-xs theme-text-secondary">{{ isCustodySelected ? t('treasury.custodyDepositHint') : t('treasury.mainDepositHint') }}</p>
@@ -531,7 +541,7 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium theme-text-secondary">{{ t('treasury.date') }}</label>
-          <DateField v-model="depositForm.date" />
+          <DateField v-model="depositForm.date" :default-to-today="true" />
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium theme-text-secondary">{{ t('treasury.settlementDate') }}</label>
@@ -561,18 +571,18 @@
           {{ depositError }}
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeDepositModal">{{ t('labels.cancel') }}</button>
-          <button type="submit" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('treasury.add') }}</button>
+          <ShadcnButton variant="outline" size="native" type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeDepositModal">{{ t('labels.cancel') }}</ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="submit" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('treasury.add') }}</ShadcnButton>
         </div>
       </form>
     </div>
   </div>
 
   <div v-if="showTransfer" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="closeTransferModal">
-    <div class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
+    <div v-modal-focus="{ onEscape: closeTransferModal }" class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
         <h3 class="text-lg font-semibold theme-text-primary">{{ t('treasury.transferTitle') }}</h3>
-        <button class="theme-caption transition hover:theme-text-secondary" @click="closeTransferModal">×</button>
+        <ShadcnButton variant="outline" size="native" class="theme-caption transition hover:theme-text-secondary" @click="closeTransferModal">×</ShadcnButton>
       </div>
       <form class="mt-4 space-y-4" @submit.prevent="executeTransfer">
         <div>
@@ -607,8 +617,8 @@
           {{ transferError }}
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeTransferModal">{{ t('labels.cancel') }}</button>
-          <button type="submit" :disabled="transferSubmitting" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('treasury.transferSubmit') }}</button>
+          <ShadcnButton variant="outline" size="native" type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeTransferModal">{{ t('labels.cancel') }}</ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="submit" :disabled="transferSubmitting" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button">{{ t('treasury.transferSubmit') }}</ShadcnButton>
         </div>
       </form>
     </div>
@@ -616,13 +626,13 @@
 
   <!-- Edit a direct deposit / transfer from the ledger -->
   <div v-if="movementForm.open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="closeMovementModal">
-    <div class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm" :dir="isRTL ? 'rtl' : 'ltr'">
+    <div v-modal-focus="{ onEscape: closeMovementModal }" class="w-full max-w-md rounded-2xl border border-gray-100 bg-white/90 p-5 shadow-2xl shadow-slate-900/10 backdrop-blur-sm" :dir="isRTL ? 'rtl' : 'ltr'">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
         <div>
           <h3 class="text-lg font-semibold theme-text-primary">{{ isRTL ? 'تعديل' : 'Edit' }} {{ refTypeLabel(movementForm.refType) }}</h3>
           <p v-if="movementForm.refType === 'TRANSFER'" class="mt-1 text-xs theme-text-secondary">{{ isRTL ? 'التعديل بيتطبق على الخزينتين (المحوِّل والمحوَّل له).' : 'Applies to both treasuries of the transfer.' }}</p>
         </div>
-        <button class="theme-caption transition hover:theme-text-secondary" @click="closeMovementModal">×</button>
+        <ShadcnButton variant="outline" size="native" class="theme-caption transition hover:theme-text-secondary" @click="closeMovementModal">×</ShadcnButton>
       </div>
       <form class="mt-4 space-y-4" @submit.prevent="saveMovement">
         <div>
@@ -643,8 +653,8 @@
         </div>
         <div v-if="movementForm.error" class="rounded-lg bg-red-50 p-3 text-xs font-medium text-red-600">{{ movementForm.error }}</div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeMovementModal">{{ t('labels.cancel') }}</button>
-          <button type="submit" :disabled="movementForm.saving" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button disabled:opacity-60">{{ t('labels.save') }}</button>
+          <ShadcnButton variant="outline" size="native" type="button" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium theme-text-secondary transition hover:theme-hover-soft" @click="closeMovementModal">{{ t('labels.cancel') }}</ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="submit" :disabled="movementForm.saving" class="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition theme-button disabled:opacity-60">{{ t('labels.save') }}</ShadcnButton>
         </div>
       </form>
     </div>
@@ -662,17 +672,20 @@ import DateField from '@/components/shared/DateField.vue'
 import Pagination from '@/components/shared/Pagination.vue'
 import SortIcon from '@/components/shared/SortIcon.vue'
 import ActionButton from '@/components/shared/ActionButton.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { ArrowPathIcon, MagnifyingGlassIcon, PencilSquareIcon } from '@acme/icon-packs/legacy'
 import { useRealtime } from '@/composables/useRealtime'
 import { debounce } from '@/utils/debounce'
 import { transferBetweenTreasuries, getExpense, getTreasuryPurgePreview, updateTreasuryMovement, deleteTreasuryMovement, deleteExpense } from '@/api'
 import { playNotificationSound } from '@/utils/notificationSound'
+import { getTodayISO, formatToISODate } from '@/utils/dateUtils'
 import { isPendingApproval, pendingApprovalToast } from '@/utils/approval'
 
 export default {
   name: 'TreasuryDashboard',
   emits: ['navigateReport', 'navigateStatement'],
-  components: { DateField, Pagination, SortIcon, ActionButton, MagnifyingGlassIcon },
+  components: { DateField, Pagination, SortIcon, ActionButton, Button, Input, MagnifyingGlassIcon },
   setup() {
     const { t, locale } = useI18n()
     const { user } = useAuth()
@@ -692,6 +705,19 @@ export default {
           if (isCurrentTreasury) {
             playNotificationSound()
           }
+        }
+      }, 300),
+    })
+
+    useRealtime({
+      channel: 'approvals',
+      events: ['approval_completed', 'approval_rejected'],
+      handler: debounce((eventName, data) => {
+        if (
+          (eventName === 'approval_completed' || eventName === 'approval_rejected') &&
+          data?.module === 'TREASURY_TRANSACTION'
+        ) {
+          store.fetchTransactions()
         }
       }, 300),
     })
@@ -850,10 +876,22 @@ export default {
       if (refType === 'EXPENSE' && tx.refId) return 'expense'
       return null
     }
+    const isTransactionPending = (tx) => tx?.approvalStatus?.status === 'PENDING'
+    const transactionPendingExplanation = () => t('payments.editDisabledPending')
+    const approvalBadge = (tx) => {
+      const approval = tx?.approvalStatus
+      if (approval?.status !== 'PENDING') return null
+      const isDelete = approval.action === 'DELETE'
+      return {
+        label: t(isDelete ? 'expenses.approval.pendingDelete' : 'expenses.approval.pendingUpdate'),
+        className: 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+        title: transactionPendingExplanation()
+      }
+    }
     const toDateInput = (value) => {
       if (!value) return ''
       const d = new Date(value)
-      return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10)
+      return isNaN(d.getTime()) ? '' : formatToISODate(d)
     }
     const movementForm = reactive({ open: false, id: null, refType: '', amount: 0, description: '', originalDescription: '', date: '', settlementDate: '', saving: false, error: '' })
     const toast = (message, type = 'error') => { if (window.$toast) window.$toast(message, type, 5000) }
@@ -1122,7 +1160,7 @@ export default {
       if (!canDeposit.value) return
       depositForm.amount = 0
       depositForm.description = ''
-      depositForm.date = new Date().toISOString().slice(0, 10)
+      depositForm.date = getTodayISO()
       depositForm.settlementDate = ''
       // Default: prefer a MAIN treasury as source, fall back to first available
       const defaultSource = mainTreasuries.value.find(t => t.type === 'MAIN') ?? mainTreasuries.value[0]
@@ -1228,7 +1266,7 @@ export default {
         transferForm.description = ''
       }
       transferForm.amount = 0
-      transferForm.date = new Date().toISOString().slice(0, 10)
+      transferForm.date = getTodayISO()
       transferError.value = ''
       showTransfer.value = true
     }
@@ -1440,6 +1478,9 @@ export default {
       formatSource,
       navigateToSource,
       rowEditKind,
+      isTransactionPending,
+      transactionPendingExplanation,
+      approvalBadge,
       editRow,
       deleteRow,
       movementForm,

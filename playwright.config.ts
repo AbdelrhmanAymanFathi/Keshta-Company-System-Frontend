@@ -1,4 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const backendDir = resolve(__dirname, '../equipment-search');
+const testEnvPath = resolve(backendDir, '.env.test');
+for (const line of readFileSync(testEnvPath, 'utf8').split(/\r?\n/)) {
+  const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+  if (!match || process.env[match[1]] !== undefined) continue;
+  process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
+}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -9,7 +19,7 @@ export default defineConfig({
   workers: 1, // Run E2E tests sequentially to avoid database transaction conflicts
   reporter: 'html',
   use: {
-    baseURL: 'http://127.0.0.1:8081',
+    baseURL: 'http://127.0.0.1:18765',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -19,20 +29,25 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  // Spin up frontend and backend servers automatically before running E2E tests
   webServer: [
     {
       command: 'npm run dev:test',
-      url: 'http://127.0.0.1:3001/ping',
-      cwd: '../accounting',
+      url: 'http://127.0.0.1:18766/ping',
+      cwd: backendDir,
       timeout: 240000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
+      env: {
+        ...process.env,
+        PORT: '18766',
+        CORS_ORIGIN: 'http://127.0.0.1:18765',
+      },
     },
     {
-      command: 'npm run serve -- --port 8081',
-      url: 'http://127.0.0.1:8081',
+      command: 'VITE_DEV_API_PROXY=http://127.0.0.1:18766 npm run serve -- --host 127.0.0.1 --port 18765',
+      url: 'http://127.0.0.1:18765',
+      cwd: __dirname,
       timeout: 240000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
   ],
 });

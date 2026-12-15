@@ -37,7 +37,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <button
+          <ShadcnButton variant="outline" size="native"
             type="button"
             @click="execute"
             :disabled="executing"
@@ -46,15 +46,15 @@
             <ArrowPathIcon v-if="executing" class="h-4 w-4 animate-spin" />
             <MagnifyingGlassIcon v-else class="h-4 w-4" />
             {{ $t('labels.search') }}
-          </button>
-          <button
+          </ShadcnButton>
+          <ShadcnButton variant="outline" size="native"
             type="button"
             @click="clear"
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 py-2.5 text-sm font-medium theme-text-secondary backdrop-blur-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 theme-input-focus"
           >
             <ArrowUturnLeftIcon class="h-4 w-4" />
             {{ $t('labels.clear') }}
-          </button>
+          </ShadcnButton>
         </div>
       </div>
     </header>
@@ -125,7 +125,7 @@
             v-else-if="isEquipmentTypeParam(p)"
             class="flex flex-col gap-2 sm:flex-row"
           >
-            <button
+            <ShadcnButton variant="outline" size="native"
               type="button"
               @click="values[p.name] = ''"
               :class="[
@@ -134,8 +134,8 @@
               ]"
             >
               {{ $t('equipmentLog.all') }}
-            </button>
-            <button
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               type="button"
               @click="values[p.name] = 'false'"
               :class="[
@@ -144,8 +144,8 @@
               ]"
             >
               {{ $t('equipmentLog.companyOwned') }}
-            </button>
-            <button
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               type="button"
               @click="values[p.name] = 'true'"
               :class="[
@@ -154,7 +154,7 @@
               ]"
             >
               {{ $t('equipmentLog.externalRented') }}
-            </button>
+            </ShadcnButton>
           </div>
 
           <div
@@ -180,27 +180,7 @@
             @mousedown="activeDropdown = p.name"
           >
             <div
-              v-if="paramLoading[p.name]"
-              class="flex items-center gap-2 py-2 text-xs theme-text-muted"
-            >
-              <ArrowPathIcon class="h-3.5 w-3.5 animate-spin theme-text" />
-              {{ $t('reports.loadingOptions') || $t('labels.loading') }}
-            </div>
-            <SearchDropdown
-              v-else-if="!paramDependencies[p.name] || (paramDependencies[p.name] && paramDependencies[p.name].every(dep => values[dep]))"
-              :modelValue="selectedLabels[p.name] || ''"
-              :items="paramOptions[p.name] || []"
-              :allItems="paramOptions[p.name] || []"
-              :placeholder="$t('placeholders.search')"
-              itemKey="id"
-              itemLabel="label"
-              :inputClass="inputClass"
-              @update:modelValue="q => onOptionSearch(p.name, q)"
-              @select="item => onSelectOptionGeneric(p, item)"
-            />
-
-            <div
-              v-else
+              v-if="paramDependencies[p.name] && !paramDependencies[p.name].every(dep => values[dep])"
               :class="[inputClass, 'flex items-center gap-2 bg-slate-100/80 theme-text-muted']"
             >
               <InformationCircleIcon class="h-4 w-4 shrink-0 theme-text" />
@@ -221,36 +201,63 @@
                 {{ locale === 'ar' ? ' أولاً' : ' first' }}
               </span>
             </div>
+
+            <!--
+              Keep the search input mounted while options load. Swapping it for a
+              loading placeholder destroys the focused <input>, so the user loses
+              focus after every keystroke. The spinner is rendered as an overlay
+              instead, and the dropdown stays open with its current results.
+            -->
+            <div v-else class="relative">
+              <SearchDropdown
+                :modelValue="selectedLabels[p.name] || ''"
+                :items="paramOptions[p.name] || []"
+                :allItems="paramOptions[p.name] || []"
+                :placeholder="$t('placeholders.search')"
+                itemKey="id"
+                itemLabel="label"
+                :inputClass="inputClass"
+                @update:modelValue="q => onOptionSearch(p.name, q)"
+                @select="item => onSelectOptionGeneric(p, item)"
+              />
+              <span
+                v-if="paramLoading[p.name]"
+                class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 theme-text-muted"
+                :aria-label="$t('reports.loadingOptions') || $t('labels.loading')"
+              >
+                <ArrowPathIcon class="h-4 w-4 animate-spin" />
+              </span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="relative z-10 rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/40">
-      <div class="flex flex-col gap-3 rounded-t-2xl border-b border-slate-100 bg-slate-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+    <section class="relative z-10 rounded-2xl border border-slate-200/80 theme-card shadow-lg shadow-slate-200/40">
+      <div class="flex flex-col gap-3 rounded-t-2xl border-b border-slate-100 dark:border-white/10 theme-surface p-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4" style="background-color: var(--theme-surface-bg)">
         <div class="flex flex-wrap items-center gap-2">
           <TableCellsIcon class="h-5 w-5 theme-text" />
           <span class="text-sm font-semibold theme-text-primary">{{ locale === 'ar' ? 'النتائج' : 'Results' }}</span>
           <span v-if="hasResults && !executing" class="inline-flex items-center rounded-full theme-icon-bg px-2.5 py-0.5 text-xs font-medium theme-accent-muted">
             {{ dataRowCount }} {{ locale === 'ar' ? 'صف' : 'rows' }}
           </span>
-          <span v-if="columns.length && !executing" class="inline-flex items-center rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium theme-text-secondary">
+          <span v-if="columns.length && !executing" class="inline-flex items-center rounded-full bg-slate-200/80 dark:bg-white/10 px-2.5 py-0.5 text-xs font-medium theme-text-secondary">
             {{ columns.length }} {{ locale === 'ar' ? 'عمود' : 'cols' }}
           </span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" @click="downloadCsv" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--csv" :title="$t('reports.downloadCsv') || 'CSV'">
+          <ShadcnButton variant="outline" size="native" type="button" @click="downloadCsv" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--csv" :title="$t('reports.downloadCsv') || 'CSV'">
             <DocumentTextIcon class="h-4 w-4" />
             <span class="hidden sm:inline">{{ exportingFormat === 'csv' ? ($t('labels.loading') || '...') : 'CSV' }}</span>
-          </button>
-          <button type="button" @click="downloadXlsx" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--xlsx" :title="$t('reports.downloadExcel') || 'Excel'">
+          </ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="button" @click="downloadXlsx" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--xlsx" :title="$t('reports.downloadExcel') || 'Excel'">
             <TableCellsIcon class="h-4 w-4" />
             <span class="hidden sm:inline">{{ exportingFormat === 'xlsx' ? ($t('labels.loading') || '...') : 'Excel' }}</span>
-          </button>
-          <button type="button" @click="downloadPdf" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--pdf" :title="$t('reports.downloadPdf') || 'PDF'">
+          </ShadcnButton>
+          <ShadcnButton variant="outline" size="native" type="button" @click="downloadPdf" :disabled="!report || !hasExportableRows || !!exportingFormat" class="report-export-btn report-export-btn--pdf" :title="$t('reports.downloadPdf') || 'PDF'">
             <DocumentArrowDownIcon class="h-4 w-4" />
             <span class="hidden sm:inline">{{ exportingFormat === 'pdf' ? ($t('labels.loading') || '...') : 'PDF' }}</span>
-          </button>
+          </ShadcnButton>
         </div>
       </div>
       <div class="p-4 sm:p-6">
@@ -300,7 +307,7 @@
         <p class="text-sm font-medium theme-text-muted">{{ $t('labels.loading') }}</p>
       </div>
 
-      <div v-else class="rounded-xl border border-slate-200/80">
+      <div v-else class="theme-card rounded-xl border border-slate-200/80">
         <table v-app-table class="app-table report-table">
           <thead>
             <tr>
@@ -326,9 +333,9 @@
           <tbody>
             <tr v-if="!(tableData && tableData.length)">
               <td :colspan="(columns && columns.length) || 1" class="px-6 py-16 text-center">
-                <div class="mx-auto flex max-w-sm flex-col items-center gap-3">
-                  <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 theme-caption">
-                    <TableCellsIcon class="h-7 w-7" />
+                  <div class="mx-auto flex max-w-sm flex-col items-center gap-3">
+                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/10 theme-caption">
+                      <TableCellsIcon class="h-7 w-7" />
                   </div>
                   <p class="text-sm font-medium theme-text-secondary">
                     {{ $t('reports.noResults') || 'No results' }}
@@ -369,7 +376,7 @@
 </template>
 
 <script>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getReportDef, executeReport, getReportParamOptions } from '@/api'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
@@ -904,7 +911,21 @@ export default {
       }
     }
 
-    async function loadOptions(paramName, q = '') {
+    // One debounce timer + one "latest request" token per filter, so typing
+    // cannot fire a request for every character or let a slow, stale response
+    // overwrite the results of the newest query.
+    const optionSearchTimers = new Map()
+    const optionRequestSeq = new Map()
+
+    function nextOptionRequest(paramName) {
+      const seq = (optionRequestSeq.get(paramName) || 0) + 1
+      optionRequestSeq.set(paramName, seq)
+      return seq
+    }
+
+    async function loadOptions(paramName, q = '', requestSeq = null) {
+      const seq = requestSeq ?? nextOptionRequest(paramName)
+
       paramLoading.value[paramName] = true
 
       try {
@@ -927,6 +948,8 @@ export default {
 
         const res = await getReportParamOptions(props.reportId, paramName, queryObj)
 
+        if (optionRequestSeq.get(paramName) !== seq) return
+
         const items = Array.isArray(res.data || res)
           ? (res.data || res).map((it, idx) => ({
               id: it.id ?? it.value ?? it.key ?? idx,
@@ -936,10 +959,13 @@ export default {
 
         paramOptions.value[paramName] = items
       } catch (err) {
+        if (optionRequestSeq.get(paramName) !== seq) return
         console.error('Failed to load options for', paramName, err)
         paramOptions.value[paramName] = []
       } finally {
-        paramLoading.value[paramName] = false
+        if (optionRequestSeq.get(paramName) === seq) {
+          paramLoading.value[paramName] = false
+        }
       }
     }
 
@@ -954,8 +980,21 @@ export default {
         }
       }
 
-      loadOptions(paramName, q)
+      // Invalidate any in-flight request immediately, then wait for the user to
+      // pause before asking the API for the filtered options.
+      const seq = nextOptionRequest(paramName)
+
+      clearTimeout(optionSearchTimers.get(paramName))
+      optionSearchTimers.set(paramName, setTimeout(() => {
+        optionSearchTimers.delete(paramName)
+        loadOptions(paramName, q, seq)
+      }, 350))
     }
+
+    onBeforeUnmount(() => {
+      optionSearchTimers.forEach((timer) => clearTimeout(timer))
+      optionSearchTimers.clear()
+    })
 
     function onSelectOptionGeneric(p, item) {
       if (!p) return

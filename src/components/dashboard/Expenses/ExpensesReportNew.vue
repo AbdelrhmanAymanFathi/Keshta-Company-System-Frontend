@@ -2,38 +2,38 @@
   <div class="space-y-6">
     <PageHeader :title="$t('expenses.reportTitle')" :subtitle="$t('expenses.reportDescription')">
       <div class="flex flex-wrap items-center gap-2">
-        <button @click="refresh" :disabled="loading"
+        <ShadcnButton variant="outline" size="native" @click="refresh" :disabled="loading"
                 class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium theme-text-primary transition-colors hover:bg-slate-50 disabled:opacity-50 sm:px-4 sm:py-2 shadow-2xs">
           {{ $t('labels.refresh') }}
-        </button>
-        <button @click="downloadReport('xlsx')" :disabled="downloading"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="downloadReport('xlsx')" :disabled="downloading"
                 class="inline-flex items-center gap-1.5 rounded-xl theme-button px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium shadow-2xs transition-colors disabled:opacity-50">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14"/>
           </svg>
           Excel
-        </button>
-        <button @click="downloadReport('csv')" :disabled="downloading"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="downloadReport('csv')" :disabled="downloading"
                 class="inline-flex items-center gap-1.5 rounded-xl theme-button px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium shadow-2xs transition-colors disabled:opacity-50">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14"/>
           </svg>
           CSV
-        </button>
-        <button @click="downloadReport('pdf')" :disabled="downloading"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="downloadReport('pdf')" :disabled="downloading"
                 class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium shadow-2xs transition-colors disabled:opacity-50">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14"/>
           </svg>
           PDF
-        </button>
+        </ShadcnButton>
       </div>
     </PageHeader>
 
     <!-- Filters Section -->
-    <div class="bg-white rounded-lg shadow p-4 space-y-4">
+    <div class="app-filter-panel bg-white rounded-lg shadow p-4 space-y-4">
       <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Start Date -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.startDate') }}</label>
@@ -165,20 +165,20 @@
         </div>
       </div>
 
-      <div class="flex gap-2">
-        <button 
+      <div class="app-filter-actions flex gap-2">
+        <ShadcnButton variant="outline" size="native"
           @click="loadReport"
           :disabled="loading"
           class="px-4 py-2 theme-button rounded-lg transition-colors disabled:opacity-50 text-sm font-medium"
         >
           {{ $t('labels.search') }}
-        </button>
-        <button 
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native"
           @click="clearFilters"
           class="px-4 py-2 bg-gray-200 hover:bg-gray-300 theme-text-primary rounded-lg transition-colors text-sm font-medium"
         >
           {{ $t('labels.clear') }}
-        </button>
+        </ShadcnButton>
       </div>
     </div>
 
@@ -214,7 +214,7 @@
           <col style="width: 8%" />
           <col style="width: 10.5%" />
         </colgroup>
-        <thead class="bg-gray-50">
+        <thead style="background-color: var(--theme-surface-muted-bg); color: var(--theme-text-muted);">
           <tr>
             <th class="px-4 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">#</th>
             <th data-col="subtitle" class="px-4 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">

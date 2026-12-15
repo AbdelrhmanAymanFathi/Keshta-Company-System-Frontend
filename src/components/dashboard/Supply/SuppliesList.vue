@@ -12,9 +12,12 @@
     </div>
 
     <!-- Filters Section -->
-    <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-3 sm:p-5 space-y-4 shadow-lg shadow-slate-200/40">
-      <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <Card class="shadcn-ui border-slate-200/80 bg-white/95 shadow-lg shadow-slate-200/40">
+      <CardHeader class="pb-2">
+        <CardTitle class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</CardTitle>
+      </CardHeader>
+      <CardContent class="app-filter-panel space-y-4">
+        <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Start Date -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.startDate') }}</label>
@@ -110,144 +113,116 @@
             @select="(sel) => { filters.vehicleId = sel.id; filters.vehicleSearch = sel.plateNumber || sel.name }"
           />
         </div>
+
+        <!-- Crusher ticket -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.crusherTicket') }}</label>
+          <Input v-model="filters.crusherTicket" @keyup.enter="page = 1; loadSupplies()"
+            :placeholder="$t('labels.crusherTicketFilter')" class="w-full" />
+        </div>
+
+        <!-- Company ticket -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.companyTicket') }}</label>
+          <Input v-model="filters.companyTicket" @keyup.enter="page = 1; loadSupplies()"
+            :placeholder="$t('labels.companyTicketFilter')" class="w-full" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.ticketMatch') }}</label>
+          <select v-model="filters.ticketMatch" class="w-full px-3 py-2 border border-gray-300 rounded-md theme-card theme-text-primary text-sm">
+            <option value="contains">{{ $t('labels.ticketMatchContains') }}</option>
+            <option value="exact">{{ $t('labels.ticketMatchExact') }}</option>
+          </select>
+        </div>
+
+        <label class="flex items-center gap-2 min-h-[38px] text-sm theme-text-primary">
+          <input v-model="filters.duplicatesOnly" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
+          {{ $t('labels.duplicatesOnly') }}
+        </label>
       </div>
 
-      <div class="flex gap-2">
-        <button @click="page = 1; loadSupplies()" :disabled="loading"
-          class="px-3 py-1.5 sm:px-4 sm:py-2 theme-button rounded-xl transition-colors disabled:opacity-50 text-xs sm:text-sm font-medium shadow-sm ">
-          {{ $t('labels.search') }}
-        </button>
-        <button @click="clearFilters"
-          class="px-3 py-1.5 sm:px-4 sm:py-2 border border-slate-200 bg-white hover:bg-slate-50 theme-text-secondary rounded-xl transition-colors text-xs sm:text-sm font-medium">
-          {{ $t('labels.clear') }}
-        </button>
-      </div>
-    </div>
+        <div class="app-filter-actions flex gap-2">
+          <Button @click="page = 1; loadSupplies()" :disabled="loading" class="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium shadow-sm">
+            {{ $t('labels.search') }}
+          </Button>
+          <Button variant="outline" @click="clearFilters" class="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium">
+            {{ $t('labels.clear') }}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+
+    <p v-if="ticketFilterWarning" role="alert" class="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      {{ $t('labels.ticketFilterUnsupported') }}
+    </p>
 
     <!-- table -->
     <div class="app-table-card">
       <table v-app-table class="app-table divide-y divide-gray-200">
         <colgroup>
-          <col style="width: 2.5%" />
-          <col style="width: 6%" />
-          <col style="width: 6.5%" />
-          <col style="width: 8%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 6.5%" />
-          <col style="width: 6%" />
-          <col style="width: 6%" />
-          <col style="width: 5%" />
-          <col style="width: 5%" />
-          <col style="width: 4.5%" />
-          <col style="width: 4.5%" />
-          <col style="width: 6%" />
-          <col style="width: 4%" />
-          <col style="width: 6%" />
-          <col style="width: 5.5%" />
-          <col style="width: 6%" />
+          <col v-for="(col, ci) in visibleColumns" :key="ci" :style="`width: ${col.width || 'auto'}`" />
         </colgroup>
         <thead class="theme-table-thead-gradient">
           <tr>
             <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              #</th>
-            <th data-col="subtitle"
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap cursor-pointer select-none hover:theme-text-primary"
-              @click="sortBy('date')">
-              {{ $t('labels.date') }}
-              <SortIcon :active="sortField === 'date'" :dir="sortOrder" />
+              v-for="col in visibleColumns"
+              :key="col.key"
+              :class="col.thClass"
+              :data-col="col.dataCol || null"
+              @click="col.sortable ? sortBy(col.sortKey) : null">
+              {{ col.label }}
+              <SortIcon
+                v-if="col.sortable"
+                :active="sortField === col.sortKey"
+                :dir="sortOrder" />
             </th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.item') }}</th>
-             <th data-col="title"
-               class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-               {{ $t('labels.contractor') }}</th>
-             <th
-               class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-               {{ $t('labels.status') || 'Status' }}</th>
-             <th
-               class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-               {{ $t('labels.crusher') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.location') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.area') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.vehicle') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherTicket') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyTicket') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.companyCapacity') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.crusherCapacity') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 min-w-[160px] text-start text-xs font-semibold theme-text-secondary uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.unitPrice') }}
-            </th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.discount') }}</th>
-            <th data-col="amount"
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.total') }}</th>
-
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.notes') }}</th>
-            <th
-              class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              {{ $t('labels.actions') }}</th>
           </tr>
         </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
+        <tbody class="divide-y divide-gray-200 dark:divide-slate-700">
           <tr v-if="supplies.length > 0" style="display: none;"></tr>
           <tr v-for="(supply, idx) in supplies" :key="`supply-${supply.id}`" :data-focus-id="supply.id" :class="['theme-table-row-hover', { 'row-pending-review': supply.hasPendingApproval }]" @contextmenu.prevent="onRowContextMenu($event, supply)">
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ (page - 1) * pageSize + idx + 1 }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-accent-muted uppercase tracking-wider whitespace-nowrap">{{ formatDate(supply.date) }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ supply.item?.name || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">
-              {{ supply.contractor?.name || '-' }}
-            </td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium uppercase tracking-wider whitespace-nowrap">
-              <span v-if="supply.hasPendingApproval" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 block w-max">
-                {{ $t('labels.pendingReview') || 'Pending Review' }}
-              </span>
-              <span v-else class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-800 border border-green-200 block w-max">
-                {{ $t('labels.approved') || 'Approved' }}
-              </span>
-            </td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ supply.crusher?.name || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">{{ supply.location?.name || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">{{ getAreaName(supply) }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ supply.vehicle?.name || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">{{ supply.crusherTicket || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ supply.companyTicket || '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">{{ supply.companyCapacity ?? '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black uppercase tracking-wider whitespace-nowrap">{{ supply.crusherCapacity ?? '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 min-w-[160px] text-start text-sm font-semibold theme-accent-muted whitespace-nowrap">{{ formatCurrency(computeUnitPrice(supply)) }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-red-600 uppercase tracking-wider whitespace-nowrap">{{ supply.discount ?? '-' }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap">{{ formatCurrency(supply.total) }}</td>
-            <td class="px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary tracking-wider">
-              <div>{{ supply.notes || '-' }}</div>
-            </td>
-
-            <td class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap">
-              <RowActions :actions="rowActions(supply)" />
+            <td v-for="col in visibleColumns" :key="col.key" :class="col.tdClass">
+              <template v-if="col.key === '#'">{{ (page - 1) * pageSize + idx + 1 }}</template>
+              <template v-else-if="col.key === 'date'">{{ formatDate(supply.date) }}</template>
+              <template v-else-if="col.key === 'item'">{{ supply.item?.name || '-' }}</template>
+              <template v-else-if="col.key === 'contractor'">{{ supply.contractor?.name || '-' }}</template>
+              <template v-else-if="col.key === 'status'">
+                <StatusBadge
+                  :status="supply.hasPendingApproval ? 'pending' : 'approved'"
+                  :label="supply.hasPendingApproval ? ($t('labels.pendingReview') || 'Pending Review') : ($t('labels.approved') || 'Approved')" />
+              </template>
+              <template v-else-if="col.key === 'crusher'">{{ supply.crusher?.name || '-' }}</template>
+              <template v-else-if="col.key === 'location'">{{ supply.location?.name || '-' }}</template>
+              <template v-else-if="col.key === 'area'">{{ getAreaName(supply) }}</template>
+              <template v-else-if="col.key === 'vehicle'">{{ supply.vehicle?.name || '-' }}</template>
+              <template v-else-if="col.key === 'crusherTicket'">
+                <span>{{ supply.crusherTicket || '-' }}</span>
+                <span v-if="supply.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: supply.crusherTicketDuplicateCount }) }}
+                </span>
+              </template>
+              <template v-else-if="col.key === 'companyTicket'">
+                <span>{{ supply.companyTicket || '-' }}</span>
+                <span v-if="supply.companyTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: supply.companyTicketDuplicateCount }) }}
+                </span>
+              </template>
+              <template v-else-if="col.key === 'companyCapacity'">{{ supply.companyCapacity ?? '-' }}</template>
+              <template v-else-if="col.key === 'crusherCapacity'">{{ supply.crusherCapacity ?? '-' }}</template>
+              <template v-else-if="col.key === 'unitPrice'">{{ supply.unitPrice != null ? formatCurrency(supply.unitPrice) : '-' }}</template>
+              <template v-else-if="col.key === 'discount'">{{ supply.discount != null ? formatCurrency(supply.discount) : '-' }}</template>
+              <template v-else-if="col.key === 'total'">{{ formatCurrency(supply.total) }}</template>
+              <template v-else-if="col.key === 'notes'">
+                <div>{{ supply.notes || '-' }}</div>
+              </template>
+              <template v-else-if="col.key === 'actions'">
+                <RowActions :actions="rowActions(supply)" />
+              </template>
             </td>
           </tr>
           <tr v-if="supplies.length === 0">
-            <td class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap" :colspan="18">
+            <td class="px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap" :colspan="visibleColumns.length">
               {{ $t('supply.noExportsFound') || 'No exports found' }}
             </td>
           </tr>
@@ -277,190 +252,186 @@
       @click.stop>
       <div class="divide-y divide-slate-100">
         <!-- Edit Option -->
-        <button @click.stop="openEdit(contextMenu.item); closeContextMenu()"
+        <ShadcnButton variant="outline" size="native" @click.stop="openEdit(contextMenu.item); closeContextMenu()"
           :disabled="contextMenu.item?.hasPendingApproval"
           class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium theme-text-primary hover:theme-dashboard-bg-soft transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-left">
           <svg class="w-5 h-5 flex-shrink-0 theme-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
           <span>{{ $t('labels.edit') || 'Edit' }}</span>
-          <span v-if="contextMenu.item?.hasPendingApproval" class="text-[11px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full ml-auto">{{ isRTL ? 'قيد المراجعة' : 'Pending' }}</span>
-        </button>
+          <span v-if="contextMenu.item?.hasPendingApproval" class="text-[11px] font-bold bg-amber-50 dark:bg-amber-50/20 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full ml-auto">{{ isRTL ? 'قيد المراجعة' : 'Pending' }}</span>
+        </ShadcnButton>
         
         <!-- Delete Option -->
-        <button @click.stop="openDeleteConfirm(contextMenu.item); closeContextMenu()"
+        <ShadcnButton variant="outline" size="native" @click.stop="openDeleteConfirm(contextMenu.item); closeContextMenu()"
           :disabled="contextMenu.item?.hasPendingApproval"
-          class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-left">
-          <svg class="w-5 h-5 flex-shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+          class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-50/20 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-left">
+          <svg class="w-5 h-5 flex-shrink-0 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
           <span>{{ $t('labels.delete') || 'Delete' }}</span>
-          <span v-if="contextMenu.item?.hasPendingApproval" class="text-[11px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full ml-auto">{{ isRTL ? 'قيد المراجعة' : 'Pending' }}</span>
-        </button>
+          <span v-if="contextMenu.item?.hasPendingApproval" class="text-[11px] font-bold bg-amber-50 dark:bg-amber-50/20 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full ml-auto">{{ isRTL ? 'قيد المراجعة' : 'Pending' }}</span>
+        </ShadcnButton>
       </div>
     </div>
 
     <!-- Delete Confirm Modal -->
-    <div v-if="deleteConfirmModal.show" class="fixed inset-0 bg-slate-950/20 backdrop-blur-sm flex items-center justify-center z-50" style="margin-top:0;">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 w-full max-w-sm">
-        <h3 class="text-lg font-bold mb-3 theme-text-primary">{{ $t('labels.confirmDelete') || 'Confirm Delete' }}</h3>
-        <p class="theme-text-secondary mb-6">{{ $t('supply.confirmDeleteExport') || 'Are you sure you want to delete this export?' }}</p>
-        <div class="flex justify-end gap-3">
-          <button @click="closeDeleteConfirm" class="px-4 py-2 border border-slate-200 rounded-xl theme-text-secondary hover:bg-slate-50">
-            {{ $t('labels.cancel') || 'Cancel' }}
-          </button>
-          <button @click="handleDelete(deleteConfirmModal.id)" :disabled="deleting" class="px-4 py-2 bg-red-600 theme-text-light rounded-xl hover:bg-red-700 disabled:opacity-50">
-            {{ deleting ? ($t('labels.deleting') || 'Deleting...') : ($t('labels.delete') || 'Delete') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      :show="deleteConfirmModal.show"
+      :title="$t('labels.confirmDelete') || 'Confirm Delete'"
+      :message="$t('supply.confirmDeleteExport') || 'Are you sure you want to delete this export?'"
+      :loading="deleting"
+      type="danger"
+      @confirm="handleDelete(deleteConfirmModal.id)"
+      @cancel="closeDeleteConfirm"
+    />
 
     <!-- Edit Modal -->
-    <div v-if="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center">
-      <div class="fixed inset-0 bg-slate-950/45 backdrop-blur-sm" @click="closeModal"></div>
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl p-6 z-10 max-h-[90vh] overflow-y-auto" style="margin-top:0;">
-        <h3 class="text-lg font-bold mb-4 theme-text-primary">{{ $t('dashboard.suppliesList') }} — {{ $t('labels.edit') }}</h3>
-        
-        <div class="grid grid-cols-2 gap-4">
-          <!-- Date -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.date') }}</label>
-            <DateField v-model="form.date" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-          </div>
-
-          <!-- Contractor -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.contractor') }}</label>
-            <SearchDropdown
-              v-model="form.contractorSearch"
-              :items="contractors"
-              :allItems="contractors"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.contractorId = sel.id; form.contractorSearch = sel.name }"
-            />
-          </div>
-
-          <!-- Location -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.location') }}</label>
-            <SearchDropdown
-              v-model="form.locationSearch"
-              :items="locations"
-              :allItems="locations"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.locationId = sel.id; form.locationSearch = sel.name; form.areaId = ''; form.areaSearch = '' }"
-            />
-          </div>
-
-          <!-- Area -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.area') }}</label>
-            <SearchDropdown
-              v-model="form.areaSearch"
-              :items="availableAreasForEdit"
-              :allItems="availableAreasForEdit"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.areaId = sel.id; form.areaSearch = sel.name }"
-            />
-          </div>
-
-          <!-- Crusher -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.crusher') }}</label>
-            <SearchDropdown
-              v-model="form.crusherSearch"
-              :items="crushers"
-              :allItems="crushers"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.crusherId = sel.id; form.crusherSearch = sel.name }"
-            />
-          </div>
-
-          <!-- Item -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.item') }}</label>
-            <SearchDropdown
-              v-model="form.itemSearch"
-              :items="items"
-              :allItems="items"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.itemId = sel.id; form.itemSearch = sel.name }"
-            />
-          </div>
-
-          <!-- Vehicle -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.vehicle') || 'Vehicle' }}</label>
-            <SearchDropdown
-              v-model="form.vehicleSearch"
-              :items="vehicles"
-              :allItems="vehicles"
-              :filterFn="vehicleFilterFn"
-              placeholder=""
-              inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              @select="(sel) => { form.vehicleId = sel.id; form.vehicleSearch = sel.name }"
-            />
-          </div>
-
-          <!-- Crusher Ticket -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.crusherTicket') || 'Crusher Ticket' }}</label>
-            <input v-model="form.crusherTicket" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Company Ticket -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.companyTicket') || 'Company Ticket' }}</label>
-            <input v-model="form.companyTicket" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Company Capacity -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.companyCapacity') || 'Company Capacity' }}</label>
-            <input v-model.number="form.companyCapacity" type="number" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Crusher Capacity -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.crusherCapacity') || 'Crusher Capacity' }}</label>
-            <input v-model.number="form.crusherCapacity" type="number" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Unit Price -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.unitPrice') || 'Unit Price' }}</label>
-            <input v-model.number="form.unitPrice" type="number" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Discount -->
-          <div>
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.discount') || 'Discount' }}</label>
-            <input v-model.number="form.discount" type="number" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <!-- Notes -->
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.notes') }}</label>
-            <textarea v-model="form.notes" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-          </div>
+    <Modal
+      :visible="modalOpen"
+      :title="$t('dashboard.suppliesList') + ' — ' + $t('labels.edit')"
+      size="lg"
+      @update:visible="modalOpen = $event"
+    >
+      <div class="grid grid-cols-2 gap-4">
+        <!-- Date -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.date') }}</Label>
+          <DateField v-model="form.date" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
         </div>
-        
-        <div class="mt-6 flex gap-2 justify-end">
-          <button @click="closeModal" class="px-4 py-2 rounded-xl border border-gray-300 text-sm hover:bg-gray-50">{{ $t('labels.cancel') }}</button>
-          <button @click="saveEdit" class="px-4 py-2 rounded-xl theme-text-light theme-button text-sm">{{ $t('labels.save') }}</button>
+
+        <!-- Contractor -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.contractor') }}</Label>
+          <SearchDropdown
+            v-model="form.contractorSearch"
+            :items="contractors"
+            :allItems="contractors"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.contractorId = sel.id; form.contractorSearch = sel.name }"
+          />
+        </div>
+
+        <!-- Location -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.location') }}</Label>
+          <SearchDropdown
+            v-model="form.locationSearch"
+            :items="locations"
+            :allItems="locations"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.locationId = sel.id; form.locationSearch = sel.name; form.areaId = ''; form.areaSearch = '' }"
+          />
+        </div>
+
+        <!-- Area -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.area') }}</Label>
+          <SearchDropdown
+            v-model="form.areaSearch"
+            :items="availableAreasForEdit"
+            :allItems="availableAreasForEdit"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.areaId = sel.id; form.areaSearch = sel.name }"
+          />
+        </div>
+
+        <!-- Crusher -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.crusher') }}</Label>
+          <SearchDropdown
+            v-model="form.crusherSearch"
+            :items="crushers"
+            :allItems="crushers"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.crusherId = sel.id; form.crusherSearch = sel.name }"
+          />
+        </div>
+
+        <!-- Item -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.item') }}</Label>
+          <SearchDropdown
+            v-model="form.itemSearch"
+            :items="items"
+            :allItems="items"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.itemId = sel.id; form.itemSearch = sel.name }"
+          />
+        </div>
+
+        <!-- Vehicle -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.vehicle') || 'Vehicle' }}</Label>
+          <SearchDropdown
+            v-model="form.vehicleSearch"
+            :items="vehicles"
+            :allItems="vehicles"
+            :filterFn="vehicleFilterFn"
+            placeholder=""
+            inputClass="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            @select="(sel) => { form.vehicleId = sel.id; form.vehicleSearch = sel.name }"
+          />
+        </div>
+
+        <!-- Crusher Ticket -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.crusherTicket') || 'Crusher Ticket' }}</Label>
+          <Input v-model="form.crusherTicket" class="w-full" />
+        </div>
+
+        <!-- Company Ticket -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.companyTicket') || 'Company Ticket' }}</Label>
+          <Input v-model="form.companyTicket" class="w-full" />
+        </div>
+
+        <!-- Company Capacity -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.companyCapacity') || 'Company Capacity' }}</Label>
+          <Input v-model.number="form.companyCapacity" type="number" class="w-full" />
+        </div>
+
+        <!-- Crusher Capacity -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.crusherCapacity') || 'Crusher Capacity' }}</Label>
+          <Input v-model.number="form.crusherCapacity" type="number" class="w-full" />
+        </div>
+
+        <!-- Unit Price -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('supply.unitPrice') || 'Unit Price' }}</Label>
+          <Input v-model.number="form.unitPrice" type="number" class="w-full" />
+        </div>
+
+        <!-- Discount -->
+        <div>
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.discount') || 'Discount' }}</Label>
+          <Input v-model.number="form.discount" type="number" class="w-full" />
+        </div>
+
+        <!-- Notes -->
+        <div class="col-span-2">
+          <Label class="block text-xs font-semibold theme-text-secondary mb-1">{{ $t('labels.notes') }}</Label>
+          <Textarea v-model="form.notes" rows="3" class="w-full" />
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <Button variant="outline" @click="closeModal">{{ $t('labels.cancel') }}</Button>
+        <Button @click="saveEdit" class="theme-button">{{ $t('labels.save') }}</Button>
+      </template>
+    </Modal>
   </div>
 </template>
 
 <script>
+import { ref } from 'vue'
 import SortIcon from '@/components/shared/SortIcon.vue'
 import { usePagination } from '@/composables/usePagination'
 import { getDeliveries, deleteDelivery, getContractors, getLocations, getCrushers, getExportItems, getVehicles, updateExport, getExport } from '../../../api'
@@ -475,25 +446,46 @@ import { buildQueryParams } from '../../../utils/buildQueryParams'
 import { matchesVehicleName } from '@/utils/normalizeVehicleName'
 import { realtimeService } from '@/services/realtimeService'
 import RowActions from '@/components/shared/RowActions.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import Modal from '@/components/shared/Modal.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
+import StatusBadge from '@/components/shared/StatusBadge.vue'
 import { PencilIcon, TrashIcon } from '@acme/icon-packs/legacy'
 import { debounce } from '@/utils/debounce'
 import { getFocusId, clearFocusQuery, highlightRow, notifyFocusMissing } from '@/utils/focusRecord'
+import { useI18n } from 'vue-i18n'
 
 export default {
   name: 'SuppliesList',
 
   components: {
+    Modal,
+    ConfirmDialog,
+    StatusBadge,
+    Input,
+    Label,
+    Textarea,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
     TableModal,
     Pagination,
     RowActions,
     SearchDropdown,
     DateField,
-    SortIcon
+    SortIcon,
+    Button
     // PaymentModal,
     // SupplyDetailModal
   },
 
   setup() {
+    const ticketFilterWarning = ref(false)
     const { items: supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize } = usePagination(
       async (p, ps, extra) => {
         const queryParams = {
@@ -508,13 +500,35 @@ export default {
           locationId: extra.filters.locationId,
           crusherId: extra.filters.crusherId,
           itemId: extra.filters.itemId,
-          vehicleId: extra.filters.vehicleId
+          vehicleId: extra.filters.vehicleId,
+          crusherTicket: extra.filters.crusherTicket,
+          companyTicket: extra.filters.companyTicket,
+          ticketMatch: extra.filters.ticketMatch,
+          duplicatesOnly: extra.filters.duplicatesOnly
         }
 
         const cleanParams = buildQueryParams(queryParams)
-        const res = await getDeliveries(cleanParams)
+        const res = await getDeliveries(cleanParams, { signal: extra.signal })
 
         const responseData = res.data
+        const appliedFilters = responseData?.meta?.appliedFilters
+        const requestedFilters = [
+          ['startDate', extra.filters.startDate],
+          ['endDate', extra.filters.endDate],
+          ['areaId', extra.filters.areaId],
+          ['contractorId', extra.filters.contractorId],
+          ['locationId', extra.filters.locationId],
+          ['crusherId', extra.filters.crusherId],
+          ['itemId', extra.filters.itemId],
+          ['vehicleId', extra.filters.vehicleId],
+          ['crusherTicket', extra.filters.crusherTicket],
+          ['companyTicket', extra.filters.companyTicket],
+          ['duplicatesOnly', extra.filters.duplicatesOnly],
+        ].filter(([, value]) => value)
+        if (extra.filters.crusherTicket || extra.filters.companyTicket) {
+          requestedFilters.push(['ticketMatch', extra.filters.ticketMatch || 'contains'])
+        }
+        ticketFilterWarning.value = requestedFilters.some(([key]) => !Array.isArray(appliedFilters) || !appliedFilters.includes(key))
         if (!responseData || !Array.isArray(responseData.items)) {
           console.warn('⚠ Unexpected response format:', responseData)
           return []
@@ -538,7 +552,69 @@ export default {
       { initialPageSize: 20, resourceName: 'supplies' }
     )
 
-    return { supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize }
+    const { t } = useI18n()
+
+    // Single source of truth for table columns. Header and body cells are both
+    // rendered from this array so they can never drift out of sync. A column is
+    // hidden from both header and body by flipping `visible` here.
+    const columns = [
+      { key: '#', label: t('labels.#'), visible: true, width: '2.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'date', label: t('labels.date'), visible: true, width: '6%', sortable: true, sortKey: 'date',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap cursor-pointer select-none hover:theme-text-primary',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-accent-muted uppercase tracking-wider whitespace-nowrap' },
+      { key: 'item', label: t('labels.item'), visible: true, width: '6.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'contractor', label: t('labels.contractor'), visible: true, width: '8%', dataCol: 'title',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'status', label: t('labels.status') || 'Status', visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium uppercase tracking-wider whitespace-nowrap' },
+      { key: 'crusher', label: t('labels.crusher'), visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'location', label: t('labels.location'), visible: true, width: '6.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'area', label: t('labels.area'), visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'vehicle', label: t('labels.vehicle'), visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'crusherTicket', label: t('labels.crusherTicket'), visible: true, width: '5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'companyTicket', label: t('labels.companyTicket'), visible: true, width: '5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'companyCapacity', label: t('labels.companyCapacity'), visible: true, width: '4.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'crusherCapacity', label: t('labels.crusherCapacity'), visible: true, width: '4.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-black dark:text-slate-100 uppercase tracking-wider whitespace-nowrap' },
+      { key: 'unitPrice', label: t('labels.unitPrice'), visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 min-w-[160px] text-start text-xs font-semibold theme-text-secondary uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 min-w-[160px] text-start text-xs font-semibold theme-accent-muted uppercase tracking-wider whitespace-nowrap' },
+      { key: 'discount', label: t('labels.discount'), visible: true, width: '4%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium text-red-600 dark:text-red-400 uppercase tracking-wider whitespace-nowrap' },
+      { key: 'total', label: t('labels.total'), visible: true, width: '6%', dataCol: 'amount',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary uppercase tracking-wider whitespace-nowrap' },
+      { key: 'notes', label: t('labels.notes'), visible: true, width: '5.5%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-primary tracking-wider' },
+      { key: 'actions', label: t('labels.actions'), visible: true, width: '6%',
+        thClass: 'px-3 py-2 sm:px-6 sm:py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap',
+        tdClass: 'px-6 py-3 text-start text-xs font-medium theme-text-muted uppercase tracking-wider whitespace-nowrap' },
+    ]
+
+    return { supplies, page, pageSize, total, totalPages, loading, load, setPage, setPageSize, columns, ticketFilterWarning }
   },
 
   data() {
@@ -577,7 +653,11 @@ export default {
         itemId: '',
         itemSearch: '',
         vehicleId: '',
-        vehicleSearch: ''
+        vehicleSearch: '',
+        crusherTicket: '',
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false
       },
       /* payment modal state commented out
       showPaymentModal: false,
@@ -632,12 +712,16 @@ export default {
       }
       return this.locations.filter(l => l.parentId === this.form.locationId)
     },
+    visibleColumns() {
+      return this.columns.filter((col) => col.visible !== false)
+    },
     
   },
 
   async mounted() {
-    await this.loadFilterData()
-    await this.loadSupplies()
+    // Filter lookups and the first page are independent — load them together
+    // instead of chaining 6 sequential round trips.
+    await Promise.all([this.loadFilterData(), this.loadSupplies()])
     this.openFocusedSupply()
     // ensure payments modal data is reactive
     /* paymentTarget watcher commented out
@@ -668,23 +752,25 @@ export default {
      */
     async loadFilterData() {
       try {
-        const contractorsRes = await getContractors({ pageSize: 1000, mode: 'supply' })
+        const [contractorsRes, locationsRes, crushersRes, itemsRes, vehiclesRes] = await Promise.all([
+          getContractors({ pageSize: 1000, mode: 'supply' }),
+          getLocations(),
+          getCrushers({ pageSize: 1000 }),
+          getExportItems({ mode: 'supply' }),
+          getVehicles({ pageSize: 1000 })
+        ])
         const contractorsData = contractorsRes.data?.data || contractorsRes.data || []
         this.contractors = Array.isArray(contractorsData) ? contractorsData : []
 
-        const locationsRes = await getLocations()
         const locationsData = locationsRes.data?.data || locationsRes.data || []
         this.locations = Array.isArray(locationsData) ? locationsData : []
 
-        const crushersRes = await getCrushers({ pageSize: 1000 })
         const crushersData = crushersRes.data?.data || crushersRes.data || []
         this.crushers = Array.isArray(crushersData) ? crushersData : []
 
-        const itemsRes = await getExportItems({ mode: 'supply' })
         const itemsData = itemsRes.data?.items || itemsRes.data?.data || itemsRes.data || []
         this.items = Array.isArray(itemsData) ? itemsData.map(normalizeItem) : []
 
-        const vehiclesRes = await getVehicles({ pageSize: 1000 })
         const vehiclesData = vehiclesRes.data?.data || vehiclesRes.data || []
         this.vehicles = Array.isArray(vehiclesData) ? vehiclesData : []
 
@@ -711,7 +797,11 @@ export default {
         itemId: '',
         itemSearch: '',
         vehicleId: '',
-        vehicleSearch: ''
+        vehicleSearch: '',
+        crusherTicket: '',
+        companyTicket: '',
+        ticketMatch: 'contains',
+        duplicatesOnly: false
       }
       this.page = 1
       this.loadSupplies()

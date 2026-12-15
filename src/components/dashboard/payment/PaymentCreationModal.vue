@@ -4,26 +4,26 @@
       <transition name="kc-modal">
         <div
           v-if="isVisible"
-          class="fixed inset-0 z-[1000] flex items-center justify-center overflow-hidden bg-black/60 p-4"
+          class="fixed inset-0 z-[var(--layout-z-modal,200)] flex items-center justify-center overflow-hidden bg-black/60 p-4"
           :dir="isRTL ? 'rtl' : 'ltr'"
           @click.self="closeModal"
         >
-          <div class="kc-modal-panel flex max-h-[95vh] w-full max-w-[95vw] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div v-modal-focus="{ onEscape: closeModal }" class="kc-modal-panel flex max-h-[95vh] w-full max-w-[95vw] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div class="flex items-center justify-between border-b theme-dashboard-bg-soft px-6 py-4">
               <h2 class="text-2xl font-bold theme-heading theme-text-primary">
                 {{ currentStep === 1 ? modalTitleComputed : enterPaymentTitle }}
               </h2>
-              <button
+              <ShadcnButton variant="outline" size="native"
                 type="button"
                 class="theme-caption hover:theme-text-secondary focus:outline-none"
                 aria-label="Close"
                 @click="closeModal"
               >
                 &times;
-              </button>
+              </ShadcnButton>
             </div>
 
-            <div class="modal-body-container relative flex-1 overflow-y-auto p-6">
+            <div class="modal-body-container relative flex min-h-0 flex-1 flex-col overflow-y-auto p-2 sm:p-4">
               <div v-if="currentStep === 1" class="w-full">
                 <h3 class="mb-8 text-center text-lg font-bold text-gray-800">
                   {{ step1Title }}
@@ -57,11 +57,12 @@
                       <div class="relative">
                         <DateField
                           v-model="selectedDate"
+                          :default-to-today="true"
                           :class="[fieldClass, isRTL ? 'text-right' : 'text-left', selectedDate ? 'pe-10' : '']"
                           :dir="isRTL ? 'rtl' : 'ltr'"
                           @keydown="handleStep1FieldKeydown($event, 'date')"
                         />
-                        <button
+                        <ShadcnButton variant="outline" size="native"
                           v-if="selectedDate"
                           type="button"
                           tabindex="-1"
@@ -71,7 +72,7 @@
                           @click="clearDate"
                         >
                           ×
-                        </button>
+                        </ShadcnButton>
                       </div>
                     </div>
 
@@ -81,6 +82,7 @@
                       </label>
                       <div class="relative">
                         <select
+                          ref="moduleSelect"
                           v-model="selectedModule"
                           :class="[fieldClass, isRTL ? 'text-right' : 'text-left', selectedModule ? 'pe-10' : '']"
                           :dir="isRTL ? 'rtl' : 'ltr'"
@@ -91,7 +93,7 @@
                             {{ option.label }}
                           </option>
                         </select>
-                        <button
+                        <ShadcnButton variant="outline" size="native"
                           v-if="selectedModule"
                           type="button"
                           tabindex="-1"
@@ -101,7 +103,7 @@
                           @click="clearModule"
                         >
                           ×
-                        </button>
+                        </ShadcnButton>
                       </div>
                     </div>
 
@@ -145,7 +147,7 @@
                 </div>
 
                 <div class="mt-10 flex justify-end">
-                  <button
+                  <ShadcnButton variant="outline" size="native"
                     type="button"
                     class="theme-button inline-flex items-center gap-2 px-6 py-3"
                     :disabled="!isStep1Valid"
@@ -153,24 +155,33 @@
                   >
                     <span>{{ nextLabel }}</span>
                     <component :is="isRTL ? ArrowLeftIcon : ArrowRightIcon" class="h-5 w-5" />
-                  </button>
+                  </ShadcnButton>
                 </div>
               </div>
 
-              <div v-else class="w-full">
-                <h3 class="mb-8 text-center text-lg font-bold theme-text-primary">
+              <div v-else class="flex min-h-0 flex-1 flex-col">
+                <h3 class="mb-2 text-center text-base font-bold theme-text-primary sm:mb-3">
                   {{ step2Title }}
                 </h3>
 
-                <div class="overflow-x-auto rounded-xl border border-gray-200">
-                  <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="sticky top-0 z-10 bg-gray-50">
+                <!-- Pinned totals strip: always visible, never clipped by scrolling -->
+                <StickyTotalsStrip
+                  :label="totalLabel"
+                  :total="totalAmountDisplay"
+                  :count="rowsToSave.length"
+                  :count-label="$t('labels.rows')"
+                />
+
+                <div :class="[entryShellClass, 'rounded-xl border border-gray-200']" @focusin="scrollFieldIntoView($event)">
+                  <div :class="entryScrollClass">
+                  <table ref="tableRef" :class="[entryTableClass, 'min-w-full divide-y divide-gray-200']">
+                    <thead :class="[entryHeaderClass, 'sticky top-0']" style="color: var(--theme-text-muted);">
                       <tr>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-gray-500">#</th>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-gray-500">{{ contractorLabel }}</th>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-gray-500">{{ amountLabel }}</th>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-gray-500">{{ notesLabel }}</th>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-gray-500">{{ actionsLabel }}</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">#</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ contractorLabel }}</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ amountLabel }}</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ notesLabel }}</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ actionsLabel }}</th>
                       </tr>
                     </thead>
 
@@ -187,7 +198,7 @@
                               :placeholder="row.module ? searchContractorPlaceholder : selectModuleFirstPlaceholder"
                               :inputClass="fieldClass"
                               :dir="isRTL ? 'rtl' : 'ltr'"
-                              :disabled="!row.module || !row.contractors.length"
+                              :disabled="!row.module"
                               teleportTarget="body"
                               clearable
                               :clearAriaLabel="clearLabel"
@@ -222,7 +233,7 @@
 
                         <td class="px-4 py-3 text-center">
                           <div class="flex justify-center gap-3">
-                            <button
+                            <ShadcnButton variant="outline" size="native"
                               type="button"
                               class="theme-caption hover:theme-text-primary"
                               title="Duplicate"
@@ -230,8 +241,8 @@
                               @click="duplicateRow(index)"
                             >
                               <DocumentDuplicateIcon class="h-5 w-5" />
-                            </button>
-                            <button
+                            </ShadcnButton>
+                            <ShadcnButton variant="outline" size="native"
                               type="button"
                               class="theme-caption text-red-600 transition hover:text-red-800"
                               title="Delete"
@@ -239,42 +250,38 @@
                               @click="removeRow(index)"
                             >
                               <TrashIcon class="h-5 w-5" />
-                            </button>
+                            </ShadcnButton>
                           </div>
                         </td>
                       </tr>
                     </tbody>
                   </table>
+                  </div>
                 </div>
 
                 <p v-if="submitError" class="mt-4 text-center text-sm font-medium text-red-600">
                   {{ submitError }}
                 </p>
 
-                <div class="mt-8 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <button
+                <div :class="[entryFooterClass, 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between']">
+                  <ShadcnButton variant="outline" size="native"
                     type="button"
                     class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-6 py-3 font-medium theme-text-secondary hover:theme-hover-soft"
                     @click="prevStep"
                   >
                     <component :is="isRTL ? ArrowRightIcon : ArrowLeftIcon" class="h-5 w-5" />
                     <span>{{ backLabel }}</span>
-                  </button>
+                  </ShadcnButton>
 
-                  <div class="flex flex-col gap-3 sm:items-end">
-                    <div class="text-sm font-medium theme-text-secondary">
-                      {{ totalLabel }}: <span class="font-semibold theme-text-primary">{{ totalAmountDisplay }}</span>
-                    </div>
-                    <button
-                      type="button"
-                      class="theme-button inline-flex items-center justify-center gap-2 px-10 py-3"
-                      :disabled="isSubmitDisabled || isSaving"
-                      @click="savePayment"
-                    >
-                      <span>{{ isSaving ? savingLabel : saveLabel }}</span>
-                      <CheckIcon class="h-5 w-5" />
-                    </button>
-                  </div>
+                  <ShadcnButton variant="outline" size="native"
+                    type="button"
+                    class="theme-button inline-flex items-center justify-center gap-2 px-10 py-3"
+                    :disabled="isSubmitDisabled || isSaving"
+                    @click="savePayment"
+                  >
+                    <span>{{ isSaving ? savingLabel : saveLabel }}</span>
+                    <CheckIcon class="h-5 w-5" />
+                  </ShadcnButton>
                 </div>
               </div>
             </div>
@@ -286,17 +293,21 @@
 </template>
 
 <script>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
+import { useStickyTotals } from '@/composables/useStickyTotals'
+import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
 import {
-  ArrowRightIcon,
-  ArrowLeftIcon,
-  CheckIcon,
-  DocumentDuplicateIcon,
-  TrashIcon
-} from '@heroicons/vue/24/outline'
+  ArrowRight as ArrowRightIcon,
+  ArrowLeft as ArrowLeftIcon,
+  Check as CheckIcon,
+  Copy as DocumentDuplicateIcon,
+  Trash2 as TrashIcon
+} from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 const normalizeList = (payload) => {
@@ -313,6 +324,7 @@ export default {
   components: {
     DateField,
     SearchDropdown,
+    StickyTotalsStrip,
     ArrowRightIcon,
     ArrowLeftIcon,
     CheckIcon,
@@ -328,6 +340,8 @@ export default {
   emits: ['update:visible', 'saved'],
   setup(props, { emit }) {
     const { t } = useI18n()
+    const { addRowOnTab } = useEntryRow()
+    const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass } = useEntryTableLayout()
 
     const internalVisible = ref(props.visible)
     const currentStep = ref(1)
@@ -342,8 +356,14 @@ export default {
     const submitError = ref('')
     const isSaving = ref(false)
     const skipPersistOnClose = ref(false)
+    const moduleSelect = ref(null)
 
-    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'
+    const {
+      fieldScrollClass,
+      scrollFieldIntoView
+    } = useStickyTotals()
+
+    const fieldClass = 'w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 ' + fieldScrollClass
 
     const createRow = (overrides = {}) => ({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2),
@@ -452,19 +472,17 @@ export default {
     }
 
     async function loadContractorsForRow(row) {
-      if (!row.module) {
-        row.contractors = []
-        row.contractor = null
-        row._contractorSearch = ''
-        return
-      }
-
       try {
+        // Contractors are never gated behind the account type: load every
+        // contractor across all modules, and let the user optionally narrow.
         const res = await getContractors({
           pageSize: 1000,
-          mode: row.module
+          mode: row.module || ''
         })
-        row.contractors = normalizeList(res?.data)
+        row.contractors = normalizeList(res?.data).map((c) => ({
+          ...c,
+          badges: contractorBadges(c)
+        }))
 
         if (row.contractor?.id) {
           const match = row.contractors.find(contractor => idsEqual(contractor.id, row.contractor.id))
@@ -475,6 +493,16 @@ export default {
         console.error('Failed to load contractors', error)
         row.contractors = []
       }
+    }
+
+    const contractorBadges = (c) => {
+      const badges = []
+      if (c?.availableForSupplies) badges.push(t('payments.contractorTypeSupplies'))
+      if (c?.availableForTransports) badges.push(t('payments.contractorTypeTransport'))
+      if (c?.availableForRentals) badges.push(t('payments.contractorTypeRental'))
+      if (c?.availableForEquipmentRental) badges.push(t('payments.contractorTypeEquipmentRental'))
+      if (c?.availableForExtracts) badges.push(t('payments.contractorTypeExtracts'))
+      return badges
     }
 
     const handleSiteSelect = (site) => {
@@ -506,6 +534,14 @@ export default {
     }
 
     const handleStep1FieldKeydown = (event, field) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        if (field === 'date') {
+          requestAnimationFrame(() => { moduleSelect.value?.focus() })
+        }
+        return
+      }
+
       if (event.key !== 'Delete') return
 
       if (field === 'date' && selectedDate.value) {
@@ -656,22 +692,39 @@ export default {
         !row.notes
     }
 
+    const tableRef = ref(null)
+
+    function focusRowInput(rowIndex) {
+      const table = tableRef.value
+      if (!table) return
+      const rowEl = table.querySelectorAll('tbody tr')[rowIndex]
+      if (!rowEl) return
+      rowEl.scrollIntoView({ block: 'nearest' })
+      const input = rowEl.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')
+      if (input) input.focus({ preventScroll: true })
+    }
+
+    async function appendRowAndFocus() {
+      rows.value.push(createRow())
+      const newRow = rows.value[rows.value.length - 1]
+      await loadContractorsForRow(newRow)
+      await nextTick()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      focusRowInput(rows.value.length - 1)
+    }
+
     async function handleEnterKey(index) {
       if (index === rows.value.length - 1) {
-        rows.value.push(createRow())
-        const newRow = rows.value[rows.value.length - 1]
-        await loadContractorsForRow(newRow)
+        await appendRowAndFocus()
       }
     }
 
     async function onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === rows.value.length - 1) {
-        event.preventDefault()
-        rows.value.push(createRow())
-        const newRow = rows.value[rows.value.length - 1]
-        await loadContractorsForRow(newRow)
-      }
+      addRowOnTab(event, index === rows.value.length - 1, async () => {
+        const row = createRow()
+        rows.value.push(row)
+        await loadContractorsForRow(row)
+      }, () => tableRef.value?.querySelectorAll('tbody tr'))
     }
 
     const goToStep2 = async () => {
@@ -690,6 +743,8 @@ export default {
       })
       await Promise.all(rows.value.map(row => loadContractorsForRow(row)))
       saveToStorage()
+      await nextTick()
+      focusRowInput(0)
     }
 
     const prevStep = () => {
@@ -787,16 +842,24 @@ export default {
 
     return {
       isVisible: internalVisible,
+      tableRef,
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
       isRTL,
       currentStep,
       filters,
       sites,
       rows,
+      rowsToSave,
       selectedSite,
       moduleOptions,
       paymentMethodOptions,
       treasuryOptions,
       fieldClass,
+      scrollFieldIntoView,
       isSubmitDisabled,
       totalAmountDisplay,
       handleSiteSelect,
@@ -823,6 +886,7 @@ export default {
       selectedPaymentMethod,
       handleEnterKey,
       onLastFieldTab,
+      moduleSelect,
       ArrowRightIcon,
       ArrowLeftIcon,
       CheckIcon,

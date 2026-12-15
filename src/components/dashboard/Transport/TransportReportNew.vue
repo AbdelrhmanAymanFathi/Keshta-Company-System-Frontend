@@ -4,25 +4,25 @@
     <div class="flex justify-between items-center gap-4 flex-wrap">
       <h2 class="text-2xl font-semibold mb-6 theme-text-primary">{{ $t('transport.reportTitle') }}</h2>
       <div class="flex items-center gap-2">
-        <button @click="refresh" :disabled="loading"
+        <ShadcnButton variant="outline" size="native" @click="refresh" :disabled="loading"
           class="bg-gray-100 hover:bg-gray-200 theme-text-primary px-3 py-2 rounded-lg transition-colors disabled:opacity-50">
           {{ $t('labels.refresh') }}
-        </button>
-        <button @click="downloadReport" :disabled="downloading"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="downloadReport" :disabled="downloading"
           class="theme-button px-4 py-2 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14" />
           </svg>
           {{ downloading ? $t('labels.downloading') : $t('labels.download') }}
-        </button>
+        </ShadcnButton>
       </div>
     </div>
 
     <!-- Filters Section -->
-    <div class="bg-white rounded-lg shadow p-4 space-y-4">
+    <div class="app-filter-panel bg-white rounded-lg shadow p-4 space-y-4">
       <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') }}</h4>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Search -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ $t('labels.search') }}</label>
@@ -45,15 +45,15 @@
         </div>
       </div>
 
-      <div class="flex gap-2">
-        <button @click="loadReport" :disabled="loading"
+      <div class="app-filter-actions flex gap-2">
+        <ShadcnButton variant="outline" size="native" @click="loadReport" :disabled="loading"
           class="px-4 py-2 theme-button rounded-lg transition-colors disabled:opacity-50 text-sm font-medium">
           {{ $t('labels.search') }}
-        </button>
-        <button @click="clearFilters"
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="clearFilters"
           class="px-4 py-2 bg-gray-200 hover:bg-gray-300 theme-text-primary rounded-lg transition-colors text-sm font-medium">
           {{ $t('labels.clear') }}
-        </button>
+        </ShadcnButton>
       </div>
     </div>
 
@@ -190,6 +190,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { getTransportReportData, downloadTransportReport } from '@/api'
 import { buildQueryParams } from '@/utils/buildQueryParams'
+import { formatToISODate } from '@/utils/dateUtils'
 import DateField from '@/components/shared/DateField.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
 import { useDateSort } from '@/composables/useDateSort'
@@ -411,8 +412,8 @@ export default {
       const endDate = new Date()
       const startDate = new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000)
 
-      filters.value.endDate = endDate.toISOString().split('T')[0]
-      filters.value.startDate = startDate.toISOString().split('T')[0]
+      filters.value.endDate = formatToISODate(endDate)
+      filters.value.startDate = formatToISODate(startDate)
       // Do not auto-load: user must click Search
     })
 

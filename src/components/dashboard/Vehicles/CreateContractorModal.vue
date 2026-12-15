@@ -1,7 +1,7 @@
 <template>
   <teleport to="body">
     <div v-if="isOpen" class="fixed inset-0 bg-black bg-opacity-50 flex z-100 items-center justify-center" style="z-index: 150;">
-      <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl">
+      <div v-modal-focus="{ onEscape: onCancel }" class="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl">
         <h2 class="text-lg font-bold mb-4">{{ $t('vehicles.addNewContractor') }}</h2>
         
         <form @submit.prevent="onSubmit" class="space-y-4">
@@ -76,21 +76,21 @@
           </div>
 
           <div class="flex gap-3 justify-end">
-            <button 
+            <ShadcnButton variant="outline" size="native"
               type="button" 
               @click="onCancel"
               class="px-4 py-2 theme-text-secondary border rounded hover:bg-gray-100"
               :disabled="loading"
             >
               {{ $t('labels.cancel') }}
-            </button>
-            <button 
+            </ShadcnButton>
+            <ShadcnButton variant="outline" size="native"
               type="submit"
               class="theme-button px-4 py-2 rounded disabled:opacity-50"
               :disabled="loading"
             >
               {{ loading ? $t('labels.saving') : $t('labels.create') }}
-            </button>
+            </ShadcnButton>
           </div>
 
           <div v-if="error" class="text-red-600 text-sm">{{ error }}</div>

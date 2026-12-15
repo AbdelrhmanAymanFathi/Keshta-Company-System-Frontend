@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { tokenManager } from '@/api/http'
 
 class RealtimeService {
   constructor() {
@@ -20,6 +21,7 @@ class RealtimeService {
     this._offline = false
     this._errorFired = false
     this._cleanupFns = []
+    this.consecutiveAuthFailures = 0
   }
 
   isConnected = ref(false)
@@ -41,7 +43,7 @@ class RealtimeService {
   }
 
   get apiBaseUrl() {
-    return this.baseUrl || import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
+    return this.baseUrl || import.meta.env.VITE_API_BASE_URL || ''
   }
 
   buildUrl() {
@@ -62,6 +64,19 @@ class RealtimeService {
     const jwt = this.authToken
     if (!jwt) return
 
+    if (tokenManager.isTokenExpired(jwt)) {
+      try {
+        await tokenManager.refreshToken()
+      } catch (e) {
+        this.isConnected.value = false
+        this.isConnecting = false
+        this.es = null
+        this.sessionToken = null
+        this.scheduleReconnect()
+        return
+      }
+    }
+
     this.isConnecting = true
     this.connectionError.value = null
     this.controller = new AbortController()
@@ -69,7 +84,9 @@ class RealtimeService {
     let handshakeOk = false
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        this.sessionToken = await this.performHandshake(jwt)
+        const currentToken = this.authToken
+        if (!currentToken) return
+        this.sessionToken = await this.performHandshake(currentToken)
         handshakeOk = true
         break
       } catch (err) {
@@ -82,14 +99,41 @@ class RealtimeService {
     }
 
     if (!handshakeOk) {
+      this.consecutiveAuthFailures++
       this.isConnected.value = false
       this.isConnecting = false
       this.es = null
       this.sessionToken = null
+
+      // Repeated 401: attempt a single token refresh, then stop if still failing
+      if (this.consecutiveAuthFailures >= 2 && !this._exhausted) {
+        try {
+          await tokenManager.refreshToken()
+          const retryToken = this.authToken
+          if (retryToken) {
+            try {
+              this.sessionToken = await this.performHandshake(retryToken)
+              this.consecutiveAuthFailures = 0
+              await this.connectWithSessionToken()
+              return
+            } catch (err) {
+              if (err?.name === 'AbortError') return
+            }
+          }
+        } catch (e) {
+          /* refresh failed */
+        }
+        this._exhausted = true
+        this.connectionError.value = 'auth_failed'
+        this._fireErrorOnce()
+        return
+      }
+
       this.scheduleReconnect()
       return
     }
 
+    this.consecutiveAuthFailures = 0
     await this.connectWithSessionToken()
   }
 
@@ -423,6 +467,20 @@ class RealtimeService {
       this._errorFired = false
     }
     if (this.isConnected.value || this.isConnecting) return
+    this.resetReconnectCounters()
+    this.close()
+    this.connect()
+  }
+
+  /**
+   * Force a fresh SSE connection (and therefore a new `clientId`). Used when the
+   * server reports our current clientId is unknown — e.g. after a server restart
+   * or a stream that dropped silently — so room/presence state can be rebuilt.
+   */
+  resync() {
+    if (this._destroyed) return
+    if (this._pageClosing) return
+    if (this._offline) return
     this.resetReconnectCounters()
     this.close()
     this.connect()

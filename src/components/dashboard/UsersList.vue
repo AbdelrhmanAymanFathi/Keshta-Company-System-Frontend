@@ -3,25 +3,22 @@
     <!-- Header -->
     <div class="app-page-header flex flex-wrap items-center justify-between gap-4 rounded-2xl theme-page-header-bar p-5 shadow-lg shadow-slate-200/50">
       <h2 class="text-2xl font-semibold theme-text-primary">{{ $t('users.title') }}</h2>
-      <button
-        @click="openAdd"
-        class="flex items-center gap-2 rounded-xl theme-button px-4 py-2 theme-text-light shadow-sm  transition-colors "
-      >
+      <Button @click="openAdd" class="flex items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
         </svg>
         {{ $t('users.add') }}
-      </button>
+      </Button>
     </div>
 
     <!-- Search -->
     <div class="max-w-md rounded-2xl border border-slate-200/80 bg-white p-3 shadow-lg shadow-slate-200/30">
-      <input
+      <Input
         v-model="q"
         @input="onSearchInput"
         type="search"
         :placeholder="$t('users.searchPlaceholder')"
-        class="w-full rounded-xl border border-slate-200 px-4 py-2  theme-input-focus"
+        class="w-full rounded-xl border border-slate-200 px-4 py-2 theme-input-focus"
       />
     </div>
 
@@ -119,29 +116,29 @@
       @click.stop
       @contextmenu.prevent
     >
-      <button @click="contextAction('edit')" class="flex w-full items-center gap-3 px-4 py-2 text-sm hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
+      <ShadcnButton variant="outline" size="native" @click="contextAction('edit')" class="flex w-full items-center gap-3 px-4 py-2 text-sm hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
         </svg>
         {{ $t('labels.edit') }}
-      </button>
-      <button @click="contextAction('delete')" class="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
+      </ShadcnButton>
+      <ShadcnButton variant="outline" size="native" @click="contextAction('delete')" class="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
         </svg>
         {{ $t('labels.delete') }}
-      </button>
-      <button @click="contextAction('reset')" class="flex w-full items-center gap-3 px-4 py-2 text-sm theme-text hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
+      </ShadcnButton>
+      <ShadcnButton variant="outline" size="native" @click="contextAction('reset')" class="flex w-full items-center gap-3 px-4 py-2 text-sm theme-text hover:bg-slate-50" :class="isRTL ? 'text-right flex-row-reverse' : 'text-left'">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0-1.657 1.343-3 3-3s3 1.343 3 3v1h1a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2h1v-1c0-1.657 1.343-3 3-3s3 1.343 3 3v1h2v-1z" />
         </svg>
         {{ $t('users.resetPassword') }}
-      </button>
+      </ShadcnButton>
     </div>
 
     <!-- Reset Password Modal -->
     <div v-if="resetModalOpen" class="fixed inset-0 z-50 mt-0 flex items-center justify-center bg-slate-950/20 backdrop-blur-sm" style="margin-top: 0 !important;">
-      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" :class="isRTL ? 'text-right' : 'text-left'">
+      <div v-modal-focus="{ onEscape: closeResetModal }" class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" :class="isRTL ? 'text-right' : 'text-left'">
         <h3 class="text-lg font-semibold mb-4">{{ $t('users.resetModalTitle') }}</h3>
         <p class="theme-text-secondary mb-4">{{ $t('users.resetConfirmMessage', { name: resetUser?.name || '' }) }}</p>
         <div class="space-y-4">
@@ -156,24 +153,24 @@
           </div>
         </div>
         <div class="flex gap-3 mt-6" :class="isRTL ? 'flex-row-reverse' : ''">
-          <button @click="closeResetModal" class="flex-1 rounded-xl border border-slate-200 px-4 py-2 theme-text-secondary hover:bg-slate-50">{{ $t('labels.cancel') }}</button>
-          <button @click="confirmReset" :disabled="resetting" class="flex-1 rounded-xl theme-button px-4 py-2 theme-text-light  disabled:opacity-50">{{ resetting ? $t('labels.resetting') : $t('labels.reset') }}</button>
+          <ShadcnButton variant="outline" size="native" @click="closeResetModal" class="flex-1 rounded-xl border border-slate-200 px-4 py-2 theme-text-secondary hover:bg-slate-50">{{ $t('labels.cancel') }}</ShadcnButton>
+          <ShadcnButton variant="outline" size="native" @click="confirmReset" :disabled="resetting" class="flex-1 rounded-xl theme-button px-4 py-2 theme-text-light  disabled:opacity-50">{{ resetting ? $t('labels.resetting') : $t('labels.reset') }}</ShadcnButton>
         </div>
       </div>
     </div>
 
     <!-- Add/Edit Modal -->
     <div v-if="modalOpen" class="fixed inset-0 z-50 mt-0 flex items-center justify-center bg-slate-950/20 backdrop-blur-sm" style="margin-top: 0 !important;">
-      <div class="max-h-[100vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" :class="isRTL ? 'text-right' : 'text-left'">
+      <div v-modal-focus="{ onEscape: closeModal }" class="max-h-[100vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" :class="isRTL ? 'text-right' : 'text-left'">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-lg font-semibold">
             {{ editing ? $t('users.editUser') : $t('users.addUser') }}
           </h3>
-          <button @click="closeModal" class="theme-caption hover:theme-text-secondary">
+          <ShadcnButton variant="outline" size="native" @click="closeModal" class="theme-caption hover:theme-text-secondary">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
-          </button>
+          </ShadcnButton>
         </div>
         <form @submit.prevent="saveUser" class="space-y-4">
           <div>
@@ -249,20 +246,12 @@
             </div>
           </div>
           <div class="flex gap-3 pt-4" :class="isRTL ? 'flex-row-reverse' : ''">
-            <button
-              type="button"
-              @click="closeModal"
-              class="flex-1 rounded-xl border border-slate-200 px-4 py-2 theme-text-secondary hover:bg-slate-50"
-            >
+            <Button type="button" variant="outline" @click="closeModal" class="flex-1">
               {{ $t('labels.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="saving"
-              class="flex-1 rounded-xl theme-button px-4 py-2 theme-text-light  disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" :disabled="saving" class="flex-1">
               {{ saving ? $t('labels.saving') : $t('labels.save') }}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -270,25 +259,18 @@
 
     <!-- Delete Confirmation Modal -->
     <div v-if="deleteModalOpen" class="fixed inset-0 z-50 mt-0 flex items-center justify-center bg-slate-950/20 backdrop-blur-sm" style="margin-top: 0 !important;">
-      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div v-modal-focus="{ onEscape: () => { deleteModalOpen = false } }" class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <h3 class="text-lg font-semibold mb-4">{{ $t('users.deleteConfirm') }}</h3>
         <p class="theme-text-secondary mb-6">
           {{ $t('users.deleteConfirmMessage', { name: userToDelete?.name || '' }) }}
         </p>
         <div class="flex gap-3" :class="isRTL ? 'flex-row-reverse' : ''">
-          <button
-            @click="deleteModalOpen = false"
-            class="flex-1 rounded-xl border border-slate-200 px-4 py-2 theme-text-secondary hover:bg-slate-50"
-          >
+          <Button variant="outline" @click="deleteModalOpen = false" class="flex-1">
             {{ $t('labels.cancel') }}
-          </button>
-          <button
-            @click="deleteUser"
-            :disabled="deleting"
-            class="flex-1 rounded-xl bg-red-600 px-4 py-2 theme-text-light hover:bg-red-700 disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="destructive" @click="deleteUser" :disabled="deleting" class="flex-1">
             {{ deleting ? $t('labels.deleting') : $t('labels.delete') }}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -296,23 +278,28 @@
 </template>
 
 <script>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { usePagination } from '@/composables/usePagination'
 import { useI18n } from 'vue-i18n'
 import { getUsers, getUserRoles, createUser, updateUser, deleteUser, adminResetUserPassword } from '@/api'
 import Pagination from '@/components/shared/Pagination.vue'
 import RowActions from '@/components/shared/RowActions.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { PencilIcon, TrashIcon, KeyIcon } from '@acme/icon-packs/legacy'
 
 export default {
   name: 'UsersList',
   components: {
     Pagination,
-    RowActions
+    RowActions,
+    Button,
+    Input
   },
   setup() {
     const { locale } = useI18n()
     const q = ref('')
+    let searchTimer = null
 
     const { items: users, page, pageSize, total, totalPages, loading, load, setPage, setPageSize } = usePagination(
       (p, ps, extra) => getUsers({ page: p, pageSize: ps, q: extra.q ?? q.value }),
@@ -323,7 +310,14 @@ export default {
       try { await load({ q: q.value }) } catch (e) { console.error('Error loading users:', e) }
     }
 
-    watch(q, () => { setPage(1); loadUsers() })
+    watch(q, () => {
+      clearTimeout(searchTimer)
+      searchTimer = setTimeout(() => {
+        setPage(1)
+        loadUsers()
+      }, 350)
+    })
+    onBeforeUnmount(() => clearTimeout(searchTimer))
 
     return { locale, q, users, page, pageSize, total, totalPages, loading, loadUsers, setPage, setPageSize }
   },

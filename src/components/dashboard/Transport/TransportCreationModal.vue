@@ -5,25 +5,28 @@
       <div
         v-if="isOpen"
         :dir="isRTL ? 'rtl' : 'ltr'"
-        class="fixed inset-0 bg-black/60 flex items-center justify-center z-[1000] p-4 overflow-hidden"
-        @click.self="handleBackdropClick"
+        class="fixed inset-0 bg-black/60 flex items-center justify-center z-[var(--layout-z-modal,200)] p-4 overflow-hidden"
+        @click.self="requestClose"
       >
-        <div class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
+        <div v-modal-focus class="kc-modal-panel bg-white rounded-2xl shadow-2xl w-full max-w-[95vw] max-h-[95vh] flex flex-col overflow-hidden">
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
           <h2 class="text-2xl font-bold theme-heading">
             {{ currentStep === 1 ? modalTitleComputed : ($t('transport.enterTransports') || 'إدخال النقل') }}
           </h2>
-          <button
-            @click="closeModal"
+          <ShadcnButton variant="outline" size="native"
+            @click="requestClose"
             class="theme-text-muted hover:theme-text-primary text-3xl leading-none focus:outline-none"
           >
             ×
-          </button>
+          </ShadcnButton>
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 modal-body-container relative">
+        <div
+          class="modal-body-container relative flex min-h-0 flex-1 flex-col p-2 sm:p-4"
+          :class="currentStep === 2 ? 'overflow-hidden' : 'overflow-y-auto'"
+        >
           <!-- STEP 1 -->
           <div v-if="currentStep === 1" class="w-full">
             <h3 class="text-lg font-bold mb-8 text-center theme-text-primary">
@@ -51,12 +54,6 @@
                         <template #prefix>
                           <ArchiveBoxIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @mousedown.prevent="showAddItemDialog = true"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100 text-green-600">
-                            + {{ $t('labels.addNew') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -78,12 +75,6 @@
                         @clear="() => { commonData.location = null; commonData.area = null; filters.commonFromLocSearch = ''; filters.commonToLocSearch = '' }">
                         <template #prefix>
                           <MapPinIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div @mousedown.prevent="(function(){ pendingField = 'location'; showAddLocation = true })()"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100 text-green-600">
-                            + {{ $t('supply.addSite') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -107,12 +98,6 @@
                         <template #prefix>
                           <MapPinIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @mousedown.prevent="(function(){ pendingField = 'area'; showAddLocation = true })()"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100 text-green-600">
-                            + {{ $t('supply.addSite') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -135,12 +120,6 @@
                         <template #prefix>
                           <UserGroupIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
                         </template>
-                        <template #afterOptions>
-                          <div @mousedown.prevent="showAddContractorDialog = true"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100 text-green-600">
-                            + {{ $t('labels.addNew') }}
-                          </div>
-                        </template>
                       </SearchDropdown>
                     </div>
                   </div>
@@ -162,12 +141,6 @@
                         @clear="() => { commonData.vehicle = null; filters.commonVehicleSearch = ''; vehicleCompanyCapacity = 0; rows.forEach(r => { r.vehicle = null }) }">
                         <template #prefix>
                           <ArchiveBoxIcon class="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 theme-caption pointer-events-none" />
-                        </template>
-                        <template #afterOptions>
-                          <div @mousedown.prevent="showAddVehicleDialog = true"
-                            class="px-3 py-2 theme-hover-soft cursor-pointer text-sm font-medium border-t border-gray-100 text-green-600">
-                            + {{ $t('labels.addNew') }}
-                          </div>
                         </template>
                       </SearchDropdown>
                     </div>
@@ -243,88 +216,93 @@
 
             <!-- Next / Cancel Buttons -->
             <div class="mt-10 flex justify-end gap-6">
-              <button
-                @click="closeModal"
+              <ShadcnButton variant="outline" size="native"
+                @click="requestClose"
                 class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition"
               >
                 {{ $t('common.cancel') || 'إلغاء' }}
-              </button>
-              <button
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native"
                 @click="goToStep2"
                 :disabled="!isStep1Valid()"
                 class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3"
               >
                 {{ $t('common.next') || 'التالي' }}
                 <ArrowRightIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
-              </button>
+              </ShadcnButton>
             </div>
           </div>
 
           <!-- STEP 2 -->
-          <div v-else class="w-full">
-            <!-- Back Button and Title -->
-            <div class="flex items-center justify-between mb-8">
-              <button
-                @click="goBackToStep1"
-                class="flex items-center gap-3 theme-text hover:theme-accent-muted font-medium transition"
-              >
-                <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
-                {{ $t('common.back') || 'عودة' }}
-              </button>
-              <h3 class="text-lg font-bold theme-text-primary">{{ $t('transport.step2Data') || 'الخطوة 2: بيانات الرحلات' }}</h3>
-              <div></div> <!-- Placeholder -->
-            </div>
-
+          <div v-else class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <!-- Summary Card -->
-            <div class="theme-dashboard-bg-soft border theme-border rounded-lg p-5 mb-8">
-              <h4 class="text-sm font-bold theme-accent-muted mb-4">{{ $t('labels.summary') || 'ملخص' }}</h4>
-              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-4 text-sm">
+            <div :class="[entrySummaryClass, 'theme-dashboard-bg-soft mb-2 shrink-0 rounded-lg border theme-border px-3 py-2', { 'is-collapsed': summaryCollapsed }]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold theme-accent-muted">{{ $t('labels.summary') || 'ملخص' }}</h4>
+                <div class="flex items-center gap-2">
+                  <label class="whitespace-nowrap text-xs font-semibold theme-text-secondary">{{ $t('transport.date') || 'Date' }}</label>
+                  <DateField v-model="commonData.date" :default-to-today="true" class="w-36" />
+                  <button type="button" class="rounded border border-gray-300 px-2 py-1 text-xs theme-text-secondary hover:theme-hover-soft" :aria-expanded="!summaryCollapsed" @click="summaryCollapsed = !summaryCollapsed">
+                    {{ summaryCollapsed ? '▾' : '▴' }}
+                  </button>
+                </div>
+              </div>
+              <dl class="entry-summary-body mt-1 grid grid-cols-4 gap-x-2 gap-y-1 text-xs sm:grid-cols-5">
                 <!-- Date removed from summary (handled per-row) -->
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('labels.item') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.item?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('labels.item') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.item?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.location') || $t('transport.fromLocation') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.location?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.location') || $t('transport.fromLocation') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.location?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.area') || $t('transport.toLocation') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.area?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.area') || $t('transport.toLocation') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.area?.name || '-' }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.contractor') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.contractor?.name || '-' }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.contractor') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.contractor?.name || '-' }}</dd>
                 </div>
-                  <div class="flex flex-col">
-                    <dt class="font-semibold theme-text-secondary">{{ $t('labels.vehicle') }}:</dt>
-                    <dd class="theme-text-primary mt-1">{{ commonData.vehicle?.name || '-' }}</dd>
-                  </div>
-                  <div class="flex flex-col">
-                    <dt class="font-semibold theme-text-secondary">{{ $t('transport.vehicleCapacity') }}:</dt>
-                    <dd class="theme-text-primary mt-1">{{ formatNumber(vehicleCompanyCapacity || commonData.vehicle?.companyCapacity) }}</dd>
-                  </div>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('labels.vehicle') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.vehicle?.name || '-' }}</dd>
+                </div>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.vehicleCapacity') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(vehicleCompanyCapacity || commonData.vehicle?.companyCapacity) }}</dd>
+                </div>
                 <!-- Distance is shown per-row now -->
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.firstKmPrice') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ formatNumber(commonData.firstKmPrice) }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.firstKmPrice') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(commonData.firstKmPrice) }}</dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.perKmPrice') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ formatNumber(commonData.perKmPrice) }}</dd>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.perKmPrice') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ formatNumber(commonData.perKmPrice) }}</dd>
                 </div>
-                <div class="flex flex-col col-span-full">
-                  <dt class="font-semibold theme-text-secondary">{{ $t('transport.notes') }}:</dt>
-                  <dd class="theme-text-primary mt-1">{{ commonData.notes || '-' }}</dd>
+                <div class="col-span-full flex min-w-0 flex-col sm:col-span-2">
+                  <dt class="truncate font-semibold theme-text-secondary">{{ $t('transport.notes') }}:</dt>
+                  <dd class="mt-0.5 truncate theme-text-primary">{{ commonData.notes || '-' }}</dd>
                 </div>
               </dl>
             </div>
 
+            <StickyTotalsStrip
+              :values="[
+                { label: $t('transport.subtotal'), value: formatNumber(subtotal) },
+                { label: $t('transport.totalDiscount'), value: '- ' + formatNumber(totalDiscount) },
+                { label: $t('transport.grandTotal'), value: formatNumber(grandTotal) }
+              ]"
+              :count="rows.length"
+            />
+
             <!-- Table for Variable Data (Trips) -->
-            <div class="relative border border-gray-200 rounded-lg overflow-visible p-2">
-              <div class="overflow-x-auto w-full">
-                <table ref="tableRef" class="w-full divide-y divide-gray-200 border rounded-lg">
-                  <thead class="theme-dashboard-bg-soft sticky top-0 z-10">
+            <div :class="[entryShellClass, 'relative rounded-lg border border-gray-200 p-1']" @focusin="scrollFieldIntoView($event)">
+              <div :class="[entryScrollClass, 'transport-rows-container']">
+                <table ref="tableRef" :class="[entryTableClass, 'w-full divide-y divide-gray-200 border rounded-lg']">
+                  <thead :class="[entryHeaderClass, 'sticky top-0']">
                     <tr>
                       <th class="px-4 py-3 text-center text-xs font-medium theme-text-secondary w-12">{{ $t('#') }}</th>
                       <th class="px-4 py-3 text-start text-xs font-medium theme-text-secondary whitespace-nowrap">
@@ -346,26 +324,28 @@
                       <td class="px-4 py-3 text-center text-sm theme-text-secondary">{{ index + 1 }}</td>
                       <!-- Row Date -->
                       <td class="px-3 py-2">
-                        <DateField v-model="row.date"
-                          @keydown.enter.prevent="handleEnterKey(index)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus text-sm" />
+                        <DateField v-model="row.date" :default-to-today="true"
+                          @keydown.enter.prevent="handleEnterKey(index, $event)"
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus text-sm scroll-mb-[8rem]" />
                       </td>
                       <!-- Discount -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.discount" step="0.01"
-                          @keydown.enter.prevent="handleEnterKey(index)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          @keydown.enter.prevent="handleEnterKey(index, $event)"
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Count -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.count" min="1" step="1"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          @keydown.enter.prevent="handleEnterKey(index, $event)"
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Distance per Row -->
                       <td class="px-3 py-2">
                         <input type="number" v-model.number="row.distanceKm" step="0.1" min="0"
+                          @keydown.enter.prevent="handleEnterKey(index, $event)"
                           @keydown.tab="onLastFieldTab(index, $event)"
-                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner" />
+                          class="w-full border border-gray-300 rounded px-2 py-1  theme-input-focus no-spinner scroll-mb-[8rem]" />
                       </td>
                       <!-- Total per Row -->
                       <td class="px-3 py-2 text-sm font-semibold theme-text">
@@ -374,14 +354,14 @@
                       <!-- Actions -->
                       <td class="px-4 py-3 text-center">
                         <div class="flex justify-center gap-3">
-                          <button @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition"
+                          <ShadcnButton variant="outline" size="native" @click="duplicateRow(index)" class="theme-text hover:theme-accent-muted transition"
                             title="Duplicate" tabindex="-1">
                             <DocumentDuplicateIcon class="w-5 h-5" />
-                          </button>
-                          <button @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition"
+                          </ShadcnButton>
+                          <ShadcnButton variant="outline" size="native" @click="removeRow(index)" class="text-red-600 hover:text-red-800 transition"
                             title="Delete" tabindex="-1">
                             <TrashIcon class="w-5 h-5" />
-                          </button>
+                          </ShadcnButton>
                         </div>
                       </td>
                     </tr>
@@ -389,37 +369,20 @@
                 </table>
               </div>
             </div>
-            <!-- Totals -->
-            <div
-              class="bg-gray-50 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-6 text-sm font-semibold mt-8">
-              <div class="flex items-center justify-end gap-3">
-                <span class="theme-text-secondary">{{ $t('transport.subtotal') }}:</span>
-                <span class="theme-text-primary min-w-32 text-end">{{ formatNumber(subtotal) }}</span>
-              </div>
-              <div class="flex items-center justify-end gap-3">
-                <span class="theme-text-secondary">{{ $t('transport.totalDiscount') }}:</span>
-                <span class="text-red-600 min-w-32 text-end">-{{ formatNumber(totalDiscount) }}</span>
-              </div>
-              <div
-                class="flex items-center justify-end gap-3 text-lg theme-accent-strong border-s-4 theme-border-accent ps-6">
-                <span class="theme-accent-muted">{{ $t('transport.grandTotal') }}:</span>
-                <span class="theme-accent-muted min-w-40 text-end font-bold">{{ formatNumber(grandTotal) }}</span>
-              </div>
-            </div>
             <!-- Save / Back Buttons -->
-            <div class="mt-10 flex justify-end gap-6">
-              <button @click="goBackToStep1"
-                class="px-10 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-3">
+            <div :class="[entryFooterClass, 'flex shrink-0 justify-end gap-3']">
+              <ShadcnButton variant="outline" size="native" @click="goBackToStep1"
+                class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 font-medium theme-text-secondary transition flex items-center gap-2">
                 <ArrowLeftIcon class="w-6 h-6 transition-transform rtl:rotate-180" />
                 {{ $t('common.back') }}
-              </button>
-              <button @click="saveData" :disabled="isSaving"
-                class="px-10 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-3">
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="saveData" :disabled="isSaving"
+                class="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed theme-text-light rounded-lg font-medium transition flex items-center gap-2">
                 {{ isSaving ? $t('common.saving') : $t('common.save') }}
                 <CheckIcon class="w-6 h-6" />
-              </button>
+              </ShadcnButton>
             </div>
-            <p v-if="saveError" class="mt-6 text-center text-red-600 font-medium text-lg">
+            <p v-if="saveError" class="mt-1 shrink-0 text-center text-red-600 font-medium text-sm">
               {{ saveError }}
             </p>
           </div>
@@ -429,9 +392,20 @@
     </transition>
   </teleport>
 
+  <ConfirmDialog
+    :show="confirmDialog.show"
+    :title="confirmDialog.title"
+    :message="confirmDialog.message"
+    :confirm-text="confirmDialog.confirmText"
+    :cancel-text="confirmDialog.cancelText"
+    :type="confirmDialog.type"
+    @confirm="confirmDialog.onConfirm()"
+    @cancel="confirmDialog.onCancel()"
+  />
+
   <!-- Dialog: Add Location -->
-  <div v-if="showAddLocation" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
+  <div v-if="showAddLocation" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[var(--layout-z-nested-modal,210)]">
+    <div v-modal-focus="{ onEscape: () => { showAddLocation = false; pendingField = null } }" class="bg-white p-6 rounded shadow w-96">
       <h3 class="text-lg font-bold mb-2">{{ $t('supply.addSite') }}</h3>
       <label class="block text-sm mb-1">{{ $t('supply.name') }}</label>
       <input v-model="newLocationName" :placeholder="$t('supply.siteName')" class="w-full border rounded px-2 py-1 mb-3" />
@@ -441,75 +415,13 @@
         <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
       </select>
       <div class="flex gap-2 justify-end">
-        <button @click="showAddLocation = false; pendingField = null" class="px-3 py-1 border rounded">{{ $t('common.cancel') }}</button>
-        <button @click="addLocation" :disabled="!newLocationName || addingLocation"
+        <ShadcnButton variant="outline" size="native" @click="showAddLocation = false; pendingField = null" class="px-3 py-1 border rounded">{{ $t('common.cancel') }}</ShadcnButton>
+        <ShadcnButton variant="outline" size="native" @click="addLocation" :disabled="!newLocationName || addingLocation"
           class="bg-green-600 theme-text-light px-3 py-1 rounded">
           {{ addingLocation ? $t('supply.adding') : $t('labels.add') }}
-        </button>
+        </ShadcnButton>
       </div>
       <div v-if="locationError" class="text-red-600 text-sm mt-2">{{ locationError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Contractor -->
-  <div v-if="showAddContractorDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-2">{{ $t('contractors.addContractor') }}</h3>
-      <input v-model="newContractorName" class="w-full border rounded px-2 py-1 mb-3"
-        :placeholder="$t('contractors.name')" />
-      <input v-model="newContractorPhone" class="w-full border rounded px-2 py-1 mb-3"
-        :placeholder="$t('contractors.phone')" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddContractorDialog = false" class="px-3 py-1 border rounded">{{ $t('common.cancel') }}</button>
-        <button @click="addContractor" :disabled="!newContractorName || creatingContractor"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingContractor ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="contractorDialogError" class="text-red-600 text-sm mt-2">{{ contractorDialogError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Vehicle -->
-  <div v-if="showAddVehicleDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-full max-w-md">
-      <h3 class="text-lg font-bold mb-3">{{ $t('vehicles.addVehicle') }}</h3>
-      <input v-model="newVehicleForm.name" :placeholder="$t('vehicles.name')"
-        class="w-full border rounded px-2 py-1 mb-3" />
-      <select v-model="newVehicleForm.contractorId" class="w-full border rounded px-2 py-1 mb-3">
-        <option value="">{{ $t('labels.contractor') }} —</option>
-        <option v-for="c in contractors" :key="c.id" :value="c.id">{{ c.name }}</option>
-      </select>
-      <input v-model="newVehicleForm.crusherNumber" :placeholder="$t('vehicles.crusherNumber')"
-        class="w-full border rounded px-2 py-1 mb-3" />
-      <input v-model.number="newVehicleForm.companyCapacity" type="number" step="0.01"
-        :placeholder="$t('vehicles.companyCapacity')" class="w-full border rounded px-2 py-1 mb-3" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddVehicleDialog = false" class="px-3 py-1 border rounded">{{ $t('common.cancel') }}</button>
-        <button @click="addVehicle"
-          :disabled="!newVehicleForm.name || !newVehicleForm.companyCapacity || creatingVehicle"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingVehicle ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="vehicleDialogError" class="text-red-600 text-sm mt-2">{{ vehicleDialogError }}</div>
-    </div>
-  </div>
-
-  <!-- Dialog: Add Item -->
-  <div v-if="showAddItemDialog" class="fixed inset-0 bg-black/30 flex items-center justify-center z-[2000]">
-    <div class="bg-white p-6 rounded shadow w-96">
-      <h3 class="text-lg font-bold mb-3">{{ $t('transport.addItem') || 'Add Item' }}</h3>
-      <input v-model="newItemForm.name" :placeholder="$t('labels.itemName') || 'Item Name'"
-        class="w-full border rounded px-2 py-1 mb-3" />
-      <div class="flex gap-2 justify-end">
-        <button @click="showAddItemDialog = false" class="px-3 py-1 border rounded">{{ $t('common.cancel') }}</button>
-        <button @click="addItem" :disabled="!newItemForm.name || creatingItem"
-          class="bg-green-600 theme-text-light px-3 py-1 rounded">
-          {{ creatingItem ? $t('supply.adding') : $t('labels.add') }}
-        </button>
-      </div>
-      <div v-if="itemDialogError" class="text-red-600 text-sm mt-2">{{ itemDialogError }}</div>
     </div>
   </div>
 </template>
@@ -520,8 +432,6 @@ import {
   updateTransport,
   getContractors,
   getContractorsWithVehicles,
-  createContractor,
-  createVehicle,
   getVehicles,
   getLocations,
   createLocation,
@@ -541,6 +451,15 @@ import {
 } from '@acme/icon-packs/legacy'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import DateField from '@/components/shared/DateField.vue'
+import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
+import ConfirmDialog from '@/components/shared/ConfirmDialog.vue'
+import { formatToISODate, getTodayISO } from '@/utils/dateUtils'
+import { hasOpenFloatingLayer } from '@/utils/floatingLayer'
+import { useEntryRow } from '@/composables/useEntryRow'
+import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
+
+const { addRowOnTab } = useEntryRow()
+const { shellClass: entryShellClass, scrollClass: entryScrollClass, tableClass: entryTableClass, headerClass: entryHeaderClass, footerClass: entryFooterClass, summaryClass: entrySummaryClass } = useEntryTableLayout()
 
 export default {
   name: 'TransportModal',
@@ -555,7 +474,9 @@ export default {
     CheckIcon,
     ArrowRightIcon
     ,SearchDropdown,
-    DateField
+    DateField,
+    StickyTotalsStrip,
+    ConfirmDialog
   },
   props: {
     isOpen: {
@@ -575,8 +496,15 @@ export default {
   data() {
     return {
       currentStep: 1,
+      summaryCollapsed: false,
+      entryShellClass,
+      entryScrollClass,
+      entryTableClass,
+      entryHeaderClass,
+      entryFooterClass,
+      entrySummaryClass,
       commonData: {
-        date: '',
+        date: getTodayISO(),
         item: null,
         location: null,
         vehicle: null,
@@ -588,38 +516,30 @@ export default {
         notes: ''
       },
       isSaving: false,
+      isRestoringDraft: false,
       locations: [],
       contractors: [],
       contractorsWithVehicles: [],
       items: [],
       vehicles: [],
       saveError: '',
+      confirmDialog: {
+        show: false,
+        title: '',
+        message: '',
+        confirmText: '',
+        cancelText: '',
+        type: 'default',
+        onConfirm: () => {},
+        onCancel: () => {}
+      },
       locationError: '',
         vehicleCompanyCapacity: 0,
-      vehicleDialogError: '',
-      itemDialogError: '',
       showAddLocation: false,
       newLocationName: '',
       newLocationParentId: null,
       addingLocation: false,
       pendingField: null,
-      showAddContractorDialog: false,
-      newContractorName: '',
-      newContractorPhone: '',
-      creatingContractor: false,
-      showAddVehicleDialog: false,
-      newVehicleForm: {
-        name: '',
-        contractorId: '',
-        crusherNumber: '',
-        companyCapacity: ''
-      },
-      creatingVehicle: false,
-      showAddItemDialog: false,
-      newItemForm: {
-        name: ''
-      },
-      creatingItem: false,
       rows: [],
       // highlighted indexes for common dropdowns
       highlightedCommonItemIndex: -1,
@@ -733,9 +653,26 @@ export default {
       }
     }
     ,
+    commonData: {
+      deep: true,
+      handler() {
+        this.persistTransportDraft()
+      }
+    },
+    rows: {
+      deep: true,
+      handler() {
+        this.persistTransportDraft()
+      }
+    },
     'commonData.area'() {
       // auto-save selected area to localStorage whenever it changes
       try {
+        try {
+          localStorage.removeItem('transportCreationModalDraft')
+        } catch (storageError) {
+          console.warn('Failed to clear transport draft after save:', storageError)
+        }
         this.saveCommonDataToStorage()
       } catch (err) {
         console.warn('Failed to auto-save area to storage', err)
@@ -743,6 +680,15 @@ export default {
     }
   },
   methods: {
+    scrollFieldIntoView(event) {
+      const el = event && event.target
+      if (!(el instanceof HTMLElement)) return
+      this.$nextTick(() => {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+        })
+      })
+    },
     locLabel(loc) {
       if (!loc) return ''
       return loc.name + (loc.parentName ? ` (${loc.parentName})` : '')
@@ -772,26 +718,21 @@ export default {
       }, 100)
     },
     onLastFieldTab(index, event) {
-      if (event.shiftKey) return
-      if (event.key === 'Tab' && index === this.rows.length - 1) {
-        event.preventDefault()
-        const newRowIndex = this.rows.length
-        const prevDate = this.rows[index]?.date || ''
-        const newRow = this.createEmptyRow()
-        newRow.date = this.addOneDayISO(prevDate)
-        this.rows.push(newRow)
-        setTimeout(() => {
-          this.$nextTick(() => {
-            if (!this.tableRef) return
-            const allRows = this.tableRef.querySelectorAll('tbody tr')
-            const newRow = allRows[newRowIndex]
-            if (newRow) {
-              const vehicleInput = newRow.querySelector('input[type="text"]')
-              if (vehicleInput) vehicleInput.focus()
-            }
-          })
-        }, 10)
-      }
+      addRowOnTab(event, index === this.rows.length - 1, () => {
+        // New rows inherit the header date; never auto-increment it.
+        this.summaryCollapsed = true
+        this.rows.push(this.createEmptyRow())
+      }, () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
+    },
+    focusNewRow(index) {
+      this.$nextTick(() => {
+        const row = this.$refs.tableRef?.querySelectorAll('tbody tr')[index]
+        if (!row) return
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        requestAnimationFrame(() => {
+          row.querySelector('input, select, textarea')?.focus()
+        })
+      })
     },
     isStep1Valid() {
       return this.commonData.item &&
@@ -804,6 +745,8 @@ export default {
     goToStep2() {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
+      if (!this.commonData.date) this.commonData.date = getTodayISO()
+      this.summaryCollapsed = true
       this.rows = [this.createEmptyRow()]
       this.saveCommonDataToStorage()
     },
@@ -811,20 +754,209 @@ export default {
       this.currentStep = 1
     },
     async openModal() {
+      this.isRestoringDraft = true
       this.currentStep = 1
       this.rows = []
       this.saveError = ''
-      await this.loadInitialData()
-      this.loadCommonDataFromStorage()
-      if (this.transport) {
-        this.populateForm()
+      try {
+        await this.loadInitialData()
+        if (this.transport) {
+          this.loadCommonDataFromStorage()
+          this.populateForm()
+          return
+        }
+
+        const savedDraft = localStorage.getItem('transportCreationModalDraft')
+        if (savedDraft) {
+          try {
+            const draft = JSON.parse(savedDraft)
+            const title = this.isRTL ? 'استرجاع المسودة' : 'Restore Draft'
+            const message = this.isRTL
+              ? 'توجد مسودة نقل محفوظة. هل تريد استرجاعها؟'
+              : 'A saved transport draft was found. Would you like to restore it?'
+            const confirmed = await this.showConfirm({
+              title,
+              message,
+              confirmText: this.isRTL ? 'استرجاع' : 'Restore',
+              cancelText: this.isRTL ? 'تجاهل وحذف' : 'Discard',
+              type: 'default'
+            })
+            if (confirmed) {
+              this.restoreTransportDraft(draft)
+            } else {
+              localStorage.removeItem('transportCreationModalDraft')
+              this.loadCommonDataFromStorage()
+            }
+          } catch (err) {
+            console.warn('Failed to restore transport draft:', err)
+            localStorage.removeItem('transportCreationModalDraft')
+            this.loadCommonDataFromStorage()
+          }
+        } else {
+          this.loadCommonDataFromStorage()
+        }
+      } finally {
+        this.isRestoringDraft = false
       }
     },
-    closeModal() {
-      this.$emit('close')
+    transportDraftEntity(value) {
+      return value ? { id: value.id, name: value.name } : null
     },
-    handleBackdropClick() {
+    persistTransportDraft() {
+      if (!this.isOpen || this.isRestoringDraft || this.isSaving || this.transport) return
+      try {
+        if (!this.hasUnsavedData()) {
+          localStorage.removeItem('transportCreationModalDraft')
+          return
+        }
+        localStorage.setItem('transportCreationModalDraft', JSON.stringify({
+          currentStep: this.currentStep,
+          commonData: {
+            date: this.commonData.date,
+            item: this.transportDraftEntity(this.commonData.item),
+            location: this.transportDraftEntity(this.commonData.location),
+            area: this.transportDraftEntity(this.commonData.area),
+            vehicle: this.transportDraftEntity(this.commonData.vehicle),
+            contractor: this.transportDraftEntity(this.commonData.contractor),
+            distanceKm: this.commonData.distanceKm,
+            firstKmPrice: this.commonData.firstKmPrice,
+            perKmPrice: this.commonData.perKmPrice,
+            notes: this.commonData.notes,
+            vehicleCompanyCapacity: this.vehicleCompanyCapacity
+          },
+          rows: this.rows.map(row => ({
+            date: row.date,
+            discount: row.discount,
+            companyCapacity: row.companyCapacity,
+            count: row.count,
+            distanceKm: row.distanceKm,
+            vehicle: this.transportDraftEntity(row.vehicle),
+            search: row.search
+          }))
+        }))
+      } catch (err) {
+        console.warn('Failed to save transport draft:', err)
+      }
+    },
+    restoreTransportDraft(draft) {
+      const common = draft?.commonData || {}
+      const findById = (list, id) => (list || []).find(item => String(item.id) === String(id)) || null
+      const findLocation = id => {
+        const visit = locations => {
+          for (const location of locations || []) {
+            if (String(location.id) === String(id)) return location
+            const child = visit(location.children)
+            if (child) return child
+          }
+          return null
+        }
+        return visit(this.locations)
+      }
+
+      this.commonData.date = common.date || ''
+      this.commonData.item = findById(this.items, common.item?.id)
+      this.commonData.location = findLocation(common.location?.id)
+      this.commonData.area = findLocation(common.area?.id)
+      this.commonData.contractor = findById(this.contractors, common.contractor?.id)
+      this.commonData.vehicle = findById(this.vehicles, common.vehicle?.id)
+      this.commonData.distanceKm = common.distanceKm || 0
+      this.commonData.firstKmPrice = common.firstKmPrice || 0
+      this.commonData.perKmPrice = common.perKmPrice || 0
+      this.commonData.notes = common.notes || ''
+      this.vehicleCompanyCapacity = Number(common.vehicleCompanyCapacity || this.commonData.vehicle?.companyCapacity || 0)
+      this.filters.commonItemSearch = this.commonData.item?.name || ''
+      this.filters.commonFromLocSearch = this.commonData.location ? this.locLabel(this.commonData.location) : ''
+      this.filters.commonToLocSearch = this.commonData.area?.name || ''
+      this.filters.commonContractorSearch = this.commonData.contractor?.name || ''
+      this.filters.commonVehicleSearch = this.commonData.vehicle?.name || ''
+      this.rows = (Array.isArray(draft?.rows) ? draft.rows : []).map(saved => ({
+        ...this.createEmptyRow(),
+        date: saved.date || '',
+        discount: saved.discount ?? 0,
+        companyCapacity: saved.companyCapacity ?? this.vehicleCompanyCapacity,
+        count: saved.count ?? 1,
+        distanceKm: saved.distanceKm ?? 0,
+        vehicle: findById(this.vehicles, saved.vehicle?.id) || this.commonData.vehicle,
+        search: saved.search || saved.vehicle?.name || ''
+      }))
+      if (!this.rows.length && draft?.currentStep === 2) this.rows = [this.createEmptyRow()]
+      this.summaryCollapsed = this.rows.length > 0
+      this.rows.forEach(row => {
+        row.availableVehicles = this.getAvailableVehiclesForContractor(this.commonData.contractor?.id)
+      })
+      this.currentStep = draft?.currentStep === 2 ? 2 : 1
+      this.$nextTick(() => {
+        if (this.currentStep === 2 && this.rows.length) this.focusNewRow(this.rows.length - 1)
+      })
+    },
+    hasUnsavedData() {
+      const common = this.commonData || {}
+      const hasCommonData = Boolean(
+        common.item || common.location || common.area || common.vehicle ||
+        common.contractor || common.date || common.distanceKm || common.firstKmPrice ||
+        common.perKmPrice || common.notes
+      )
+      const hasRowData = this.rows.some(row =>
+        Boolean(row.date || row.discount || row.count !== 1 || row.distanceKm || row.vehicle ||
+          row.companyCapacity || row.search)
+      )
+      return hasCommonData || hasRowData
+    },
+    showConfirm({ title, message, confirmText, cancelText, type = 'default' }) {
+      return new Promise((resolve) => {
+        this.confirmDialog = {
+          show: true,
+          title,
+          message,
+          confirmText: confirmText || (this.isRTL ? 'نعم' : 'Yes'),
+          cancelText: cancelText || (this.isRTL ? 'إلغاء' : 'Cancel'),
+          type,
+          onConfirm: () => { this.confirmDialog.show = false; resolve(true) },
+          onCancel: () => { this.confirmDialog.show = false; resolve(false) }
+        }
+      })
+    },
+    async requestClose() {
+      if (this.hasUnsavedData()) {
+        const confirmed = await this.showConfirm({
+          title: this.isRTL ? 'تنبيه' : 'Warning',
+          message: this.isRTL
+            ? 'لديك بيانات غير محفوظة. هل أنت متأكد أنك تريد الخروج؟'
+            : 'You have unsaved data. Are you sure you want to leave?',
+          confirmText: this.isRTL ? 'خروج' : 'Leave',
+          cancelText: this.isRTL ? 'البقاء' : 'Stay',
+          type: 'danger'
+        })
+        if (!confirmed) return
+      }
       this.closeModal()
+    },
+    handleModalKeydown(event) {
+      if (!this.isOpen || this.confirmDialog.show) return
+      const target = event.target
+      const isEditable = target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+
+      if (event.key === 'Backspace' && !isEditable) {
+        event.preventDefault()
+        event.stopPropagation()
+      } else if (event.key === 'Escape') {
+        // Let an open calendar/dropdown consume the first Escape press.
+        if (hasOpenFloatingLayer()) return
+        event.preventDefault()
+        event.stopPropagation()
+        this.requestClose()
+      }
+    },
+    handleBeforeUnload(event) {
+      if (!this.isOpen || this.isSaving || !this.hasUnsavedData()) return
+      this.persistTransportDraft()
+      event.preventDefault()
+      event.returnValue = ''
+    },
+    closeModal() {
+      this.persistTransportDraft()
+      this.$emit('close')
     },
     async loadInitialData() {
       await Promise.all([
@@ -918,7 +1050,7 @@ export default {
         // per-row variable fields
         count: 1,
         distanceKm: 0,
-        date: '',
+        date: this.commonData.date || getTodayISO(),
         highlightedVehicleIndex: -1
       }
       // rows inherit the header-selected vehicle by default
@@ -941,33 +1073,26 @@ export default {
       this.rows.splice(index, 1)
       if (this.rows.length === 0) this.addRow()
     },
-    addOneDayISO(isoDate) {
-      if (!isoDate || typeof isoDate !== 'string') return ''
-      const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/)
-      if (!m) return ''
-      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-      if (Number.isNaN(d.getTime())) return ''
-      d.setDate(d.getDate() + 1)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      return `${d.getFullYear()}-${mm}-${dd}`
-    },
-
-    handleEnterKey(index) {
-      if (index !== this.rows.length - 1) return
-      const prevDate = this.rows[index]?.date || ''
-      const newRow = this.createEmptyRow()
-      newRow.date = this.addOneDayISO(prevDate)
-      this.rows.push(newRow)
-      this.$nextTick(() => {
-        if (!this.tableRef) return
-        const allRows = this.tableRef.querySelectorAll('tbody tr')
-        const newRowEl = allRows[index + 1]
-        if (newRowEl) {
-          const firstInput = newRowEl.querySelector('input[type="text"]')
-          firstInput?.focus()
-        }
-      })
+    handleEnterKey(index, event) {
+      const row = event.target.closest('tr')
+      if (!row) return
+      const fields = Array.from(row.querySelectorAll(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+      )).filter(field => field.getClientRects().length)
+      const fieldIndex = fields.indexOf(event.target)
+      if (fieldIndex < 0) return
+      if (fieldIndex < fields.length - 1) {
+        fields[fieldIndex + 1].focus()
+        return
+      }
+      if (index < this.rows.length - 1) {
+        this.focusNewRow(index + 1)
+        return
+      }
+      // New rows inherit the header date; never auto-increment it.
+      this.summaryCollapsed = true
+      this.rows.push(this.createEmptyRow())
+      this.focusNewRow(index + 1)
     },
     filteredVehicles(row) {
       const q = row.search?.toLowerCase() || ''
@@ -1192,76 +1317,6 @@ export default {
         console.error('loadItems failed:', err)
       }
     },
-    async addContractor() {
-      if (!this.newContractorName?.trim()) return
-      this.creatingContractor = true
-      try {
-        const payload = { name: this.newContractorName.trim(), phone: this.newContractorPhone?.trim() || '' }
-        const res = await createContractor(payload)
-        await this.loadLookups()
-        // backend may return single or multiple contractors; pick the one appropriate for transport
-        const createdList = res.normalized || (Array.isArray(res.data) ? res.data : [res.data])
-        let chosen = createdList.find(c => c.availableForTransports) || createdList[0]
-        if (chosen && chosen.id) {
-          const newContractor = this.contractors.find(c => c.id === chosen.id)
-          if (newContractor) {
-            this.commonData.contractor = newContractor
-            this.filters.commonContractorSearch = newContractor.name
-          }
-        }
-        this.showAddContractorDialog = false
-        this.newContractorName = ''
-        this.newContractorPhone = ''
-      } catch (err) {
-        this.contractorDialogError = err?.response?.data?.message || 'Failed to add contractor'
-      } finally {
-        this.creatingContractor = false
-      }
-    },
-    async addVehicle() {
-      const { name, contractorId, crusherNumber, companyCapacity } = this.newVehicleForm
-      if (!name?.trim() || companyCapacity <= 0) return
-      this.creatingVehicle = true
-      try {
-        const payload = {
-          name: name.trim(),
-          contractorId: contractorId ? Number(contractorId) : null,
-          crusherNumber: crusherNumber?.trim() || '',
-          companyCapacity: Number(companyCapacity)
-        }
-        const res = await createVehicle(payload)
-        if (res?.data?.id) {
-        }
-        await this.loadLookups()
-        this.showAddVehicleDialog = false
-        this.newVehicleForm = { name: '', contractorId: '', crusherNumber: '', companyCapacity: '' }
-      } catch (err) {
-        this.vehicleDialogError = err?.response?.data?.message || 'Failed to add vehicle'
-      } finally {
-        this.creatingVehicle = false
-      }
-    },
-    async addItem() {
-      const { name } = this.newItemForm
-      if (!name?.trim()) return
-      this.creatingItem = true
-      try {
-        // Assuming createItem API exists; adjust as needed
-        // const res = await createItem({ name: name.trim(), mode: 'transport' })
-        // For demo, mock
-        const mockId = Date.now()
-        const newItem = { id: mockId, name: name.trim() }
-        this.items.push(newItem)
-        this.commonData.item = newItem
-        this.filters.commonItemSearch = newItem.name
-        this.showAddItemDialog = false
-        this.newItemForm = { name: '' }
-      } catch (err) {
-        this.itemDialogError = err?.response?.data?.message || 'Failed to add item'
-      } finally {
-        this.creatingItem = false
-      }
-    },
     buildRowPayload(row) {
       const locId = this.commonData.location?.id ?? null
       const areaId = this.commonData.area?.id ?? null
@@ -1401,7 +1456,7 @@ export default {
         row.companyCapacity = Number(t.vehicleCompanyCapacity ?? vehicle?.companyCapacity ?? 0)
         row.count = Number(t.numTrips) || 1
         row.distanceKm = parseFloat(t.distanceKm) || this.commonData.distanceKm || 0
-        row.date = t.date?.split('T')[0] || this.commonData.date || new Date().toISOString().split('T')[0]
+        row.date = formatToISODate(t.date) || this.commonData.date || getTodayISO()
         this.rows = [row]
       } else {
         // Draft: ensure the modal stays on Step 1 so user can confirm header data first
@@ -1447,9 +1502,13 @@ export default {
   },
   mounted() {
     document.addEventListener('click', this.handleGlobalClick)
+    window.addEventListener('keydown', this.handleModalKeydown, true)
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
   },
   beforeUnmount() {
     document.removeEventListener('click', this.handleGlobalClick)
+    window.removeEventListener('keydown', this.handleModalKeydown, true)
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
   }
 }
 </script>
@@ -1464,6 +1523,10 @@ export default {
 .no-spinner {
   appearance: textfield;
   -moz-appearance: textfield;
+}
+
+.transport-rows-container {
+  overscroll-behavior: contain;
 }
 
 input:focus,

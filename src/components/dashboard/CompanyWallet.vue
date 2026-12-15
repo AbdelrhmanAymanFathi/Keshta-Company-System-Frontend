@@ -125,19 +125,19 @@
       <!-- Pagination -->
       <div v-if="companyStore.totalPages > 1" class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
         <div class="flex-1 flex justify-between sm:hidden">
-          <button @click="changePage(companyStore.transactions.page - 1)" 
+          <ShadcnButton variant="outline" size="native" @click="changePage(companyStore.transactions.page - 1)"
             :disabled="companyStore.transactions.page <= 1"
             class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md theme-text-secondary bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
             {{ $t('labels.previous') }}
-          </button>
+          </ShadcnButton>
           <span class="text-sm theme-text-secondary self-center">
             {{ companyStore.transactions.page }} / {{ companyStore.totalPages }}
           </span>
-          <button @click="changePage(companyStore.transactions.page + 1)" 
+          <ShadcnButton variant="outline" size="native" @click="changePage(companyStore.transactions.page + 1)"
             :disabled="companyStore.transactions.page >= companyStore.totalPages"
             class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md theme-text-secondary bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
             {{ $t('labels.next') }}
-          </button>
+          </ShadcnButton>
         </div>
 
         <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
@@ -154,20 +154,20 @@
           </div>
           <div>
             <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-              <button @click="changePage(companyStore.transactions.page - 1)" 
+              <ShadcnButton variant="outline" size="native" @click="changePage(companyStore.transactions.page - 1)"
                 :disabled="companyStore.transactions.page <= 1"
                 class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
                 <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
                 </svg>
-              </button>
-              <button @click="changePage(companyStore.transactions.page + 1)" 
+              </ShadcnButton>
+              <ShadcnButton variant="outline" size="native" @click="changePage(companyStore.transactions.page + 1)"
                 :disabled="companyStore.transactions.page >= companyStore.totalPages"
                 class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium theme-text-muted hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
                 <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
-              </button>
+              </ShadcnButton>
             </nav>
           </div>
         </div>
@@ -176,7 +176,7 @@
 
     <!-- Deposit Modal -->
     <div v-if="showDepositModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" style="margin-top: 0;" @click.self="closeDepositModal">
-      <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+      <div v-modal-focus="{ onEscape: closeDepositModal }" class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <div class="mt-3">
           <h3 class="text-lg font-medium theme-text-primary mb-4">{{ $t('company.wallet.deposit') }}</h3>
           <form @submit.prevent="handleDeposit" class="space-y-4">
@@ -184,24 +184,24 @@
               <label class="block text-sm font-medium theme-text-secondary mb-1">
                 {{ $t('company.wallet.amount') }} *
               </label>
-              <input
+              <Input
                 v-model.number="depositForm.amount"
                 type="number"
                 min="0.01"
                 step="0.01"
                 required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus"
-              >
+                class="w-full"
+              />
             </div>
             <div>
               <label class="block text-sm font-medium theme-text-secondary mb-1">
                 {{ $t('company.wallet.description') }}
               </label>
-              <input
+              <Input
                 v-model="depositForm.description"
                 type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus"
-              >
+                class="w-full"
+              />
             </div>
             <div>
               <label class="block text-sm font-medium theme-text-secondary mb-1">
@@ -214,14 +214,12 @@
               />
             </div>
             <div class="flex justify-end gap-3 pt-4">
-              <button type="button" @click="closeDepositModal"
-                class="px-4 py-2 border border-gray-300 rounded-md theme-text-secondary hover:bg-gray-50 transition">
+              <Button type="button" variant="outline" @click="closeDepositModal">
                 {{ $t('labels.cancel') }}
-              </button>
-              <button type="submit" :disabled="processing"
-                class="px-4 py-2 bg-green-600 theme-text-light rounded-md hover:bg-green-700 disabled:opacity-50 transition">
+              </Button>
+              <Button type="submit" :disabled="processing" variant="default">
                 {{ processing ? $t('labels.processing') : $t('company.wallet.deposit') }}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -230,7 +228,7 @@
 
     <!-- Withdraw Modal -->
     <div v-if="showWithdrawModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" style="margin-top: 0;" @click.self="closeWithdrawModal">
-      <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+      <div v-modal-focus="{ onEscape: closeWithdrawModal }" class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <div class="mt-3">
           <h3 class="text-lg font-medium theme-text-primary mb-4">{{ $t('company.wallet.withdraw') }}</h3>
           <form @submit.prevent="handleWithdraw" class="space-y-4">
@@ -238,24 +236,24 @@
               <label class="block text-sm font-medium theme-text-secondary mb-1">
                 {{ $t('company.wallet.amount') }} *
               </label>
-              <input
+              <Input
                 v-model.number="withdrawForm.amount"
                 type="number"
                 min="0.01"
                 step="0.01"
                 required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus"
-              >
+                class="w-full"
+              />
             </div>
             <div>
               <label class="block text-sm font-medium theme-text-secondary mb-1">
                 {{ $t('company.wallet.description') }}
               </label>
-              <input
+              <Input
                 v-model="withdrawForm.description"
                 type="text"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none theme-input-focus"
-              >
+                class="w-full"
+              />
             </div>
             <div>
               <label class="block text-sm font-medium theme-text-secondary mb-1">
@@ -268,14 +266,12 @@
               />
             </div>
             <div class="flex justify-end gap-3 pt-4">
-              <button type="button" @click="closeWithdrawModal"
-                class="px-4 py-2 border border-gray-300 rounded-md theme-text-secondary hover:bg-gray-50 transition">
+              <Button type="button" variant="outline" @click="closeWithdrawModal">
                 {{ $t('labels.cancel') }}
-              </button>
-              <button type="submit" :disabled="processing"
-                class="px-4 py-2 bg-red-600 theme-text-light rounded-md hover:bg-red-700 disabled:opacity-50 transition">
+              </Button>
+              <Button type="submit" variant="destructive" :disabled="processing">
                 {{ processing ? $t('labels.processing') : $t('company.wallet.withdraw') }}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -291,11 +287,13 @@ import { useCompanyStore } from '@/stores/useCompanyStore'
 import { getBranches, getBranchWalletSummary, getBranchWalletTransactions, depositToBranchWallet, withdrawFromBranchWallet } from '../../api'
 import Badge from '../shared/Badge.vue'
 import DateField from '../shared/DateField.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { getTodayISO } from '@/utils/dateUtils'
 
 export default {
   name: 'CompanyWallet',
-  components: { Badge, DateField },
+  components: { Badge, DateField, Button, Input },
   setup() {
     const { locale } = useI18n()
     const companyStore = useCompanyStore()

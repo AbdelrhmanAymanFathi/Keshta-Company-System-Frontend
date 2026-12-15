@@ -3,31 +3,46 @@ import { createApp, watch } from 'vue'
 import { createPinia } from 'pinia'
 import { VueQueryPlugin, QueryClient, QueryCache } from '@tanstack/vue-query'
 import App from './App.vue'
+import { Button } from './components/ui/button'
+import Modal from './components/shared/Modal.vue'
 import router from './router'
 import './assets/main.css'
-import { initThemePlatform } from '@acme/platform'
-import { ThemeIcon } from '@acme/icon-packs'
-import { iconRevision, ICON_REVISION_KEY } from '@acme/icon-packs'
+import { initThemePlatform, loadTheme, saveTheme } from '@acme/platform'
+import { ThemeIcon, iconRevision, ICON_REVISION_KEY, setIconPack } from '@acme/icon-packs'
 import { themeRevision, THEME_REVISION_KEY } from '@acme/theme-engine'
 import i18n from './i18n'
 import authManager from './auth'
 import { isAuthenticated, initializeAuthStore, user } from './composables/authStore'
 import { realtimeService } from './services/realtimeService'
 import { buildVersionService } from './services/buildVersionService'
-import { tokenManager } from './api' // Initialize API with token management
+import { tokenManager, refreshPermissions } from './api' // Initialize API with token management
 import { installHeaderMotion } from './utils/headerMotionMount'
 import appTable from './directives/appTable'
+import modalFocus from './directives/modalFocus'
+import { vCan } from './permissions/vCan'
 import { playChatSound } from './utils/notificationSound'
+import { initializeColorMode } from './utils/colorMode'
 
 // Initialize auth store immediately on app load
 initializeAuthStore()
+initializeColorMode()
+const savedTheme = loadTheme()
+if (savedTheme.iconPack !== 'lucide') {
+  saveTheme({ ...savedTheme, iconPack: 'lucide' })
+}
 initThemePlatform()
+void setIconPack('lucide')
 
 const app = createApp(App)
 const pinia = createPinia()
 
+app.component('ShadcnButton', Button)
+app.component('Modal', Modal)
+app.component('AppModal', Modal)
 app.component('ThemeIcon', ThemeIcon)
 app.directive('app-table', appTable)
+app.directive('modal-focus', modalFocus)
+app.directive('can', vCan)
 app.provide(ICON_REVISION_KEY, iconRevision)
 app.provide(THEME_REVISION_KEY, themeRevision)
 
@@ -107,6 +122,9 @@ function startRealtime() {
 }
 
 if (isAuthenticated.value) {
+  const start = () => { if (isAuthenticated.value) startRealtime() }
+  refreshPermissions().then(start, start)
+} else {
   startRealtime()
 }
 

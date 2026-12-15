@@ -7,14 +7,14 @@
         <p class="text-sm theme-text-secondary mt-1">{{ t('description') }}</p>
       </div>
       <div class="flex items-center gap-2">
-        <button 
+        <ShadcnButton variant="outline" size="native"
           @click="refresh" 
           :disabled="loading"
           class="bg-gray-100 hover:bg-gray-200 theme-text-primary px-3 py-2 rounded-xl transition-colors disabled:opacity-50 text-sm font-medium"
         >
           {{ $t('labels.refresh') || 'Refresh' }}
-        </button>
-        <button 
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native"
           @click="downloadReport('xlsx')" 
           :disabled="downloading || loading"
           class="theme-button px-4 py-2 rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 text-sm font-medium theme-text-light shadow-sm"
@@ -23,8 +23,8 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14"/>
           </svg>
           {{ t('exportExcel') }}
-        </button>
-        <button 
+        </ShadcnButton>
+        <ShadcnButton variant="outline" size="native"
           @click="downloadReport('pdf')" 
           :disabled="downloading || loading"
           class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 text-sm font-medium shadow-sm"
@@ -33,15 +33,15 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-3-3m3 3l3-3M5 20h14"/>
           </svg>
           {{ t('exportPdf') }}
-        </button>
+        </ShadcnButton>
       </div>
     </div>
 
     <!-- Filters Section -->
-    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm space-y-4">
+    <div class="app-filter-panel bg-white rounded-2xl border border-slate-100 p-6 shadow-sm space-y-4">
       <h4 class="text-sm font-semibold theme-text-secondary">{{ $t('labels.filters') || 'Filters' }}</h4>
       
-      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div class="app-filter-grid grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <!-- Location Selection -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('location') }}</label>
@@ -84,19 +84,21 @@
           </select>
         </div>
 
-        <!-- Contractor Selection -->
+        <!-- Contractor Selection: always enabled, searches every contractor across
+             all sections. Choosing a section only narrows the results. -->
         <div>
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('contractor') }}</label>
-          <select 
-            v-model="filters.contractorId"
-            :disabled="!filters.module"
-            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none theme-input-focus disabled:opacity-50 disabled:bg-slate-50 disabled:cursor-not-allowed"
-          >
-            <option value="">{{ t('allContractors') }}</option>
-            <option v-for="c in contractors" :key="c.id" :value="c.id">
-              {{ (isRTL && c.arName) ? c.arName : c.name }}
-            </option>
-          </select>
+          <SearchDropdown
+            v-model="contractorSearch"
+            :items="contractors"
+            :all-items="contractors"
+            itemLabel="name"
+            :placeholder="t('allContractors')"
+            clearable
+            :clear-aria-label="t('labels.clear') || 'Clear'"
+            @select="(sel) => { filters.contractorId = sel?.id ?? ''; contractorSearch = sel?.name || '' }"
+            @clear="() => { filters.contractorId = ''; contractorSearch = '' }"
+          />
         </div>
 
         <!-- Start Date -->
@@ -113,6 +115,34 @@
           <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('dateTo') }}</label>
           <DateField
             v-model="filters.endDate"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none theme-input-focus"
+          />
+        </div>
+
+        <!-- Due From (minimum outstanding) -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('dueFrom') }}</label>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            v-model="filters.dueFrom"
+            @blur="clampDueField('dueFrom')"
+            :placeholder="isRTL ? 'من' : 'Min'"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none theme-input-focus"
+          />
+        </div>
+
+        <!-- Due To (maximum outstanding) -->
+        <div>
+          <label class="block text-xs font-medium theme-text-secondary mb-1">{{ t('dueTo') }}</label>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            v-model="filters.dueTo"
+            @blur="clampDueField('dueTo')"
+            :placeholder="isRTL ? 'إلى' : 'Max'"
             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none theme-input-focus"
           />
         </div>
@@ -212,20 +242,20 @@
 
         </div>
 
-        <div class="flex gap-2">
-          <button 
+        <div class="app-filter-actions flex gap-2">
+          <ShadcnButton variant="outline" size="native"
             @click="loadReport"
             :disabled="loading"
             class="px-4 py-2 theme-button rounded-xl transition-colors disabled:opacity-50 text-sm font-semibold theme-text-light shadow-sm"
           >
             {{ t('generate') }}
-          </button>
-          <button 
+          </ShadcnButton>
+          <ShadcnButton variant="outline" size="native"
             @click="clearFilters"
             class="px-4 py-2 border border-slate-200 bg-slate-100 hover:bg-slate-200 theme-text-secondary rounded-xl transition-colors text-sm font-semibold"
           >
             {{ t('clear') }}
-          </button>
+          </ShadcnButton>
         </div>
       </div>
     </div>
@@ -272,7 +302,7 @@
           <col style="width: 9%" />
           <col style="width: 8%" />
         </colgroup>
-        <thead class="bg-slate-50">
+        <thead class="bg-slate-50 sticky top-0 z-20">
           <tr v-if="!isDetailedMode">
             <th data-col="hide-mobile" class="px-4 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ t('index') }}</th>
             <th data-col="title" class="px-4 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ t('name') }}</th>
@@ -308,7 +338,7 @@
               <td class="px-4 py-4 text-sm font-medium theme-text-primary">{{ row.contractorName }}</td>
               <td class="px-4 py-4 text-sm theme-text-secondary">
                 <template v-if="row.locationName">{{ row.locationName }}</template>
-                <button
+                <ShadcnButton variant="outline" size="native"
                   v-else-if="isAdmin && row.contractorId"
                   type="button"
                   @click="openPlacement(row)"
@@ -319,7 +349,7 @@
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.5 9 17l.5-3.5z"/>
                   </svg>
-                </button>
+                </ShadcnButton>
                 <template v-else>{{ t('unassignedLocation') }}</template>
               </td>
               <td class="px-4 py-4 whitespace-nowrap text-sm theme-text-primary">
@@ -443,21 +473,21 @@
         </div>
 
         <div class="px-6 py-4 border-t border-slate-100 flex justify-end gap-2">
-          <button
+          <ShadcnButton variant="outline" size="native"
             type="button"
             @click="closePlacement"
             class="px-4 py-2 border border-slate-200 bg-slate-100 hover:bg-slate-200 theme-text-secondary rounded-xl text-sm font-semibold"
           >
             {{ t('cancel') }}
-          </button>
-          <button
+          </ShadcnButton>
+          <ShadcnButton variant="outline" size="native"
             type="button"
             @click="savePlacement"
             :disabled="placement.saving || placement.loading || !placement.entries.length"
             class="px-4 py-2 theme-button rounded-xl text-sm font-semibold theme-text-light disabled:opacity-50"
           >
             {{ placement.saving ? t('saving') : t('save') }}
-          </button>
+          </ShadcnButton>
         </div>
       </div>
     </div>
@@ -470,14 +500,16 @@ import { useI18n } from 'vue-i18n'
 import { getContractors, getContractorsActivityReportData, getLocations, getContractorUnplacedEntries, setContractorEntryLocation } from '@/api'
 import { useAuth } from '@/composables/useAuth'
 import DateField from '../shared/DateField.vue'
+import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import SortableDateHeader from '@/components/shared/SortableDateHeader.vue'
 import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
+import { formatToISODate } from '@/utils/dateUtils'
 
 export default {
   name: 'ContractorsActivityReport',
-  components: { DateField, SortableDateHeader },
+  components: { DateField, SortableDateHeader, SearchDropdown },
   setup() {
     const { locale } = useI18n()
     const isRTL = computed(() => locale.value === 'ar')
@@ -505,9 +537,13 @@ export default {
       areaId: '',
       startDate: '',
       endDate: '',
+      dueFrom: '',
+      dueTo: '',
       onlyAddedAndReversals: false,
       reportVariant: 'simple'
     })
+
+    const contractorSearch = ref('')
 
     const duesTotals = computed(() => items.value.reduce((acc, r) => {
       acc.outstandingBefore += Number(r.outstandingBefore) || 0
@@ -537,11 +573,7 @@ export default {
 
     watch(() => filters.value.module, async (newVal) => {
       filters.value.contractorId = ''
-      if (newVal) {
-        await loadContractors(newVal)
-      } else {
-        contractors.value = []
-      }
+      await loadContractors(newVal || '')
     })
 
     // Localized helper translations
@@ -565,6 +597,8 @@ export default {
           clear: 'Reset',
           dateFrom: 'Date From',
           dateTo: 'Date To',
+          dueFrom: 'Due From',
+          dueTo: 'Due To',
           noData: 'No transactions found. Choose a different range or filter.',
           loading: 'Loading activities...',
           totals: 'Totals',
@@ -618,6 +652,8 @@ export default {
           clear: 'إعادة ضبط',
           dateFrom: 'من تاريخ',
           dateTo: 'إلى تاريخ',
+          dueFrom: 'المستحق من',
+          dueTo: 'المستحق إلى',
           noData: 'لا توجد حركات للفترة أو الفلاتر المحددة.',
           loading: 'جاري تحميل الحركات...',
           totals: 'الإجماليات',
@@ -682,7 +718,7 @@ export default {
 
     const loadReport = async () => {
       error.value = null
-      
+
       // Basic range validation
       if (filters.value.startDate && filters.value.endDate) {
         const s = new Date(filters.value.startDate)
@@ -694,6 +730,14 @@ export default {
             : 'End date must be greater than or equal to Start date'
           return
         }
+      }
+
+      // Due range (المستحق من / إلى): swap values automatically if "from" > "to"
+      const from = parseFloat(filters.value.dueFrom)
+      const to = parseFloat(filters.value.dueTo)
+      if (!Number.isNaN(from) && !Number.isNaN(to) && from > to) {
+        filters.value.dueFrom = String(to)
+        filters.value.dueTo = String(from)
       }
 
       loading.value = true
@@ -712,6 +756,14 @@ export default {
       }
     }
 
+    // Keep the due range fields non-negative, matching the backend's min 0 rule
+    const clampDueField = (key) => {
+      const val = parseFloat(filters.value[key])
+      if (!Number.isNaN(val) && val < 0) {
+        filters.value[key] = ''
+      }
+    }
+
     const clearFilters = () => {
       filters.value = {
         contractorId: '',
@@ -720,6 +772,8 @@ export default {
         areaId: '',
         startDate: '',
         endDate: '',
+        dueFrom: '',
+        dueTo: '',
         onlyAddedAndReversals: false,
         reportVariant: 'simple'
       }
@@ -839,14 +893,14 @@ export default {
     const setDefaultDates = () => {
       const endDate = new Date()
       const startDate = new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000)
-      filters.value.endDate = endDate.toISOString().split('T')[0]
-      filters.value.startDate = startDate.toISOString().split('T')[0]
+      filters.value.endDate = formatToISODate(endDate)
+      filters.value.startDate = formatToISODate(startDate)
     }
 
     onMounted(async () => {
       setDefaultDates()
       await loadLocations()
-      // No initial contractors loaded until a module is selected.
+      await loadContractors() // all contractors across all sections, never gated
     })
 
     return {
@@ -860,6 +914,7 @@ export default {
       downloading,
       error,
       contractors,
+      contractorSearch,
       locations,
       areas,
       items,
@@ -873,6 +928,7 @@ export default {
       t,
       loadReport,
       clearFilters,
+      clampDueField,
       refresh,
       downloadReport,
       getModuleClass,
