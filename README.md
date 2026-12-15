@@ -96,6 +96,10 @@ VUE_APP_TITLE=Keshta Co.
 VUE_APP_DEBUG=false
 ```
 
+### Production API proxy / وكيل API للإنتاج
+
+The production Nginx container forwards same-origin `/api/` requests to the backend. Set `API_UPSTREAM` to the backend origin reachable from that container; it defaults to `http://host.docker.internal:3000` for a backend published on port 3000 on the same Docker host. Docker Compose adds the host-gateway mapping and publishes the frontend on port 8080 by default.
+
 ## 🛠 Usage / الاستخدام
 
 - EN: Access the login page, enter credentials, and switch languages to test i18n.

@@ -12,7 +12,9 @@ RUN npm run build
 
 FROM nginx:1.25-alpine 
 
+ENV API_UPSTREAM=http://host.docker.internal:3000
+
 COPY --from=build /app/dist /usr/share/nginx/html 
-COPY nginx.conf /etc/nginx/conf.d/default.conf 
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80
