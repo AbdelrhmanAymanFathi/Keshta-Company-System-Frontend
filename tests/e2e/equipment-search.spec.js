@@ -115,6 +115,10 @@ test('equipment list search filters, clears, supports Enter, and renders mobile 
     await expect(rows).toHaveCount(20);
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(mode === 'dark');
     await expect(page.locator('.app-table-card')).toBeVisible();
+    if (width === 375) {
+      await expect.poll(() => rows.first().evaluate((row) => getComputedStyle(row).display)).toBe('flex');
+      await expect(rows.first().locator('[data-label]')).not.toHaveCount(0);
+    }
     await page.locator('.startup-intro__splash').waitFor({ state: 'detached', timeout: 5000 });
     await page.screenshot({ path: resolve(artifactDir, `equipment-${suffix}.png`) });
   }
