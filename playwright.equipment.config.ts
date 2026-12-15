@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:8083',
+    viewport: { width: 1366, height: 768 },
     trace: 'off',
     screenshot: 'only-on-failure',
     navigationTimeout: 30000,

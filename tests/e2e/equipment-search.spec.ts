@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const EMAIL = 'admin@example.com';
 const PASSWORD = 'ChangeMe123!';
+const SCREEN_DIR = '/tmp/opencode/screenshots';
 
 async function login(page) {
   await page.goto('/login');
@@ -9,15 +10,12 @@ async function login(page) {
   await page.fill('input[type="email"]', EMAIL);
   await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
-  // The login handler updates the in-memory auth state and redirects to the
-  // role landing page (admin-statistics or supplies-list). Wait until we leave /login.
   await page.waitForFunction(() => !window.location.pathname.includes('/login'), {
     timeout: 30000,
   });
 }
 
 async function rowNames(page) {
-  // Data rows only (exclude the empty-state row which uses a colspan cell)
   const rows = page.locator('table tbody tr:not(:has(td[colspan]))');
   return await rows.locator('td:nth-child(1)').allTextContents();
 }
@@ -42,9 +40,27 @@ const EXPECTED_ALL = new Set([
 ]);
 const EXPECTED_GRAR = new Set(['جرار مكنسة', 'جرار ١٢', 'إجرّار مضافة', 'جرار مكنسة صغير']);
 
+async function setTheme(page, theme) {
+  await page.evaluate((t) => {
+    if (t === 'dark') document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+  }, theme);
+}
+
+async function snap(page, tag) {
+  await page.screenshot({ path: `${SCREEN_DIR}/${tag}.png`, fullPage: true });
+}
+
+async function waitForRows(page, expectedSet) {
+  const nameCells = page.locator(
+    'table tbody tr:not(:has(td[colspan])) td:nth-child(1)'
+  );
+  await expect(nameCells).toHaveCount(expectedSet.size);
+  await expect(nameCells).toContainText([...expectedSet]);
+}
+
 test.describe('Equipment list search', () => {
   test.beforeEach(async ({ page }) => {
-    // Hide the Vite dev-server overlay so it never blocks clicks.
     await page.addInitScript(() => {
       const style = document.createElement('style');
       style.textContent = `
@@ -60,9 +76,9 @@ test.describe('Equipment list search', () => {
       document.documentElement.appendChild(style);
     });
     await login(page);
-    await page.goto('/equipment/list');
+    await page.goto('/dashboard/equipment/list');
     await page.waitForURL('**/equipment/list');
-    console.log('EQUIPMENT PAGE URL:', page.url());
+    await page.waitForLoadState('load');
     await page.waitForSelector('input[data-slot="input"]');
   });
 
@@ -73,34 +89,56 @@ test.describe('Equipment list search', () => {
     const searchButton = page.locator('button:has-text("Search")').first();
     const clearButton = page.locator('button:has-text("Clear")').first();
 
-    // Initial load: all seeded equipment.
     await expect(searchInput).toBeVisible();
     await expect(searchButton).toBeVisible();
     await expect(clearButton).toBeVisible();
-    await expect(async () => toSet(await rowNames(page))).toEqual(EXPECTED_ALL);
+    await waitForRows(page, EXPECTED_ALL);
+    await snap(page, '1366x768-light-initial');
 
-    // Type Arabic term and press the search button.
     await searchInput.fill('جرار');
     await searchButton.click();
-    await expect(async () => toSet(await rowNames(page))).toEqual(EXPECTED_GRAR);
+    await waitForRows(page, EXPECTED_GRAR);
+    await snap(page, '1366x768-light-after-search');
 
-    // "مسح" clears the box and reloads the full list.
     await clearButton.click();
     await expect(searchInput).toHaveValue('');
-    await expect(async () => toSet(await rowNames(page))).toEqual(EXPECTED_ALL);
+    await waitForRows(page, EXPECTED_ALL);
+    await snap(page, '1366x768-light-after-clear');
 
-    // Pressing Enter also filters.
     await searchInput.fill('جرار');
     await searchInput.press('Enter');
-    await expect(async () => toSet(await rowNames(page))).toEqual(EXPECTED_GRAR);
+    await waitForRows(page, EXPECTED_GRAR);
+    await snap(page, '1366x768-light-after-enter');
   });
 
-  test('mobile card layout search works (375x667)', async ({ page }) => {
+  test('1366x768 dark mode search', async ({ page }) => {
+    await setTheme(page, 'dark');
+    const searchInput = page.locator('input[data-slot="input"]').first();
+    const searchButton = page.locator('button:has-text("Search")').first();
+    await searchInput.fill('جرار');
+    await searchButton.click();
+    await waitForRows(page, EXPECTED_GRAR);
+    await snap(page, '1366x768-dark-after-search');
+  });
+
+  test('mobile card layout search works (375x667 light)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     const searchInput = page.locator('input[data-slot="input"]').first();
     const searchButton = page.locator('button:has-text("Search")').first();
     await searchInput.fill('جرار');
     await searchButton.click();
-    await expect(async () => toSet(await rowNames(page))).toEqual(EXPECTED_GRAR);
+    await waitForRows(page, EXPECTED_GRAR);
+    await snap(page, '375x667-light-after-search');
+  });
+
+  test('mobile card layout search works (375x667 dark)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await setTheme(page, 'dark');
+    const searchInput = page.locator('input[data-slot="input"]').first();
+    const searchButton = page.locator('button:has-text("Search")').first();
+    await searchInput.fill('جرار');
+    await searchButton.click();
+    await waitForRows(page, EXPECTED_GRAR);
+    await snap(page, '375x667-dark-after-search');
   });
 });
