@@ -57,7 +57,7 @@ export const getDrivers = (params = {}) => {
   const { page = 1, pageSize = 20, q = '' } = params;
   const queryParams = new URLSearchParams({ page: page.toString(), pageSize: pageSize.toString() });
   if (q) queryParams.append('q', q);
-  return axios.get(`${BASE_URL}/api/drivers?${queryParams.toString()}`);
+  return axios.get(`${BASE_URL}/api/drivers?${queryParams.toString()}`, params.signal ? { signal: params.signal } : undefined);
 };
 
 export const createDriver = (data) =>

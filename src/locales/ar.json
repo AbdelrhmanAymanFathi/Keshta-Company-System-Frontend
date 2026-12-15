@@ -1821,7 +1821,7 @@
     "reportMenu": "تقارير المعدات",
     "name": "الاسم",
     "searchPlaceholder": "ابحث في المعدات...",
-    "noResults": "لا توجد معدات",
+    "noResults": "لا توجد نتائج",
     "createSuccess": "تم إنشاء المعدة بنجاح",
     "updateSuccess": "تم تحديث المعدة بنجاح",
     "deleteSuccess": "تم حذف المعدة بنجاح",

@@ -162,7 +162,7 @@ export default {
     const q = ref('')
 
     const { items: equipments, page, pageSize, total, totalPages, load, setPage, setPageSize } = usePagination(
-      (p, ps, extra) => getEquipments({ page: p, pageSize: ps, q: extra.q ?? q.value }),
+      (p, ps, extra) => getEquipments({ page: p, pageSize: ps, q: extra.q ?? q.value, signal: extra.signal }),
       { initialPageSize: 20, resourceName: 'equipments' }
     )
 

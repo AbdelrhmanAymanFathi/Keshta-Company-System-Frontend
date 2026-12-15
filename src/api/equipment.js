@@ -5,13 +5,17 @@ import { BASE_URL, withLangQuery } from './http'
 // === Equipment ===
 // Manage company-owned and rented equipment
 export const getEquipments = (params = {}) => {
-  const { page = 1, pageSize = 20, q = '' } = params;
-  const queryParams = new URLSearchParams({ page: page.toString(), pageSize: pageSize.toString() });
+  const queryParams = new URLSearchParams();
+  if (params.page !== undefined && params.page !== null) queryParams.append('page', params.page.toString());
+  const pageSize = params.pageSize ?? params.perPage;
+  if (pageSize !== undefined && pageSize !== null) queryParams.append('pageSize', pageSize.toString());
+  const q = params.q ?? '';
   if (q) queryParams.append('q', q);
   // Support filtering by contractorId or isCompanyOwned flag
   if (typeof params.isCompanyOwned !== 'undefined') queryParams.append('isCompanyOwned', params.isCompanyOwned ? 'true' : 'false');
   if (params.contractorId) queryParams.append('contractorId', params.contractorId);
-  return axios.get(withLangQuery(`${BASE_URL}/api/equipment`, Object.fromEntries(queryParams.entries())));
+  const url = withLangQuery(`${BASE_URL}/api/equipment`, Object.fromEntries(queryParams.entries()));
+  return axios.get(url, params.signal ? { signal: params.signal } : undefined);
 };
 
 export const getEquipment = (id) =>

@@ -1,23 +1,37 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'path';
 
 async function globalSetup() {
-  console.log('Resetting and seeding test database for Playwright...');
-  const backendDir = resolve(__dirname, '../accounting');
+  const backendDir = resolve(__dirname, '../equipment-search');
+  const envFile = readFileSync(resolve(backendDir, '.env.test'), 'utf8');
+  const databaseLine = envFile.split(/\r?\n/).find((line) => /^\s*DATABASE_URL\s*=/.test(line));
+  if (!databaseLine) throw new Error('Playwright database safety check failed: DATABASE_URL is required.');
+
+  const databaseUrl = databaseLine.split('=').slice(1).join('=').trim().replace(/^(['"])(.*)\1$/, '$2');
+  let parsedUrl;
   try {
-    // Run db push with force-reset to clean everything, then seed default data
-    execSync('yes | npx dotenv-cli -e .env.test -- npx prisma db push --force-reset --accept-data-loss', {
+    parsedUrl = new URL(databaseUrl);
+  } catch {
+    throw new Error('Playwright database safety check failed: DATABASE_URL is invalid.');
+  }
+  if (parsedUrl.hostname !== '127.0.0.1' || parsedUrl.port !== '5433' || parsedUrl.pathname !== '/accounting_test') {
+    throw new Error('Playwright database safety check failed: refusing to use a non-test database.');
+  }
+
+  console.log(`Playwright test DB: ${parsedUrl.protocol}//***:***@${parsedUrl.hostname}:${parsedUrl.port}${parsedUrl.pathname}`);
+  try {
+    execFileSync('npx', ['dotenv', '-e', '.env.test', '--', 'npx', 'prisma', 'db', 'push', '--force-reset', '--accept-data-loss'], {
       cwd: backendDir,
       stdio: 'inherit',
     });
-    execSync('yes | npx dotenv-cli -e .env.test -- npx tsx prisma/seed.ts', {
+    execFileSync('npx', ['dotenv', '-e', '.env.test', '--', 'npx', 'tsx', 'prisma/seed.ts'], {
       cwd: backendDir,
       stdio: 'inherit',
     });
     console.log('Test database is ready.');
   } catch (error) {
-    console.error('Failed to reset and seed test database:', error);
-    throw error;
+    throw new Error('Failed to prepare the asserted test database for Playwright.', { cause: error });
   }
 }
 

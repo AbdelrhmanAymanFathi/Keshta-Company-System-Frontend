@@ -7,8 +7,10 @@
       </Button>
     </PageHeader>
 
-    <div class="max-w-md">
-      <Input v-model="q" @input="onSearchInput" type="search" :placeholder="$t('placeholders.search') || 'Search...'" class="w-full" />
+    <div class="max-w-md flex items-center gap-2">
+      <Input v-model="q" @keyup.enter.prevent="searchNow" type="search" :placeholder="$t('placeholders.search') || 'Search...'" class="w-full" />
+      <Button variant="outline" @click="searchNow">{{ $t('labels.search') || 'Search' }}</Button>
+      <Button variant="outline" @click="clearSearch">{{ $t('labels.clear') || 'Clear' }}</Button>
     </div>
 
     <div v-if="loading" class="flex justify-center py-12">
@@ -110,22 +112,26 @@ export default {
     let searchTimer = null
 
     const { items: drivers, page, pageSize, total, totalPages, loading, load, setPage, setPageSize } = usePagination(
-      (p, ps, extra) => getDrivers({ page: p, pageSize: ps, q: extra.q ?? q.value }),
+      (p, ps, extra) => getDrivers({ page: p, pageSize: ps, q: extra.q ?? q.value, signal: extra.signal }),
       { initialPageSize: 20, resourceName: 'drivers' }
     )
 
     const loadDrivers = () => load({ q: q.value })
 
+    const searchNow = () => {
+      clearTimeout(searchTimer)
+      setPage(1)
+      loadDrivers()
+    }
+
     watch(q, () => {
       clearTimeout(searchTimer)
-      searchTimer = setTimeout(() => {
-        setPage(1)
-        loadDrivers()
-      }, 350)
+      if (!q.value.trim()) return
+      searchTimer = setTimeout(searchNow, 350)
     })
     onBeforeUnmount(() => clearTimeout(searchTimer))
 
-    return { q, drivers, page, pageSize, total, totalPages, loading, loadDrivers, setPage, setPageSize }
+    return { q, drivers, page, pageSize, total, totalPages, loading, loadDrivers, searchNow, setPage, setPageSize }
   },
   data() {
     return {
@@ -145,7 +151,10 @@ export default {
     this.loadDrivers()
   },
   methods: {
-    onSearchInput() {},
+    clearSearch() {
+      this.q = ''
+      this.searchNow()
+    },
     changePage(newPage) { this.setPage(newPage); this.loadDrivers() },
     onPageSizeChange(newSize) { this.setPageSize(newSize); this.loadDrivers() },
     rowActions(d) {
