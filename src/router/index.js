@@ -323,6 +323,12 @@ const routes = [
         meta: { title: 'systemLogs.title', roles: ['admin'] }
       },
       {
+        path: 'admin/system-change-logs',
+        name: 'admin-system-change-logs',
+        component: () => import('@/components/dashboard/Administration/SystemChangeLog.vue'),
+        meta: { title: 'systemChangeLogs.title', roles: ['admin'] }
+      },
+      {
         path: 'admin/active-users',
         name: 'admin-active-users',
         component: () => import('@/components/dashboard/Administration/ActiveUsers.vue'),

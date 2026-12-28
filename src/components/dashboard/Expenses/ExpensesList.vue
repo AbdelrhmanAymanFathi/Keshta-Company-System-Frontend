@@ -476,7 +476,7 @@
                           <tr v-for="(row, index) in rows" :key="row.id" class="align-top" :class="{ 'bg-amber-50': editing && row._expenseId != null && String(row._expenseId) === String(form.id), 'opacity-60': isRowLocked(row) }" :inert="isRowLocked(row) || null">
                             <td class="px-2 py-2 text-center text-sm theme-text-secondary">{{ index + 1 }}</td>
                             <!-- Row Date (Editable per row) -->
-                            <td class="expense-column-date px-2 py-2" style="min-width:8rem">
+                            <td class="expense-column-date px-2 py-2" style="min-width:8rem" data-field="date">
                               <DateField
                                 v-model="row.date"
                                 class="w-full min-w-[8rem] border border-gray-300 rounded-lg px-2 py-2 text-sm theme-input-focus"
@@ -485,7 +485,7 @@
                                 @keydown.tab="handleFieldNavigation(index, 'date', $event)"
                               />
                             </td>
-                            <td class="expense-column-amount px-2 py-2" style="min-width:7rem">
+                            <td class="expense-column-amount px-2 py-2" style="min-width:7rem" data-field="amount">
                               <input
                                 v-model="row.amount"
                                 type="number"
@@ -498,7 +498,7 @@
                                 @keydown.tab="handleFieldNavigation(index, 'amount', $event)"
                               />
                             </td>
-                            <td class="px-2 py-2" style="min-width:9rem">
+                            <td class="px-2 py-2" style="min-width:9rem" data-field="description">
                               <input
                                 v-model="row.description"
                                 type="text"
@@ -510,7 +510,7 @@
                               />
                               <Badge v-if="approvalBadge({ approvalStatus: row._approvalStatus })" variant="outline" :class="approvalBadge({ approvalStatus: row._approvalStatus }).cls" :title="approvalBadge({ approvalStatus: row._approvalStatus }).title">{{ approvalBadge({ approvalStatus: row._approvalStatus }).label }}</Badge>
                             </td>
-                            <td class="px-2 py-2" style="min-width:16rem">
+                            <td class="px-2 py-2" style="min-width:16rem" data-field="subcategory">
                               <SearchDropdown
                                 v-model="row.subCategorySearch"
                                 :items="combinedSubcategoryItems"
@@ -525,7 +525,7 @@
                                 @keydown.tab="handleFieldNavigation(index, 'subcategory', $event)"
                               />
                             </td>
-                            <td class="px-2 py-2" style="min-width:14rem">
+                            <td class="px-2 py-2" style="min-width:14rem" data-field="category">
                               <SearchDropdown
                                 v-model="row.categorySearch"
                                 :items="getRowCategories(row)"
@@ -540,7 +540,7 @@
                                 @keydown.tab="handleFieldNavigation(index, 'category', $event)"
                               />
                             </td>
-                            <td class="px-2 py-2" style="min-width:9rem">
+                            <td class="px-2 py-2" style="min-width:9rem" data-field="location">
                               <SearchDropdown
                                 v-model="row.locationSearch"
                                 :items="locations"
@@ -556,7 +556,7 @@
                               />
                             </td>
                             <!-- Settlement Date stays optional per row. -->
-                            <td class="expense-column-settlement px-2 py-2" style="min-width:8rem">
+                            <td class="expense-column-settlement px-2 py-2" style="min-width:8rem" data-field="settlementDate">
                               <DateField
                                 v-model="row.settlementDate"
                                 class="w-full min-w-[8rem] border border-gray-300 rounded-lg px-2 py-2 text-sm theme-input-focus"
@@ -565,7 +565,7 @@
                                 @keydown.tab="handleFieldNavigation(index, 'settlementDate', $event)"
                               />
                             </td>
-                            <td class="expense-column-notes px-2 py-2" style="min-width:8rem">
+                            <td class="expense-column-notes px-2 py-2" style="min-width:8rem" data-field="notes">
                               <textarea
                                 v-model="row.notes"
                                 rows="1"
@@ -768,13 +768,17 @@ import PageHeader from '@/components/shared/PageHeader.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import RowActions from '@/components/shared/RowActions.vue'
 import { PencilSquareIcon, TrashIcon } from '@acme/icon-packs/legacy'
-import { getTodayISO, formatToISODate, parseISODateToDate } from '@/utils/dateUtils'
+import { getTodayISO } from '@/utils/dateUtils'
 import { realtimeService } from '@/services/realtimeService'
 import { debounce } from '@/utils/debounce'
+import { ref, watch } from 'vue'
 import { getFocusId, clearFocusQuery, highlightRow, notifyFocusMissing } from '@/utils/focusRecord'
 import { useEntryRow } from '@/composables/useEntryRow'
+import { useFormDraft } from '@/composables/useFormDraft'
+import { user } from '@/composables/authStore'
 
 const { addRowOnTab } = useEntryRow()
+const draftSaveTimer = ref(null)
 
 // البند الرئيسي الثابت لبنود تغذية العهدة (بيتحفظ كاسم، مش بند من بنود المصروفات)
 const CUSTODY_FEED_CATEGORY = { id: 'custody_feed', name: 'تغذية عهدة' }
@@ -1209,6 +1213,24 @@ rows: [],
       this.fetchContractors()
     ])
     this.openFocusedExpense()
+    this.expenseDraft = useFormDraft({
+      formType: 'expenses',
+      getUserId: () => user.value?.id || null,
+      getDraft: () => this.getDraftPayload(),
+      sensitiveFields: [],
+      restoreWhitelist: ['currentStep', 'form', 'rows'],
+      sanitize: this.sanitizeExpenseDraft,
+      onRestorePrompt: async (stored) => await this.promptRestoreExpense(stored),
+    })
+    this.expenseDraft.start()
+    watch(
+      () => ({ form: this.form, rows: this.rows }),
+      () => {
+        clearTimeout(draftSaveTimer.value)
+        draftSaveTimer.value = setTimeout(() => this.saveModalDraft(), 800)
+      },
+      { deep: true }
+    )
     this.__realtimeUnsub = realtimeService.subscribe('expenses', ['expense_created', 'expense_updated', 'expense_deleted'], debounce(() => { this.loadExpenses() }, 300))
     this.__approvalsUnsub = realtimeService.subscribe('approvals', ['approval_created', 'approval_completed', 'approval_rejected'], debounce((event, data) => {
       if (!data?.module || data.module === 'EXPENSE') this.loadExpenses()
@@ -1216,6 +1238,7 @@ rows: [],
   },
   
   beforeUnmount() {
+    if (this.expenseDraft) this.expenseDraft.clear()
     if (this.__realtimeUnsub) { this.__realtimeUnsub(); this.__realtimeUnsub = null }
     if (this.__approvalsUnsub) { this.__approvalsUnsub(); this.__approvalsUnsub = null }
   },
@@ -1654,6 +1677,7 @@ rows: [],
       row._origBranchId = expense.branchId || null
       row._origContractorId = expense.contractorId || null
       row._origContractorAccountType = expense.contractorAccountType || 'EXPENSE'
+      row._origAmount = expense.amount || ''
       row._approvalStatus = expense.approvalStatus || null
       return row
     },
@@ -1754,6 +1778,47 @@ rows: [],
       this.modalStep = 1
     },
 
+    // بناء بيانات المسودة للحفظ في localStorage
+    getDraftPayload() {
+      return {
+        currentStep: this.modalStep,
+        form: { ...this.form },
+        rows: this.rows.map(row => ({ ...row })),
+        formLocationSearch: this.formLocationSearch,
+        formCategorySearch: this.formCategorySearch,
+        formSubcategorySearch: this.formSubcategorySearch,
+        formPaymentMethodSearch: this.formPaymentMethodSearch,
+        formTreasurySearch: this.formTreasurySearch,
+        formDestinationTreasurySearch: this.formDestinationTreasurySearch,
+        formContractorSearch: this.formContractorSearch,
+        savedAt: new Date().toISOString()
+      }
+    },
+
+    // تنظيف بيانات المسودة قبل الاستعادة
+    sanitizeExpenseDraft(draft) {
+      if (!draft || typeof draft !== 'object') return {}
+      const safe = {}
+      // فقط الحقول المسموح بها في whitelist
+      const allowed = ['currentStep', 'form', 'rows', 'formLocationSearch', 'formCategorySearch', 'formSubcategorySearch', 'formPaymentMethodSearch', 'formTreasurySearch', 'formDestinationTreasurySearch', 'formContractorSearch']
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(draft, key)) {
+          safe[key] = draft[key]
+        }
+      }
+      // تأكد من أن form هو كائن صالح
+      if (!safe.form || typeof safe.form !== 'object') safe.form = { ...this.form }
+      // تأكد من أن rows هو مصفوفة
+      if (!Array.isArray(safe.rows)) safe.rows = []
+      return safe
+    },
+
+    // سؤال المستخدم إذا كان يريد استعادة المسودة المحفوظة سابقاً
+    async promptRestoreExpense(stored) {
+      // نعيد true تلقائياً لاستعادة المسودة - composable سيعرض التأكيد إذا لزم الأمر
+      return true
+    },
+
     createEmptyRow() {
       const prevRow = (this.rows && this.rows.length > 0) ? this.rows[this.rows.length - 1] : null
       // Keep the same expense date as the previous row (like location).
@@ -1761,6 +1826,8 @@ rows: [],
       const rowLocationId = prevRow?.locationId ?? (this.locations?.[0]?.id ?? null)
       const rowLocationSearch = prevRow?.locationSearch ?? (this.locations?.[0]?.name ?? '')
       const rowNotes = prevRow?.notes != null ? String(prevRow.notes) : ''
+      // ورث تاريخ التسوية من الخطوة الأولى (الform) إذا لم يكن موجوداً في الصف السابق
+      const rowSettlementDate = prevRow?.settlementDate ?? this.form?.settlementDate ?? null
 
       return {
         id: Date.now() + Math.random(),
@@ -1779,8 +1846,9 @@ rows: [],
         paymentMethod: 'CASH',
         paymentMethodSearch: 'نقداً',
         date: rowDate,
-        settlementDate: null,
-        notes: rowNotes
+        settlementDate: rowSettlementDate,
+        notes: rowNotes,
+        _origAmount: ''
       }
     },
 
@@ -2089,15 +2157,23 @@ rows: [],
       if (event.shiftKey) return
       if (event.key !== 'Tab' && event.key !== 'Enter') return
 
+      // إذا كان الحقل الأخير (ملاحظات) وتم الضغط Tab → أضف صف جديد أو انتقل للصف التالي
       if (field === 'notes' && event.key === 'Tab') {
+        event.preventDefault()
         if (index === this.rows.length - 1) {
           addRowOnTab(event, true, () => this.addRow(),
             () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
         } else {
-          event.preventDefault()
           this.$nextTick(() => {
             const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
-            rows[index + 1]?.querySelector('td:nth-child(2) input')?.focus()
+            const nextRow = rows[index + 1]
+            if (nextRow) {
+              const dateInput = nextRow.querySelector('td[data-field="date"] input, td[data-field="date"] [data-slot="input"], td[data-field="date"] input[type="text"]')
+              if (dateInput) {
+                dateInput.focus()
+                if (dateInput.select) dateInput.select()
+              }
+            }
           })
         }
         return
@@ -2122,20 +2198,36 @@ rows: [],
       const row = rows[index]
       if (!row) return
 
-      const selectorMap = {
-        date: 'td:nth-child(2) input',
-        amount: 'td:nth-child(3) input',
-        description: 'td:nth-child(4) input',
-        subcategory: 'td:nth-child(5) input',
-        category: 'td:nth-child(6) input',
-        location: 'td:nth-child(7) input',
-        settlementDate: 'td:nth-child(8) input',
-        notes: 'td:nth-child(9) textarea'
+      // خريطة selectors لكل حقل للبحث عن العنصر القابل للتركيز داخل الخلية
+      // DateField يضع input داخل الخلية، SearchDropdown قد يستخدم teleport إلى body
+      const fieldSelectors = {
+        date: 'td[data-field="date"] input, td[data-field="date"] [data-slot="input"]',
+        amount: 'td[data-field="amount"] input',
+        description: 'td[data-field="description"] input',
+        subcategory: 'td[data-field="subcategory"] input, td[data-field="subcategory"] [data-slot="input"], td[data-field="subcategory"] input[type="text"]',
+        category: 'td[data-field="category"] input, td[data-field="category"] [data-slot="input"], td[data-field="category"] input[type="text"]',
+        location: 'td[data-field="location"] input, td[data-field="location"] [data-slot="input"], td[data-field="location"] input[type="text"]',
+        settlementDate: 'td[data-field="settlementDate"] input, td[data-field="settlementDate"] [data-slot="input"]',
+        notes: 'td[data-field="notes"] textarea'
       }
 
-      const target = row.querySelector(selectorMap[nextField])
-      target?.focus()
-      if (target?.select) target.select()
+      const selector = fieldSelectors[nextField]
+      if (!selector) {
+        this.addRow()
+        return
+      }
+
+      // استخدم nextTick لضمان تحديث DOM بعد تغيير القيمة (خاصة مع DateField)
+      this.$nextTick(() => {
+        const focusable = row.querySelector(selector)
+        if (focusable) {
+          focusable.focus()
+          if (focusable.select) focusable.select()
+        } else {
+          // إذا لم ن encontrado العنصر داخل الصف الحالي، حاول إضافة صف جديد
+          this.addRow()
+        }
+      })
     },
     
     buildExpensePayload(row) {
@@ -2209,12 +2301,25 @@ rows: [],
       for (const op of ops) {
         try {
           if (op.type === 'update') {
-            const res = await updateExpense(op.row._expenseId, op.payload)
-            if (isPending(res)) {
-              pendingCount += 1
-              op.row._approvalStatus = { status: 'PENDING', action: 'UPDATE' }
+            // إذا تغير المبلغ → يحتاج موافقة إدارية. إذا تغير تاريخ/ملاحظات/بنود فقط → إشعار بس بدون موافقة
+            const amountChanged = op.row.amount !== op.row._origAmount
+            if (amountChanged) {
+              const res = await updateExpense(op.row._expenseId, op.payload)
+              if (isPending(res)) {
+                pendingCount += 1
+                op.row._approvalStatus = { status: 'PENDING', action: 'UPDATE' }
+              }
+              op.row._origSig = op.sig
+            } else {
+              const res = await updateExpense(op.row._expenseId, op.payload)
+              if (isPending(res)) {
+                pendingCount += 1
+                op.row._approvalStatus = { status: 'PENDING', action: 'UPDATE' }
+              } else {
+                op.row._approvalStatus = { status: 'APPLIED', action: 'UPDATE' }
+              }
+              op.row._origSig = op.sig
             }
-            op.row._origSig = op.sig
           } else if (op.type === 'create') {
             const res = await createExpense(op.payload)
             op.row._expenseId = res.data?.id ?? null
@@ -2295,6 +2400,7 @@ rows: [],
           await this.loadExpenses()
         }
         
+        this.expenseDraft.clear()
         this.draftModalState = null
         this.modalOpen = false
         this.modalStep = 1
@@ -2329,6 +2435,10 @@ rows: [],
         this.showError(this.$t('expenses.validation.treasuryRequired') || 'الخزينة أو العهدة مطلوبة')
         return false
       }
+      // نقل تاريخ التسوية من الخطوة الأولى إلى جميع الصفوف في الخطوة الثانية
+      this.rows.forEach(row => {
+        row.settlementDate = this.form.settlementDate
+      })
       return true
     },
 
@@ -2784,7 +2894,6 @@ rows: [],
     showSuccess(message) {
       if (window.$toast) {
         window.$toast(message, 'success')
-      } else {
       }
     },
     

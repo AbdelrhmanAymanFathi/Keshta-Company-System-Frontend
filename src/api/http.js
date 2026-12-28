@@ -58,7 +58,7 @@ export class TokenManager {
     
     const currentTime = Math.floor(Date.now() / 1000);
     const expirationTime = decoded.exp;
-    const bufferTime = 5 * 60; // 5 minutes buffer
+    const bufferTime = 10 * 60; // 10 minutes buffer — يعطي فرصة أكبر للتجديد قبل تسجيل الخروج
     
     return (expirationTime - currentTime) < bufferTime;
   }
@@ -184,16 +184,13 @@ export class TokenManager {
 
     const currentTime = Math.floor(Date.now() / 1000);
     const expirationTime = decoded.exp;
-    const refreshTime = (expirationTime - currentTime - 5 * 60) * 1000; // 5 minutes before expiration
+    const refreshTime = Math.max(0, (expirationTime - currentTime - 10 * 60) * 1000); // 10 minutes before expiration
 
-    if (refreshTime > 0) {
-      this.refreshTimer = setTimeout(() => {
-        this.refreshToken().catch(error => {
-          console.error('Scheduled token refresh failed:', error);
-        });
-      }, refreshTime);
-      
-    }
+    this.refreshTimer = setTimeout(() => {
+      this.refreshToken().catch(error => {
+        console.error('Scheduled token refresh failed:', error);
+      });
+    }, refreshTime);
   }
 
   // Clear refresh timer

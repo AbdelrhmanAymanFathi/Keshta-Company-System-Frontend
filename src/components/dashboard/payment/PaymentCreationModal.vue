@@ -78,37 +78,6 @@
 
                     <div>
                       <label class="mb-1.5 block text-sm font-medium text-gray-700">
-                        {{ moduleLabel }}
-                      </label>
-                      <div class="relative">
-                        <select
-                          ref="moduleSelect"
-                          v-model="selectedModule"
-                          :class="[fieldClass, isRTL ? 'text-right' : 'text-left', selectedModule ? 'pe-10' : '']"
-                          :dir="isRTL ? 'rtl' : 'ltr'"
-                          @keydown="handleStep1FieldKeydown($event, 'module')"
-                        >
-                          <option value="">{{ modulePlaceholder }}</option>
-                          <option v-for="option in moduleOptions" :key="option.value" :value="option.value">
-                            {{ option.label }}
-                          </option>
-                        </select>
-                        <ShadcnButton variant="outline" size="native"
-                          v-if="selectedModule"
-                          type="button"
-                          tabindex="-1"
-                          class="absolute end-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-lg leading-none text-gray-400 hover:text-gray-600 focus:outline-none"
-                          :aria-label="clearLabel"
-                          @mousedown.prevent
-                          @click="clearModule"
-                        >
-                          ×
-                        </ShadcnButton>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="mb-1.5 block text-sm font-medium text-gray-700">
                         {{ treasuryLabel }}
                       </label>
                       <SearchDropdown
@@ -178,6 +147,7 @@
                     <thead :class="[entryHeaderClass, 'sticky top-0']" style="color: var(--theme-text-muted);">
                       <tr>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">#</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ moduleLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ contractorLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ amountLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ notesLabel }}</th>
@@ -188,6 +158,22 @@
                     <tbody class="divide-y divide-gray-200 bg-white">
                       <tr v-for="(row, index) in rows" :key="row.id">
                         <td class="px-4 py-3 text-center text-sm text-gray-600">{{ index + 1 }}</td>
+
+                        <td class="px-3 py-2">
+                          <div class="flex items-center gap-2">
+                            <select
+                              v-model="row.module"
+                              :class="[fieldClass, isRTL ? 'text-right' : 'text-left']"
+                              :dir="isRTL ? 'rtl' : 'ltr'"
+                              @change="handleRowModuleChange(row)"
+                            >
+                              <option value="">{{ modulePlaceholder }}</option>
+                              <option v-for="option in moduleOptions" :key="option.value" :value="option.value">
+                                {{ option.label }}
+                              </option>
+                            </select>
+                          </div>
+                        </td>
 
                         <td class="px-3 py-2">
                           <div class="flex items-center gap-2">
@@ -298,6 +284,7 @@ import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
 import { createPayment, getContractors, getLocations, getTreasuries } from '@/api'
+import { getTodayISO } from '@/utils/dateUtils'
 import { useStickyTotals } from '@/composables/useStickyTotals'
 import { useEntryRow } from '@/composables/useEntryRow'
 import { useEntryTableLayout } from '@/composables/useEntryTableLayout'
@@ -309,6 +296,8 @@ import {
   Trash2 as TrashIcon
 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { user } from '@/composables/authStore'
+import { useFormDraft } from '@/composables/useFormDraft'
 
 const normalizeList = (payload) => {
   if (Array.isArray(payload)) return payload
@@ -358,6 +347,18 @@ export default {
     const skipPersistOnClose = ref(false)
     const moduleSelect = ref(null)
 
+    // حفظ مسودة تلقائي للمدفوعات - يستعيد البيانات عند انقطاع البرنامج أو إعادة فتح الصفحة
+    const paymentDraft = useFormDraft({
+      formType: 'payments',
+      getUserId: () => user.value?.id || null,
+      getDraft: () => getPaymentDraftPayload(),
+      sensitiveFields: [],
+      restoreWhitelist: ['currentStep', 'selectedSite', 'selectedDate', 'selectedModule', 'selectedTreasury', 'selectedTreasurySearch', 'selectedPaymentMethod', 'rows'],
+      sanitize: sanitizePaymentDraft,
+      onRestorePrompt: async () => true
+    })
+    paymentDraft.start()
+
     const {
       fieldScrollClass,
       scrollFieldIntoView
@@ -368,7 +369,7 @@ export default {
     const createRow = (overrides = {}) => ({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2),
       date: selectedDate.value || '',
-      module: selectedModule.value || '',
+      module: '',
       contractor: null,
       _contractorSearch: '',
       amount: '',
@@ -412,7 +413,7 @@ export default {
 
     const treasuryOptions = computed(() => treasuries.value)
 
-    const isStep1Valid = computed(() => Boolean(selectedSite.value && selectedDate.value && selectedModule.value && selectedTreasury.value && selectedPaymentMethod.value))
+    const isStep1Valid = computed(() => Boolean(selectedSite.value && selectedDate.value && selectedTreasury.value && selectedPaymentMethod.value))
 
     const rowsToSave = computed(() => rows.value.filter(row => !isRowEmpty(row)))
 
@@ -601,7 +602,6 @@ export default {
       currentStep.value = 1
       selectedSite.value = null
       selectedDate.value = ''
-      selectedModule.value = ''
       selectedTreasury.value = null
       selectedTreasurySearch.value = ''
       selectedPaymentMethod.value = 'cash'
@@ -732,7 +732,7 @@ export default {
       currentStep.value = 2
       if (!rows.value.length) rows.value.push(createRow())
       rows.value.forEach(row => {
-        row.module = selectedModule.value
+        row.module = ''
         row.date = selectedDate.value
         row.treasury = selectedTreasury.value
         row.treasuryId = selectedTreasury.value?.id ?? null
@@ -741,7 +741,6 @@ export default {
         row._contractorSearch = ''
         row.contractors = []
       })
-      await Promise.all(rows.value.map(row => loadContractorsForRow(row)))
       saveToStorage()
       await nextTick()
       focusRowInput(0)
@@ -758,6 +757,8 @@ export default {
     const initializeModal = async () => {
       await Promise.all([loadLocations(), loadTreasuries()])
       loadFromStorage()
+      // Always default to today's date for new payment creation
+      selectedDate.value = getTodayISO()
       await Promise.all(rows.value.map(row => loadContractorsForRow(row)))
     }
 
@@ -770,7 +771,7 @@ export default {
         return
       }
 
-      if (filtered.some(row => !row.date || !row.module || !row.amount || !row.contractor || !row.paymentMethod)) {
+      if (filtered.some(row => !row.date || !row.module || !row.amount || !row.contractor || !row.paymentMethod || !row.treasury)) {
         submitError.value = labelFor('common.fillRequiredFields', 'Fill all required fields')
         return
       }
@@ -785,12 +786,13 @@ export default {
             amount: Number(row.amount) || 0,
             contractorId: row.contractor?.id,
             paymentMethod: row.paymentMethod,
-            treasury: row.treasury?.name || row.treasury || '',
+            treasury: row.treasury?.name || '',
             treasuryId: row.treasuryId || row.treasury?.id || null,
             notes: row.notes
           }))
         }
 
+        console.log('Payment payload:', JSON.stringify(payload, null, 2))
         const res = await createPayment(payload)
         skipPersistOnClose.value = true
         try {
@@ -801,10 +803,13 @@ export default {
           console.warn('remove storage failed', error)
         }
         emit('saved', res?.data || payload)
+        paymentDraft.clear()
         closeModal()
       } catch (error) {
-        console.error('Failed to create payments', error)
-        submitError.value = error?.response?.data?.message || labelFor('common.saveError', 'Failed to save payments')
+        console.error('Failed to create payments:', error)
+        console.error('Response:', error?.response?.data)
+        console.error('Status:', error?.response?.status)
+        submitError.value = error?.response?.data?.message || error?.message || labelFor('common.saveError', 'Failed to save payments')
       } finally {
         isSaving.value = false
       }
@@ -839,6 +844,33 @@ export default {
         await Promise.all([loadLocations(), loadTreasuries()])
       }
     })
+
+    // بناء بيانات المسودة للدفعات
+    const getPaymentDraftPayload = () => ({
+      currentStep: currentStep.value,
+      selectedSite: selectedSite.value,
+      selectedDate: selectedDate.value,
+      selectedModule: selectedModule.value,
+      selectedTreasury: selectedTreasury.value,
+      selectedTreasurySearch: selectedTreasurySearch.value,
+      selectedPaymentMethod: selectedPaymentMethod.value,
+      rows: rows.value.map(row => ({ ...row })),
+      savedAt: new Date().toISOString()
+    })
+
+    // تنظيف بيانات المسودة قبل الاستعادة
+    const sanitizePaymentDraft = (draft) => {
+      if (!draft || typeof draft !== 'object') return {}
+      const safe = {}
+      const allowed = ['currentStep', 'selectedSite', 'selectedDate', 'selectedModule', 'selectedTreasury', 'selectedTreasurySearch', 'selectedPaymentMethod', 'rows']
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(draft, key)) {
+          safe[key] = draft[key]
+        }
+      }
+      if (!Array.isArray(safe.rows)) safe.rows = []
+      return safe
+    }
 
     return {
       isVisible: internalVisible,
@@ -880,7 +912,6 @@ export default {
       submitError,
       isSaving,
       selectedDate,
-      selectedModule,
       selectedTreasury,
       selectedTreasurySearch,
       selectedPaymentMethod,
@@ -916,7 +947,10 @@ export default {
       treasuryPlaceholder,
       modulePlaceholder,
       clearLabel,
-      isStep1Valid
+      isStep1Valid,
+      paymentDraft,
+      getPaymentDraftPayload,
+      sanitizePaymentDraft
     }
   }
 }

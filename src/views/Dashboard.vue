@@ -647,7 +647,7 @@ export default {
         ],
         treasury: [
           { name: 'treasury', label: 'dashboard.treasury', routeName: 'treasury' },
-          { name: 'companyTransactions', label: 'treasury.report', routeName: 'report-company-transactions' },
+          { name: 'treasuryReport', label: 'treasury.report', routeName: 'treasury-report' },
         ],
         reports: [
           { name: 'reportsLanding', label: 'navbar.reports', routeName: 'reports-landing' },
@@ -672,6 +672,7 @@ export default {
           { name: 'units', label: 'units.title', routeName: 'admin-units-list' },
           { name: 'databaseBackup', label: 'admin.databaseBackup', routeName: 'admin-database-backup' },
           { name: 'systemLogs', label: 'systemLogs.title', routeName: 'admin-system-logs' },
+          { name: 'systemChangeLogs', label: 'systemChangeLogs.title', routeName: 'admin-system-change-logs' },
           { name: 'activeUsers', label: 'admin.activeUsers', routeName: 'admin-active-users' },
           { name: 'reportsList', label: 'Reports', routeName: 'admin-reports-list' }
         ]
@@ -1222,8 +1223,14 @@ export default {
     },
     openReport(reportId) {
       // Navigate to report run page with the report id
-      const name = this.selectedTop === 'reports' ? 'reports-run' : 'admin-reports-run'
-      this.router.push({ name, params: { id: reportId } })
+      // When on treasury page, open the treasury report within the treasury context
+      // instead of the admin report runner so the user stays in the treasury section.
+      if (this.selectedTop === 'treasury') {
+        this.router.push({ name: 'treasury-report' })
+      } else {
+        const name = this.selectedTop === 'reports' ? 'reports-run' : 'admin-reports-run'
+        this.router.push({ name, params: { id: reportId } })
+      }
       if (this.isMobile) this.sidebarOpen = false
     }
   },

@@ -19,11 +19,12 @@
           {{ title }}
         </AlertDialogTitle>
         <AlertDialogDescription class="text-sm theme-text-muted">
-          {{ message }}
+          <slot name="message">{{ message }}</slot>
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter class="justify-center sm:justify-center">
         <AlertDialogCancel>{{ cancelText }}</AlertDialogCancel>
+        <slot name="input" />
         <Button
           :variant="type === 'danger' ? 'destructive' : 'default'"
           :class="{ 'theme-button': type !== 'danger' }"

@@ -1023,6 +1023,43 @@
     "downloadSuccess": "تم تنزيل ملف السجل.",
     "downloadError": "فشل تنزيل ملف السجل."
   },
+  "systemChangeLogs": {
+    "title": "سجل التعديلات",
+    "description": "عرض جميع التعديلات المقبولة والمرفوضة في النظام",
+    "module": "القسم",
+    "action": "نوع التعديل",
+    "field": "الحقل",
+    "status": "الحالة",
+    "requestedBy": "طُلب من",
+    "approvedBy": "وافق/رفض من",
+    "createdAt": "تاريخ الإنشاء",
+    "approvedAt": "تاريخ الموافقة/الرفض",
+    "beforeState": "القيمة قبل التعديل",
+    "afterState": "القيمة بعد التعديل",
+    "notes": "ملاحظات",
+    "details": "التفاصيل",
+    "selectModule": "اختر القسم",
+    "selectStatus": "اختر الحالة",
+    "rejectTitle": "رفض التعديل",
+    "rejectMessage": "أضف سبب الرفض (اختياري)",
+    "rejectPlaceholder": "اكتب سبب الرفض...",
+    "modules": {
+      "EXPENSE": "المصروفات",
+      "PAYMENT": "المدفوعات",
+      "TREASURY": "الخزينة",
+      "SUPPLY": "التوريدات",
+      "TRANSPORT": "النقل",
+      "RENTAL": "إيجار المعدات",
+      "EXTRACT": "المستخلصات",
+      "EQUIPMENT": "المعدات",
+      "OTHER": "أخرى"
+    },
+    "statuses": {
+      "PENDING": "في انتظار الموافقة",
+      "APPROVED": "مقبولة",
+      "REJECTED": "مرفوضة"
+    }
+  },
   "activeUsers": {
     "title": "المستخدمون النشطون",
     "description": "قائمة مباشرة بالمستخدمين المتصلين ومن انقطع اتصالهم مؤخرًا، مع آخر صفحة زاروها.",

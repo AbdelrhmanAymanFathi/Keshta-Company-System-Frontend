@@ -1022,6 +1022,43 @@
     "downloadSuccess": "Log file downloaded.",
     "downloadError": "Failed to download log file."
   },
+  "systemChangeLogs": {
+    "title": "Change Log",
+    "description": "View all approved and rejected changes in the system",
+    "module": "Module",
+    "action": "Action Type",
+    "field": "Field",
+    "status": "Status",
+    "requestedBy": "Requested By",
+    "approvedBy": "Approved/Rejected By",
+    "createdAt": "Created At",
+    "approvedAt": "Approved/Rejected At",
+    "beforeState": "Before Value",
+    "afterState": "After Value",
+    "notes": "Notes",
+    "details": "Details",
+    "selectModule": "Select Module",
+    "selectStatus": "Select Status",
+    "rejectTitle": "Reject Change",
+    "rejectMessage": "Add rejection reason (optional)",
+    "rejectPlaceholder": "Enter rejection reason...",
+    "modules": {
+      "EXPENSE": "Expenses",
+      "PAYMENT": "Payments",
+      "TREASURY": "Treasury",
+      "SUPPLY": "Supplies",
+      "TRANSPORT": "Transport",
+      "RENTAL": "Equipment Rental",
+      "EXTRACT": "Extracts",
+      "EQUIPMENT": "Equipment",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "PENDING": "Pending Approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    }
+  },
   "activeUsers": {
     "title": "Active Users",
     "description": "Live list of connected and recently disconnected users, with the last page each one visited.",
