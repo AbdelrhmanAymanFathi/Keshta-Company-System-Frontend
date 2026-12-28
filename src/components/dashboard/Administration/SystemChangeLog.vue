@@ -443,6 +443,7 @@ export default {
       showDetailsDialog,
       showRejectDialog,
       selectedLog,
+      selectedLogId,
       rejectingId,
       rejectNotes
     }

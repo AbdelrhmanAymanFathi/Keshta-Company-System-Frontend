@@ -147,6 +147,7 @@
                     <thead :class="[entryHeaderClass, 'sticky top-0']" style="color: var(--theme-text-muted);">
                       <tr>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">#</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ unitPriceLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ amountLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ moduleLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ contractorLabel }}</th>
@@ -158,6 +159,11 @@
                     <tbody class="divide-y divide-gray-200 bg-white">
                       <tr v-for="(row, index) in rows" :key="row.id">
                         <td class="px-4 py-3 text-center text-sm text-gray-600">{{ index + 1 }}</td>
+
+                        <td class="px-3 py-2">
+                          <input v-model.number="row.unitPrice" type="number" min="0" step="0.01"
+                            :aria-label="unitPriceLabel" :class="[fieldClass, isRTL ? 'text-right' : 'text-left']" />
+                        </td>
 
                         <td class="px-3 py-2">
                           <input
@@ -388,6 +394,7 @@ export default {
       contractor: null,
       _contractorSearch: '',
       amount: '',
+      unitPrice: '',
       paymentMethod: selectedPaymentMethod.value || 'cash',
       treasury: selectedTreasury.value || null,
       treasuryId: selectedTreasury.value?.id ?? null,
@@ -454,6 +461,7 @@ export default {
     const dateLabel = computed(() => labelFor('labels.date', 'Date'))
     const moduleLabel = computed(() => labelFor('labels.module', 'Module'))
     const contractorLabel = computed(() => labelFor('labels.contractor', 'Contractor'))
+    const unitPriceLabel = computed(() => isRTL.value ? 'سعر الوحدة' : 'Unit price')
     const amountLabel = computed(() => labelFor('labels.amount', 'Amount'))
     const paymentMethodLabel = computed(() => labelFor('labels.paymentMethod', 'Payment Method'))
     const treasuryLabel = computed(() => labelFor('dashboard.treasury', 'Treasury'))
@@ -599,6 +607,7 @@ export default {
         contractor: source.contractor,
         _contractorSearch: source._contractorSearch,
         amount: source.amount,
+        unitPrice: source.unitPrice,
         paymentMethod: source.paymentMethod,
         notes: source.notes,
         contractors: [...(source.contractors || [])]
@@ -704,7 +713,8 @@ export default {
     function isRowEmpty(row) {
       return !row.contractor &&
         !row.amount &&
-        !row.notes
+        !row.notes &&
+        (row.unitPrice === '' || row.unitPrice == null)
     }
 
     const tableRef = ref(null)
@@ -808,6 +818,7 @@ export default {
             date: row.date,
             module: row.module,
             amount: Number(row.amount) || 0,
+            unitPrice: row.unitPrice === '' || row.unitPrice == null ? null : Number(row.unitPrice),
             contractorId: row.contractor?.id,
             paymentMethod: row.paymentMethod,
             treasury: row.treasury?.name || '',
@@ -951,6 +962,7 @@ export default {
       moduleLabel,
       contractorLabel,
       amountLabel,
+      unitPriceLabel,
       paymentMethodLabel,
       treasuryLabel,
       notesLabel,
