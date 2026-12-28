@@ -58,11 +58,14 @@
     </div>
 
     <!-- Stats -->
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-4">
       <StatCard :title="$t('systemChangeLogs.totalLogs') || 'إجمالي التعديلات'" :value="totalLogs" theme="blue" />
       <StatCard :title="$t('systemChangeLogs.pendingLogs') || 'في انتظار الموافقة'" :value="pendingLogs" theme="amber" />
       <StatCard :title="$t('systemChangeLogs.approvedLogs') || 'مقبولة'" :value="approvedLogs" theme="emerald" />
+      <StatCard :title="$t('systemChangeLogs.statuses.REJECTED', 'مرفوضة')" :value="rejectedLogs" theme="rose" />
     </div>
+
+    <p v-if="loadError" role="alert" class="text-red-600">تعذر تحميل سجل التعديلات. أعد المحاولة.</p>
 
     <!-- Table -->
     <div class="app-table-card">
@@ -98,7 +101,7 @@
             <td class="px-4 py-3 theme-text-primary">{{ indexFor(log) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ moduleLabel(log.module) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ log.action }}</td>
-            <td class="px-4 py-3 theme-text-primary">{{ log.fieldName || '-' }}</td>
+            <td class="px-4 py-3 theme-text-primary">{{ log.fieldName || '#' + log.targetId }}</td>
             <td class="px-4 py-3">
               <Badge :variant="statusVariant(log.status)" size="sm">{{ statusLabel(log.status) }}</Badge>
             </td>
@@ -106,26 +109,6 @@
             <td class="px-4 py-3 theme-text-primary">{{ formatDate(log.createdAt) }}</td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-2">
-                <Button
-                  v-if="log.status === 'PENDING'"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  class="px-3 py-1.5 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                  @click="approveLog(log.id)"
-                >
-                  {{ $t('labels.approve') || 'قبول' }}
-                </Button>
-                <Button
-                  v-if="log.status === 'PENDING'"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  class="px-3 py-1.5 text-xs border-rose-200 text-rose-700 hover:bg-rose-50"
-                  @click="openRejectDialog(log.id)"
-                >
-                  {{ $t('labels.reject') || 'رفض' }}
-                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -139,10 +122,16 @@
             </td>
           </tr>
           <tr v-if="!changeLogs.length">
-            <td class="px-4 py-6 text-center theme-text-secondary" :colspan="8">{{ $t('payments.noPayments') || 'لا توجد تعديلات مسجلة' }}</td>
+            <td class="px-4 py-6 text-center theme-text-secondary" :colspan="8">{{ $t('systemChangeLogs.noChanges', 'لا توجد تعديلات مسجلة') }}</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <Button variant="outline" :disabled="pageOffset === 0 || loading" @click="pageOffset = Math.max(0, pageOffset - pageSize); loadChangeLogs()">السابق</Button>
+      <span>{{ totalLogs ? pageOffset + 1 : 0 }} – {{ Math.min(pageOffset + pageSize, totalLogs) }} / {{ totalLogs }}</span>
+      <Button variant="outline" :disabled="pageOffset + pageSize >= totalLogs || loading" @click="pageOffset += pageSize; loadChangeLogs()">التالي</Button>
     </div>
 
     <!-- Details Dialog -->
@@ -260,7 +249,11 @@ export default {
     const totalLogs = ref(0)
     const pendingLogs = ref(0)
     const approvedLogs = ref(0)
+    const rejectedLogs = ref(0)
     const loading = ref(false)
+    const loadError = ref(false)
+    const pageOffset = ref(0)
+    const pageSize = 50
     const filters = ref({
       moduleSearch: '',
       statusSearch: '',
@@ -327,19 +320,29 @@ export default {
 
     const loadChangeLogs = async () => {
       loading.value = true
+      loadError.value = false
       try {
-        const params = {}
-        if (filters.value.moduleSearch) params.module = filters.value.moduleSearch
-        if (filters.value.statusSearch) params.status = filters.value.statusSearch
+        const params = { limit: pageSize, offset: pageOffset.value }
+        const module = moduleOptions.value.find(o => o.label === filters.value.moduleSearch || o.value === filters.value.moduleSearch)
+        const status = statusOptions.value.find(o => o.label === filters.value.statusSearch || o.value === filters.value.statusSearch)
+        if (module) params.module = module.value
+        if (status) params.status = status.value
         if (filters.value.dateFrom) params.dateFrom = filters.value.dateFrom
         if (filters.value.dateTo) params.dateTo = filters.value.dateTo
 
         const res = await getSystemChangeLogs(params)
         changeLogs.value = res.data.items || []
         totalLogs.value = res.data.total || 0
-        pendingLogs.value = changeLogs.value.filter(l => l.status === 'PENDING').length
-        approvedLogs.value = changeLogs.value.filter(l => l.status === 'APPROVED').length
+        pendingLogs.value = res.data.statistics?.PENDING || 0
+        approvedLogs.value = res.data.statistics?.APPROVED || 0
+        rejectedLogs.value = res.data.statistics?.REJECTED || 0
       } catch (error) {
+        changeLogs.value = []
+        totalLogs.value = 0
+        pendingLogs.value = 0
+        approvedLogs.value = 0
+        rejectedLogs.value = 0
+        loadError.value = true
         console.error('Failed to load change logs', error)
       } finally {
         loading.value = false
@@ -401,6 +404,7 @@ export default {
     }
 
     watch(filters, () => {
+      pageOffset.value = 0
       loadChangeLogs()
     }, { deep: true })
 
@@ -410,9 +414,13 @@ export default {
     return {
       isRTL,
       changeLogs,
+      loadError,
+      pageOffset,
+      pageSize,
       totalLogs,
       pendingLogs,
       approvedLogs,
+      rejectedLogs,
       loading,
       filters,
       moduleOptions,

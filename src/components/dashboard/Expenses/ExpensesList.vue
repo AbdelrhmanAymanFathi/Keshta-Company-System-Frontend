@@ -1217,17 +1217,25 @@ rows: [],
       formType: 'expenses',
       getUserId: () => user.value?.id || null,
       getDraft: () => this.getDraftPayload(),
+      shouldSave: () => this.modalOpen && !this.editing,
       sensitiveFields: [],
       restoreWhitelist: ['currentStep', 'form', 'rows'],
       sanitize: this.sanitizeExpenseDraft,
       onRestorePrompt: async (stored) => await this.promptRestoreExpense(stored),
     })
-    this.expenseDraft.start()
+    this.stopExpenseDraft = this.expenseDraft.start()
+    const stored = this.expenseDraft.load()
+    if (stored?.data?.rows?.length) this.draftModalState = stored.data
     watch(
       () => ({ form: this.form, rows: this.rows }),
       () => {
         clearTimeout(draftSaveTimer.value)
-        draftSaveTimer.value = setTimeout(() => this.saveModalDraft(), 800)
+        draftSaveTimer.value = setTimeout(() => {
+          if (this.modalOpen && !this.editing) {
+            this.saveModalDraft()
+            this.expenseDraft?.save()
+          }
+        }, 800)
       },
       { deep: true }
     )
@@ -1238,7 +1246,9 @@ rows: [],
   },
   
   beforeUnmount() {
-    if (this.expenseDraft) this.expenseDraft.clear()
+    clearTimeout(draftSaveTimer.value)
+    if (this.modalOpen && !this.editing) this.expenseDraft?.save()
+    this.stopExpenseDraft?.()
     if (this.__realtimeUnsub) { this.__realtimeUnsub(); this.__realtimeUnsub = null }
     if (this.__approvalsUnsub) { this.__approvalsUnsub(); this.__approvalsUnsub = null }
   },
@@ -1532,6 +1542,7 @@ rows: [],
 
     saveModalDraft() {
       this.draftModalState = {
+        currentStep: this.modalStep,
         form: { ...this.form },
         rows: this.rows.map(row => ({ ...row })),
         formLocationSearch: this.formLocationSearch,
@@ -1546,7 +1557,7 @@ rows: [],
 
     openAddModal() {
       this.editing = false
-      this.modalStep = 1
+      this.modalStep = this.draftModalState?.currentStep === 2 ? 2 : 1
       this.applyModalDraft(this.draftModalState)
       this.modalOpen = true
     },
@@ -1773,7 +1784,10 @@ rows: [],
 
     closeModal() {
       // المسودة للإضافة بس — منخليش بنود التعديل تتحفظ وتظهر في "إضافة مصروف"
-      if (!this.editing) this.saveModalDraft()
+      if (!this.editing) {
+        this.saveModalDraft()
+        this.expenseDraft?.save()
+      }
       this.modalOpen = false
       this.modalStep = 1
     },
@@ -1867,7 +1881,6 @@ rows: [],
       const clone = {
         ...source,
         id: Date.now() + Math.random(),
-        settlementDate: null,
         // النسخة بند جديد، مش نفس المصروف الأصلي
         _expenseId: null,
         _origSig: null,
@@ -2157,25 +2170,27 @@ rows: [],
       if (event.shiftKey) return
       if (event.key !== 'Tab' && event.key !== 'Enter') return
 
-      // إذا كان الحقل الأخير (ملاحظات) وتم الضغط Tab → أضف صف جديد أو انتقل للصف التالي
+      if (field === 'location' && event.key === 'Tab') {
+        event.preventDefault()
+        if (index === this.rows.length - 1) this.addRow()
+        this.$nextTick(() => {
+          const next = this.$refs.tableRef?.querySelectorAll('tbody tr')[index + 1]
+          const amount = next?.querySelector('td[data-field="amount"] input')
+          amount?.focus()
+          amount?.select()
+        })
+        return
+      }
+
       if (field === 'notes' && event.key === 'Tab') {
         event.preventDefault()
-        if (index === this.rows.length - 1) {
-          addRowOnTab(event, true, () => this.addRow(),
-            () => this.$refs.tableRef?.querySelectorAll('tbody tr'))
-        } else {
-          this.$nextTick(() => {
-            const rows = this.$refs.tableRef?.querySelectorAll('tbody tr') || []
-            const nextRow = rows[index + 1]
-            if (nextRow) {
-              const dateInput = nextRow.querySelector('td[data-field="date"] input, td[data-field="date"] [data-slot="input"], td[data-field="date"] input[type="text"]')
-              if (dateInput) {
-                dateInput.focus()
-                if (dateInput.select) dateInput.select()
-              }
-            }
-          })
-        }
+        if (index === this.rows.length - 1) this.addRow()
+        this.$nextTick(() => {
+          const next = this.$refs.tableRef?.querySelectorAll('tbody tr')[index + 1]
+          const amount = next?.querySelector('td[data-field="amount"] input')
+          amount?.focus()
+          amount?.select()
+        })
         return
       }
 

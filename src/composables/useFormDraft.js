@@ -31,6 +31,7 @@ export function useFormDraft(options) {
     restoreWhitelist,     // array of top-level keys allowed to restore
     sanitize,             // optional (draft) => sanitizedDraft
     onRestorePrompt,      // async (stored) => boolean
+    shouldSave = () => true,
   } = options
 
   const isRestoring = ref(false)
@@ -60,6 +61,7 @@ export function useFormDraft(options) {
 
   const save = () => {
     try {
+      if (!shouldSave()) return
       const userId = getUserId ? String(getUserId() || '') : 'anonymous'
       if (!userId) return
       const payload = {

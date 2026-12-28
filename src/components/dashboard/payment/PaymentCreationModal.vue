@@ -147,9 +147,9 @@
                     <thead :class="[entryHeaderClass, 'sticky top-0']" style="color: var(--theme-text-muted);">
                       <tr>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">#</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ amountLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ moduleLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ contractorLabel }}</th>
-                        <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ amountLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ notesLabel }}</th>
                         <th class="px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide theme-text-muted">{{ actionsLabel }}</th>
                       </tr>
@@ -158,6 +158,18 @@
                     <tbody class="divide-y divide-gray-200 bg-white">
                       <tr v-for="(row, index) in rows" :key="row.id">
                         <td class="px-4 py-3 text-center text-sm text-gray-600">{{ index + 1 }}</td>
+
+                        <td class="px-3 py-2">
+                          <input
+                            v-model.number="row.amount"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            :class="[fieldClass, isRTL ? 'text-right' : 'text-left']"
+                            :dir="isRTL ? 'rtl' : 'ltr'"
+                            @keydown.enter.prevent="handleEnterKey(index)"
+                          />
+                        </td>
 
                         <td class="px-3 py-2">
                           <div class="flex items-center gap-2">
@@ -192,18 +204,6 @@
                               @clear="() => { row.contractor = null; row._contractorSearch = ''; }"
                             />
                           </div>
-                        </td>
-
-                        <td class="px-3 py-2">
-                          <input
-                            v-model.number="row.amount"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            :class="[fieldClass, isRTL ? 'text-right' : 'text-left']"
-                            :dir="isRTL ? 'rtl' : 'ltr'"
-                            @keydown.enter.prevent="handleEnterKey(index)"
-                          />
                         </td>
 
                         <td class="px-3 py-2">
@@ -279,7 +279,7 @@
 </template>
 
 <script>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DateField from '@/components/shared/DateField.vue'
 import SearchDropdown from '@/components/shared/SearchDropdown.vue'
 import StickyTotalsStrip from '@/components/shared/StickyTotalsStrip.vue'
@@ -366,12 +366,13 @@ export default {
       formType: 'payments',
       getUserId: () => user.value?.id || null,
       getDraft: () => getPaymentDraftPayload(),
+      shouldSave: () => internalVisible.value && !skipPersistOnClose.value,
       sensitiveFields: [],
       restoreWhitelist: ['currentStep', 'selectedSite', 'selectedDate', 'selectedModule', 'selectedTreasury', 'selectedTreasurySearch', 'selectedPaymentMethod', 'rows'],
       sanitize: sanitizePaymentDraft,
       onRestorePrompt: async () => true
     })
-    paymentDraft.start()
+    const stopPaymentDraft = paymentDraft.start()
 
     const {
       fieldScrollClass,
@@ -746,16 +747,13 @@ export default {
       currentStep.value = 2
       if (!rows.value.length) rows.value.push(createRow())
       rows.value.forEach(row => {
-        row.module = ''
         row.date = selectedDate.value
         row.treasury = selectedTreasury.value
         row.treasuryId = selectedTreasury.value?.id ?? null
         row.paymentMethod = selectedPaymentMethod.value || 'cash'
-        row.contractor = null
-        row._contractorSearch = ''
         row.contractors = []
       })
-      saveToStorage()
+      paymentDraft.save()
       await nextTick()
       focusRowInput(0)
     }
@@ -770,9 +768,21 @@ export default {
 
     const initializeModal = async () => {
       await Promise.all([loadLocations(), loadTreasuries()])
-      loadFromStorage()
-      // Always default to today's date for new payment creation
-      selectedDate.value = getTodayISO()
+      const stored = paymentDraft.load()?.data
+      if (stored && Array.isArray(stored.rows) && stored.rows.length) {
+        selectedSite.value = stored.selectedSite || null
+        filters.value.siteSearch = selectedSite.value?.name || ''
+        selectedDate.value = stored.selectedDate || getTodayISO()
+        selectedModule.value = stored.selectedModule || ''
+        selectedTreasury.value = stored.selectedTreasury || null
+        selectedTreasurySearch.value = stored.selectedTreasurySearch || selectedTreasury.value?.name || ''
+        selectedPaymentMethod.value = stored.selectedPaymentMethod || 'cash'
+        rows.value = stored.rows.map(row => createRow({ ...row, contractors: [], _contractorSearch: row.contractor?.name || '' }))
+        currentStep.value = stored.currentStep === 2 ? 2 : 1
+      } else {
+        resetForm()
+        selectedDate.value = getTodayISO()
+      }
       await Promise.all(rows.value.map(row => loadContractorsForRow(row)))
     }
 
@@ -843,18 +853,22 @@ export default {
         if (skipPersistOnClose.value) {
           skipPersistOnClose.value = false
         } else {
-          saveToStorage()
+          paymentDraft.save()
         }
         resetForm()
       }
     })
 
-    watch([selectedSite, selectedDate, selectedModule, selectedTreasury, selectedPaymentMethod, rows], () => saveToStorage(), { deep: true })
+    watch([currentStep, selectedSite, selectedDate, selectedModule, selectedTreasury, selectedPaymentMethod, rows], () => {
+      if (internalVisible.value && !skipPersistOnClose.value) paymentDraft.debouncedSave()
+    }, { deep: true })
+    onUnmounted(() => {
+      paymentDraft.save()
+      stopPaymentDraft()
+    })
 
     onMounted(async () => {
-      if (internalVisible.value) {
-        await initializeModal()
-      } else {
+      if (!internalVisible.value) {
         await Promise.all([loadLocations(), loadTreasuries()])
       }
     })
