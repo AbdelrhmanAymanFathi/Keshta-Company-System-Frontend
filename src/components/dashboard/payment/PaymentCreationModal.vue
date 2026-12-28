@@ -347,6 +347,20 @@ export default {
     const skipPersistOnClose = ref(false)
     const moduleSelect = ref(null)
 
+    // تنظيف بيانات المسودة قبل الاستعادة
+    const sanitizePaymentDraft = (draft) => {
+      if (!draft || typeof draft !== 'object') return {}
+      const safe = {}
+      const allowed = ['currentStep', 'selectedSite', 'selectedDate', 'selectedModule', 'selectedTreasury', 'selectedTreasurySearch', 'selectedPaymentMethod', 'rows']
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(draft, key)) {
+          safe[key] = draft[key]
+        }
+      }
+      if (!Array.isArray(safe.rows)) safe.rows = []
+      return safe
+    }
+
     // حفظ مسودة تلقائي للمدفوعات - يستعيد البيانات عند انقطاع البرنامج أو إعادة فتح الصفحة
     const paymentDraft = useFormDraft({
       formType: 'payments',
@@ -857,20 +871,6 @@ export default {
       rows: rows.value.map(row => ({ ...row })),
       savedAt: new Date().toISOString()
     })
-
-    // تنظيف بيانات المسودة قبل الاستعادة
-    const sanitizePaymentDraft = (draft) => {
-      if (!draft || typeof draft !== 'object') return {}
-      const safe = {}
-      const allowed = ['currentStep', 'selectedSite', 'selectedDate', 'selectedModule', 'selectedTreasury', 'selectedTreasurySearch', 'selectedPaymentMethod', 'rows']
-      for (const key of allowed) {
-        if (Object.prototype.hasOwnProperty.call(draft, key)) {
-          safe[key] = draft[key]
-        }
-      }
-      if (!Array.isArray(safe.rows)) safe.rows = []
-      return safe
-    }
 
     return {
       isVisible: internalVisible,
