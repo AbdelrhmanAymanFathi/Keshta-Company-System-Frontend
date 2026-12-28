@@ -2,90 +2,90 @@
   <div :dir="isRTL ? 'rtl' : 'ltr'" class="space-y-6">
     <div class="app-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-2xl theme-page-header-bar p-3 sm:p-5 shadow-lg shadow-slate-200/50">
       <div>
-        <h2 class="text-2xl font-semibold theme-heading theme-text-primary">{{ t('dashboard.payments') || 'Payments' }}</h2>
+        <h2 class="text-2xl font-semibold theme-heading theme-text-primary">{{ $t('dashboard.payments') || 'Payments' }}</h2>
       </div>
 
       <div class="mt-3 sm:mt-0 flex items-center gap-2">
         <Button @click="onPay" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl flex items-center gap-2">
-          {{ t('dashboard.pay') || 'Pay' }}
+          {{ $t('dashboard.pay') || 'Pay' }}
         </Button>
       </div>
     </div>
 
     <div class="app-filter-panel theme-surface rounded-lg shadow-sm p-4">
-      <h4 class="text-sm font-semibold theme-text-primary">{{ t('labels.filters') || 'Filters' }}</h4>
+      <h4 class="text-sm font-semibold theme-text-primary">{{ $t('labels.filters') || 'Filters' }}</h4>
 
       <div class="app-filter-grid mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.dateFrom') || 'Date from' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.dateFrom') || 'Date from' }}</label>
           <DateField v-model="filters.dateFrom" :class="fieldClass" />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.dateTo') || 'Date to' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.dateTo') || 'Date to' }}</label>
           <DateField v-model="filters.dateTo" :class="fieldClass" />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.site') || 'Site' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.site') || 'Site' }}</label>
           <SearchDropdown
             v-model="filters.siteSearch"
             :items="siteOptions"
             :all-items="siteOptions"
             itemLabel="name"
-            :placeholder="t('labels.site') || 'Site'"
+            :placeholder="$t('labels.site') || 'Site'"
             :inputClass="fieldClass"
             @select="handleSiteSelect"
           />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('payments.module') || 'Module' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('payments.module') || 'Module' }}</label>
           <SearchDropdown
             v-model="filters.moduleSearch"
             :items="moduleOptions"
             :all-items="moduleOptions"
             itemLabel="label"
-            :placeholder="t('payments.module') || 'Module'"
+            :placeholder="$t('payments.module') || 'Module'"
             :inputClass="fieldClass"
             @select="handleModuleSelect"
           />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.contractor') || 'Contractor' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.contractor') || 'Contractor' }}</label>
           <SearchDropdown
             v-model="filters.contractorSearch"
             :items="contractorOptions"
             :all-items="contractorOptions"
             itemLabel="name"
-            :placeholder="t('placeholders.searchContractor') || 'Search contractor...'"
+            :placeholder="$t('placeholders.searchContractor') || 'Search contractor...'"
             :inputClass="fieldClass"
             @select="handleContractorSelect"
           />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.paymentMethod') || 'Payment Method' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.paymentMethod') || 'Payment Method' }}</label>
           <SearchDropdown
             v-model="filters.paymentMethodSearch"
             :items="paymentMethodOptions"
             :all-items="paymentMethodOptions"
             itemLabel="label"
-            :placeholder="t('payments.methodPlaceholder') || 'Payment method'"
+            :placeholder="$t('payments.methodPlaceholder') || 'Payment method'"
             :inputClass="fieldClass"
             @select="handlePaymentMethodSelect"
           />
         </div>
 
         <div>
-          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ t('labels.treasury') || 'Treasury' }}</label>
+          <label class="mb-2 block text-xs font-semibold theme-text-secondary">{{ $t('labels.treasury') || 'Treasury' }}</label>
           <SearchDropdown
             v-model="filters.treasurySearch"
             :items="treasuryOptions"
             :all-items="treasuryOptions"
             itemLabel="name"
-            :placeholder="t('dashboard.treasuryPlaceholder') || 'Source treasury'"
+            :placeholder="$t('dashboard.treasuryPlaceholder') || 'Source treasury'"
             :inputClass="fieldClass"
             @select="handleTreasurySelect"
           />
@@ -94,10 +94,10 @@
 
       <div class="app-filter-actions mt-4 flex flex-wrap gap-2">
         <Button @click="applyFilters" class="px-4 py-2">
-          {{ t('labels.search') || 'Search' }}
+          {{ $t('labels.search') || 'Search' }}
         </Button>
         <Button variant="outline" @click="resetFilters" class="px-4 py-2">
-          {{ t('labels.clear') || 'Clear' }}
+          {{ $t('labels.clear') || 'Clear' }}
         </Button>
       </div>
     </div>
@@ -105,13 +105,13 @@
     <!-- <div class="bg-white rounded-lg shadow p-4">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h4 class="text-sm font-semibold theme-text-primary">{{ t('reports.moduleReports') || 'Payment Reports' }}</h4>
-          <p class="text-xs theme-text-secondary">{{ t('reports.moduleReportsHint') || 'Open reports built for payment records.' }}</p>
+          <h4 class="text-sm font-semibold theme-text-primary">{{ $t('reports.moduleReports') || 'Payment Reports' }}</h4>
+          <p class="text-xs theme-text-secondary">{{ $t('reports.moduleReportsHint') || 'Open reports built for payment records.' }}</p>
         </div>
       </div>
 
       <div v-if="reportsLoading" class="mt-4 text-sm theme-text-secondary">
-        {{ t('labels.loading') || 'Loading...' }}
+        {{ $t('labels.loading') || 'Loading...' }}
       </div>
 
       <div v-else-if="paymentReports.length" class="mt-4 overflow-hidden rounded-lg border border-gray-200">
@@ -129,20 +129,20 @@
             </div>
             <div class="flex items-center gap-2">
               <span v-if="report.active" class="rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-700">
-                {{ t('labels.active') || 'Active' }}
+                {{ $t('labels.active') || 'Active' }}
               </span>
               <button
                 type="button"
                 @click="openReport(report.id)"
                 class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
               >
-                {{ t('admin.run') || 'Run' }}
+                {{ $t('admin.run') || 'Run' }}
               </button>
               <router-link
                 :to="{ name: 'admin-reports-edit', params: { id: report.id } }"
                 class="rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium theme-text-secondary hover:theme-hover-soft"
               >
-                {{ t('labels.edit') || 'Edit' }}
+                {{ $t('labels.edit') || 'Edit' }}
               </router-link>
             </div>
           </div>
@@ -150,7 +150,7 @@
       </div>
 
       <div v-else class="mt-4 rounded-lg border border-dashed border-gray-200 theme-dashboard-bg-soft p-4 text-sm theme-text-secondary">
-        {{ t('reports.noModuleReports') || 'No payment reports have been configured yet.' }}
+        {{ $t('reports.noModuleReports') || 'No payment reports have been configured yet.' }}
       </div>
     </div> -->
 
@@ -172,17 +172,17 @@
           <tr>
             <th class="px-4 py-3">#</th>
             <th data-col="subtitle" class="px-4 py-3 cursor-pointer select-none hover:opacity-80" @click="sortByDate">
-              {{ t('labels.date') || 'Date' }}
+              {{ $t('labels.date') || 'Date' }}
               <SortIcon :active="true" :dir="sortOrder" />
             </th>
-            <th class="px-4 py-3">{{ t('labels.site') || 'Site' }}</th>
-            <th class="px-4 py-3">{{ t('payments.module') || 'Module' }}</th>
-            <th data-col="title" class="px-4 py-3">{{ t('labels.contractor') || 'Contractor' }}</th>
-            <th data-col="amount" class="px-4 py-3">{{ t('labels.amount') || 'Amount' }}</th>
-            <th class="px-4 py-3">{{ t('labels.paymentMethod') || 'Payment Method' }}</th>
-            <th class="px-4 py-3">{{ t('dashboard.treasury') || 'Treasury' }}</th>
-            <th class="px-4 py-3">{{ t('labels.notes') || 'Notes' }}</th>
-            <th class="px-4 py-3">{{ t('labels.actions') || 'Actions' }}</th>
+            <th class="px-4 py-3">{{ $t('labels.site') || 'Site' }}</th>
+            <th class="px-4 py-3">{{ $t('payments.module') || 'Module' }}</th>
+            <th data-col="title" class="px-4 py-3">{{ $t('labels.contractor') || 'Contractor' }}</th>
+            <th data-col="amount" class="px-4 py-3">{{ $t('labels.amount') || 'Amount' }}</th>
+            <th class="px-4 py-3">{{ $t('labels.paymentMethod') || 'Payment Method' }}</th>
+            <th class="px-4 py-3">{{ $t('dashboard.treasury') || 'Treasury' }}</th>
+            <th class="px-4 py-3">{{ $t('labels.notes') || 'Notes' }}</th>
+            <th class="px-4 py-3">{{ $t('labels.actions') || 'Actions' }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 bg-white">
@@ -207,10 +207,10 @@
                   size="sm"
                   class="px-3 py-1.5 text-xs font-medium"
                   :disabled="isPaymentPending(payment)"
-                  :title="isPaymentPending(payment) ? t('payments.editDisabledPending') || 'Cannot edit: a change is already pending approval' : undefined"
+                  :title="isPaymentPending(payment) ? $t('payments.editDisabledPending') || 'Cannot edit: a change is already pending approval' : undefined"
                   @click="openEdit(payment)"
                 >
-                  {{ t('labels.edit') || 'Edit' }}
+                  {{ $t('labels.edit') || 'Edit' }}
                 </Button>
                 <Button
                   type="button"
@@ -218,16 +218,16 @@
                   size="sm"
                   class="px-3 py-1.5 text-xs font-medium"
                   :disabled="cancellingId === payment.id || isPaymentPending(payment)"
-                  :title="isPaymentPending(payment) ? t('payments.cancelDisabledPending') || 'Cannot cancel: a change is already pending approval' : undefined"
+                  :title="isPaymentPending(payment) ? $t('payments.cancelDisabledPending') || 'Cannot cancel: a change is already pending approval' : undefined"
                   @click="confirmCancel(payment)"
                 >
-                  {{ cancellingId === payment.id ? (t('labels.loading') || 'Loading...') : (t('payments.cancelPayment') || 'Cancel') }}
+                  {{ cancellingId === payment.id ? ($t('labels.loading') || 'Loading...') : ($t('payments.cancelPayment') || 'Cancel') }}
                 </Button>
               </div>
             </td>
           </tr>
           <tr v-if="!filteredPayments.length">
-            <td class="px-4 py-6 text-center theme-text-secondary" :colspan="10">{{ t('payments.noPayments') || 'No payments found' }}</td>
+            <td class="px-4 py-6 text-center theme-text-secondary" :colspan="10">{{ $t('payments.noPayments') || 'No payments found' }}</td>
           </tr>
         </tbody>
       </table>
@@ -243,10 +243,10 @@
     <!-- Cancel Confirmation Modal -->
     <ConfirmDialog
       :show="showCancelConfirm"
-      :title="t('labels.confirm') || 'Confirm'"
-      :message="t('payments.confirmCancelPayment') || 'Are you sure you want to cancel this payment?'"
-      :confirm-text="t('labels.confirm') || 'Confirm'"
-      :cancel-text="t('labels.cancel') || 'Cancel'"
+      :title="$t('labels.confirm') || 'Confirm'"
+      :message="$t('payments.confirmCancelPayment') || 'Are you sure you want to cancel this payment?'"
+      :confirm-text="$t('labels.confirm') || 'Confirm'"
+      :cancel-text="$t('labels.cancel') || 'Cancel'"
       :loading="cancellingId === paymentToCancel?.id"
       type="danger"
       @confirm="confirmCancelAction"
@@ -745,7 +745,6 @@ export default {
 
     return {
       isRTL,
-      t,
       paymentModalVisible,
       editModalVisible,
       paymentToEdit,
