@@ -298,6 +298,7 @@
     "addItem": "Add Item"
   },
   "labels": {
+    "details": "Details",
     "saveChanges": "Save Changes",
     "sortByDate": "Sort by date",
     "system": "System",
