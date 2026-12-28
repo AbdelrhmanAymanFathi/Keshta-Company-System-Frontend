@@ -745,6 +745,7 @@ export default {
 
     return {
       isRTL,
+      t,
       paymentModalVisible,
       editModalVisible,
       paymentToEdit,
