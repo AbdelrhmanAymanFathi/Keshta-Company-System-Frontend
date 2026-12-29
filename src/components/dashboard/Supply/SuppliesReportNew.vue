@@ -119,19 +119,6 @@
           </div>
         </div>
 
-        <!-- Show vehicle number in exports -->
-        <div class="flex items-center gap-2 min-h-[42px] pt-4 lg:pt-5">
-          <input
-            id="show-vehicle-number-supplies"
-            v-model="showVehicleNumber"
-            type="checkbox"
-            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-            @change="setVehicleNumberPreference(showVehicleNumber)"
-          />
-          <label for="show-vehicle-number-supplies" class="text-xs font-semibold theme-text-primary">
-            {{ $t('reports.showVehicleNumber') }}
-          </label>
-        </div>
       </div>
 
       <div class="app-filter-actions flex gap-2">
@@ -246,47 +233,47 @@
                 {{ $t('labels.date') }}
               </SortableDateHeader>
             </th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.item') }}</th>
             <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.vehicle') }}</th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.crusherTicket') }}</th>
             <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.companyTicket') }}</th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.quantity') }}</th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.unitPrice') }}</th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.discount') }}</th>
-            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.rowTotal') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.crusherTicket') }}</th>
             <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.permitNo') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.quantity') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.discount') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.unitPrice') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.rowTotal') }}</th>
+            <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.accumulativeTotal') }}</th>
             <th class="px-3 py-3 text-start text-xs font-semibold theme-text-muted uppercase tracking-wider whitespace-nowrap">{{ $t('labels.notes') }}</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200" v-if="mappedItems.length">
-          <template v-for="group in groupedRows" :key="`${group.contractor}-${group.location}-${group.area}`">
+          <template v-for="group in groupedRows" :key="group.key">
             <tr>
               <td colspan="11" class="bg-indigo-50 px-4 py-3 text-sm font-bold theme-text-primary text-start">
-                المورد: {{ group.contractor }} | الموقع/المشروع: {{ [group.location, group.area].filter(Boolean).join(' - ') || '-' }}
+                المورد: {{ group.contractor }} | المشروع: {{ group.location }} | المنطقة: {{ group.area }} | الصنف: {{ group.item }}
                 <span v-if="group.crusher"> | الكسارة: {{ group.crusher }}</span>
               </td>
             </tr>
-            <tr v-for="item in group.rows" :key="item.id" class="hover:bg-gray-50">
+            <tr v-for="(item, index) in group.rows" :key="index" class="hover:bg-gray-50">
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ formatDate(item.date) }}</td>
-              <td class="px-3 py-3 text-sm theme-text-primary">{{ item.item || '-' }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.vehicle || '-' }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
-                {{ item.crusherTicket }}
-                <span v-if="item.isDuplicate && item.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
-                  {{ $t('labels.duplicateBadge', { count: item.crusherTicketDuplicateCount }) }}
-                </span>
-              </td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
                 {{ item.companyTicket }}
                 <span v-if="item.isDuplicate && item.companyTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
                   {{ $t('labels.duplicateBadge', { count: item.companyTicketDuplicateCount }) }}
                 </span>
               </td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatQuantity(item.companyCapacity || item.crusherCapacity) }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.unitPrice) }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.discount) }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-sm font-semibold theme-text-primary text-end">{{ formatCurrency(item.rowTotal) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">
+                {{ item.crusherTicket }}
+                <span v-if="item.isDuplicate && item.crusherTicketDuplicateCount > 1" class="ms-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  {{ $t('labels.duplicateBadge', { count: item.crusherTicketDuplicateCount }) }}
+                </span>
+              </td>
               <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary">{{ item.permitNo || '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatQuantity(item.quantity) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.discount) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.unitPrice) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm font-semibold theme-text-primary text-end">{{ formatCurrency(item.rowTotal) }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-sm theme-text-primary text-end">{{ formatCurrency(item.balance) }}</td>
               <td class="px-3 py-3 text-sm theme-text-primary">{{ item.notes || '-' }}</td>
             </tr>
           </template>
@@ -335,7 +322,6 @@ import { useDateSort } from '@/composables/useDateSort'
 import { buildQueryParams } from '@/utils/buildQueryParams'
 import { downloadBlobData, getFilenameFromHeaders } from '@/utils/downloadFile'
 import { formatToISODate } from '@/utils/dateUtils'
-import { showVehicleNumber, loadVehicleNumberPreference, setVehicleNumberPreference } from '@/composables/useVehicleNumberPreference'
 import { pdfDensity, loadPdfDensityPreference, setPdfDensityPreference } from '@/composables/usePdfDensityPreference'
 
 export default {
@@ -451,11 +437,12 @@ export default {
     const mapItem = (rawItem) => {
       return {
         id: rawItem.id,
+        supplyType: rawItem.supplyType,
         date: rawItem.date,
         crusher: rawItem.crusherName,
         location: rawItem.locationName,
         area: rawItem.areaName || '',
-        contractor: rawItem.contractorName,
+        contractor: rawItem.contractorName || rawItem.sourceName,
         item: rawItem.itemName || '—',
         vehicle: rawItem.vehicleName || '—',
         permitNo: rawItem.permitNo || '—',
@@ -463,6 +450,7 @@ export default {
         crusherTicket: rawItem.crusherTicket || '—',
         companyCapacity: parseFloat(rawItem.companyCapacity) || 0,
         crusherCapacity: parseFloat(rawItem.crusherCapacity) || 0,
+        quantity: parseFloat(rawItem.quantity) || 0,
         unitPrice: parseFloat(rawItem.unitPrice) || 0,
         discount: parseFloat(rawItem.discount) || 0,
         rowTotal: parseFloat(rawItem.rowTotal) || 0,
@@ -499,18 +487,26 @@ export default {
 
     const groupedRows = computed(() => {
       const groups = new Map()
-      for (const row of sortedRows.value) {
-        const key = `${row.contractor || '-'}|${row.location || '-'}|${row.area || '-'}|${row.crusher || '-'}`
+      for (const row of mappedItems.value) {
+        const key = JSON.stringify([row.contractor, row.location, row.area, row.item, row.crusher])
         if (!groups.has(key)) {
           groups.set(key, {
+            key,
             contractor: row.contractor || '-',
             location: row.location || '-',
             area: row.area || '-',
             crusher: row.crusher || '',
+            item: row.item || '-',
+            balance: 0,
             rows: [],
           })
         }
-        groups.get(key).rows.push(row)
+        const group = groups.get(key)
+        group.balance += row.rowTotal
+        group.rows.push({ ...row, balance: group.balance })
+      }
+      if (dateSortOrder.value === 'desc') {
+        for (const group of groups.values()) group.rows.reverse()
       }
       return Array.from(groups.values())
     })
@@ -523,7 +519,7 @@ export default {
     })
 
     const totalQuantity = computed(() => {
-      return mappedItems.value.reduce((sum, item) => sum + item.companyCapacity, 0)
+      return mappedItems.value.reduce((sum, item) => sum + item.quantity, 0)
     })
 
     const averagePrice = computed(() => {
@@ -671,7 +667,7 @@ const formatDate = (dateString) => {
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
           vehicleId: filters.value.vehicleId,
-          includeVehicleNumber: showVehicleNumber.value,
+          includeVehicleNumber: true,
           crusherTicket: filters.value.crusherTicket,
           companyTicket: filters.value.companyTicket,
           ticketMatch: filters.value.ticketMatch,
@@ -746,7 +742,7 @@ const formatDate = (dateString) => {
           crusherId: filters.value.crusherId,
           itemId: filters.value.itemId,
           vehicleId: filters.value.vehicleId,
-          includeVehicleNumber: showVehicleNumber.value,
+          includeVehicleNumber: true,
           density: pdfDensity.value,
           crusherTicket: filters.value.crusherTicket,
           companyTicket: filters.value.companyTicket,
@@ -792,7 +788,6 @@ const formatDate = (dateString) => {
 
       // Load filter data
       loadFilterData()
-      loadVehicleNumberPreference()
       loadPdfDensityPreference().then((density) => {
         filters.value.pdfDensity = density
       })
@@ -802,8 +797,6 @@ const formatDate = (dateString) => {
       downloading,
       error,
       loading,
-      showVehicleNumber,
-      setVehicleNumberPreference,
       pdfDensity,
       setPdfDensityPreference,
       mappedItems,
