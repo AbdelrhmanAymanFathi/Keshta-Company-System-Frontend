@@ -48,7 +48,7 @@
       </div>
 
       <div class="app-filter-actions mt-4 flex flex-wrap gap-2">
-        <Button @click="loadChangeLogs" class="px-4 py-2">
+        <Button @click="pageOffset = 0; loadChangeLogs()" class="px-4 py-2">
           {{ $t('labels.search') || 'بحث' }}
         </Button>
         <Button variant="outline" @click="resetFilters" class="px-4 py-2">
@@ -101,7 +101,10 @@
             <td class="px-4 py-3 theme-text-primary">{{ indexFor(log) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ moduleLabel(log.module) }}</td>
             <td class="px-4 py-3 theme-text-primary">{{ log.action }}</td>
-            <td class="px-4 py-3 theme-text-primary">{{ log.fieldName || '#' + log.targetId }}</td>
+            <td class="px-4 py-3 theme-text-primary">
+              <div>{{ log.fieldName || '-' }}</div>
+              <div v-if="log.targetId != null" class="text-xs theme-text-secondary">{{ $t('systemChangeLogs.recordId') }} #{{ log.targetId }}</div>
+            </td>
             <td class="px-4 py-3">
               <Badge :variant="statusVariant(log.status)" size="sm">{{ statusLabel(log.status) }}</Badge>
             </td>

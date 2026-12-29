@@ -1025,6 +1025,11 @@
     "downloadError": "فشل تنزيل ملف السجل."
   },
   "systemChangeLogs": {
+    "totalLogs": "إجمالي التعديلات",
+    "pendingLogs": "في انتظار الموافقة",
+    "approvedLogs": "مقبولة",
+    "noChanges": "لا توجد تعديلات مسجلة",
+    "recordId": "رقم السجل",
     "title": "سجل التعديلات",
     "description": "عرض جميع التعديلات المقبولة والمرفوضة في النظام",
     "module": "القسم",

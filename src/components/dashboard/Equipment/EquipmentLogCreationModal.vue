@@ -475,6 +475,7 @@ export default {
         
         this.syncFormLocationsFromModel()
       } else {
+        this.form.date = getTodayISO()
         this.syncFormLocationsFromModel()
         this.loadCommonDataFromStorage()
         await this.restoreEquipmentDraftIfPresent()
@@ -627,9 +628,6 @@ export default {
       }
 
       this.currentStep = 1
-      if (!this.rows || !this.rows.length) {
-        this.rows = [this.createEmptyRow()]
-      }
       this.loadCommonDataFromStorage()
     },
     clearFormValuesForOwnershipSwitch() {
@@ -852,7 +850,10 @@ export default {
       if (!this.isStep1Valid()) return
       this.currentStep = 2
       this.summaryCollapsed = true
-      if (!this.rows || !this.rows.length) this.rows = [this.createEmptyRow()]
+      if (!this.rows || !this.rows.length) {
+        if (!this.isEditing) this.form.date = getTodayISO()
+        this.rows = [this.createEmptyRow()]
+      }
     },
     goBackToStep0() { this.currentStep = 0 },
     goBackToStep1() { this.currentStep = 1 },
@@ -1148,7 +1149,6 @@ export default {
         const saved = localStorage.getItem(key)
         if (saved) {
           const data = JSON.parse(saved)
-          this.form.date = data.date || this.form.date
           this.form.equipmentId = data.equipmentId || ''
           this.form.equipmentLabel = data.equipmentLabel || ''
           this.form.contractorId = data.contractorId || ''

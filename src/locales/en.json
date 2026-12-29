@@ -1024,6 +1024,11 @@
     "downloadError": "Failed to download log file."
   },
   "systemChangeLogs": {
+    "totalLogs": "Total changes",
+    "pendingLogs": "Pending approval",
+    "approvedLogs": "Approved",
+    "noChanges": "No changes recorded",
+    "recordId": "Record ID",
     "title": "Change Log",
     "description": "View all approved and rejected changes in the system",
     "module": "Module",

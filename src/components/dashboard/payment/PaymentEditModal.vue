@@ -143,11 +143,6 @@
                   </div>
 
                   <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700">{{ unitPriceLabel }}</label>
-                    <input v-model.number="unitPrice" type="number" min="0" step="0.01" :class="fieldClass" />
-                  </div>
-
-                  <div>
                     <label class="mb-1.5 block text-sm font-medium text-gray-700">
                       {{ notesLabel }}
                     </label>
@@ -255,7 +250,6 @@ export default {
     const selectedContractor = ref(null)
     const contractorSearch = ref('')
     const amount = ref('')
-    const unitPrice = ref('')
     const notes = ref('')
     const submitError = ref('')
     const isSaving = ref(false)
@@ -292,7 +286,6 @@ export default {
     const dateLabel = computed(() => labelFor('labels.date', 'Date'))
     const moduleLabel = computed(() => labelFor('labels.module', 'Module'))
     const contractorLabel = computed(() => labelFor('labels.contractor', 'Contractor'))
-    const unitPriceLabel = computed(() => isRTL.value ? 'سعر الوحدة' : 'Unit price')
     const amountLabel = computed(() => labelFor('labels.amount', 'Amount'))
     const paymentMethodLabel = computed(() => labelFor('labels.paymentMethod', 'Payment Method'))
     const treasuryLabel = computed(() => labelFor('dashboard.treasury', 'Treasury'))
@@ -389,7 +382,6 @@ export default {
       selectedContractor.value = null
       contractorSearch.value = ''
       amount.value = ''
-      unitPrice.value = ''
       notes.value = ''
       submitError.value = ''
       contractorOptions.value = []
@@ -403,7 +395,6 @@ export default {
       selectedDate.value = formatToISODate(payment.paidAt || payment.date || '')
       selectedPaymentMethod.value = payment.paymentMethod || 'cash'
       amount.value = payment.amount ?? ''
-      unitPrice.value = payment.unitPrice ?? ''
       notes.value = payment.notes || ''
 
       const moduleValue =
@@ -473,7 +464,6 @@ export default {
           paymentMethod: selectedPaymentMethod.value || 'cash',
           contractorId: selectedContractor.value?.id ?? null,
           amount: Number(amount.value) || 0,
-          unitPrice: unitPrice.value === '' || unitPrice.value == null ? null : Number(unitPrice.value),
           notes: notes.value
         }
 
@@ -514,8 +504,6 @@ export default {
       selectedPaymentMethod,
       contractorSearch,
       amount,
-      unitPrice,
-      unitPriceLabel,
       notes,
       submitError,
       isSaving,

@@ -94,7 +94,7 @@ try {
   await page.getByRole('combobox', { name: /treasury/i }).fill('Test treasury')
   await page.getByText(/Test treasury/).last().click()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByRole('spinbutton', { name: 'Unit price' }).fill('42.50')
+  assert.equal(await page.getByRole('spinbutton', { name: 'Unit price' }).count(), 0)
   await page.getByRole('table').getByRole('spinbutton').last().fill('125')
   await page.getByRole('table').getByRole('textbox').last().fill('draft payment')
   await page.waitForFunction(() => {
@@ -102,12 +102,23 @@ try {
     return raw && JSON.parse(raw).data.rows[0]?.notes === 'draft payment'
   })
   await page.reload()
-  assert.equal(await page.getByRole('spinbutton', { name: 'Unit price' }).inputValue(), '42.5')
+  assert.equal(await page.getByRole('spinbutton', { name: 'Unit price' }).count(), 0)
+  assert.equal(await page.getByRole('table').getByRole('spinbutton').last().inputValue(), '125')
   assert.equal(await page.getByRole('table').getByRole('textbox').last().inputValue(), 'draft payment')
-  console.log('PASS payment draft reload and unit price')
+  console.log('PASS payment draft reload with amount and notes')
+  await page.addInitScript(() => {
+    if (new URLSearchParams(location.search).get('screen') !== 'payment') return
+    const key = 'keshta:draft:payments:1'
+    const draft = JSON.parse(localStorage.getItem(key))
+    draft.data.rows[0].unitPrice = 42.5
+    localStorage.setItem(key, JSON.stringify(draft))
+  })
+  await page.reload()
+  assert.equal(await page.getByRole('table').getByRole('textbox').last().inputValue(), 'draft payment | Unit price: 42.5')
+  console.log('PASS legacy payment draft price preserved in notes')
 
   await page.goto(base + '?screen=log')
-  await page.getByRole('cell', { name: 'notes', exact: true }).waitFor()
+  await page.getByRole('cell', { name: /notes.*#21/ }).waitFor()
   await page.getByText('#22', { exact: false }).first().waitFor()
   assert.equal(await page.getByText('Approved', { exact: true }).count() > 0, true)
   assert.equal(await page.getByText('Rejected', { exact: true }).count() > 0, true)
@@ -115,6 +126,25 @@ try {
   await page.getByText(/"notes": "old"/).waitFor()
   await page.getByText(/"notes": "new"/).waitFor()
   console.log('PASS approval history display')
+
+  await page.addInitScript(() => {
+    if (new URLSearchParams(location.search).get('screen') === 'equipment') {
+      localStorage.setItem('equipmentLogCreationModalCommonData_company', JSON.stringify({ date: '2001-01-01' }))
+    }
+  })
+  await page.goto(base + '?screen=equipment')
+  await page.getByRole('button', { name: /Company Owned Add a log/ }).click()
+  await page.getByRole('combobox', { name: 'Equipment' }).fill('Test equipment')
+  await page.getByRole('option', { name: 'Test equipment' }).click()
+  await page.getByRole('combobox', { name: 'Site' }).fill('Test site')
+  await page.getByRole('option', { name: 'Test site' }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const today = await page.evaluate(() => {
+    const d = new Date()
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  })
+  assert.equal(await page.getByRole('table').getByRole('textbox', { name: 'dd/MM/yyyy' }).first().inputValue(), today)
+  console.log('PASS new equipment entry uses today despite old common data')
   assert.deepEqual(errors, [])
   } catch (error) {
     console.error('Page state:', (await page.locator('body').innerText()).slice(-3500), 'Storage:', await page.evaluate(() => Object.fromEntries(Object.entries(localStorage))), 'Errors:', errors)
