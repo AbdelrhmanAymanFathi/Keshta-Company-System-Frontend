@@ -671,10 +671,10 @@ export default {
 
     const reportColumnWidth = (col) => {
       const name = String(col).toLowerCase()
-      if (/notes|description|contractor|supplier/.test(name)) return 240
-      if (/location|area|item|vehicle|crusher$/.test(name)) return 175
-      if (/date|ticket|permit|receipt/.test(name)) return 135
-      return 120
+      if (/notes|description|contractor|supplier/.test(name)) return 205
+      if (/location|area|item|vehicle|crusher$/.test(name)) return 150
+      if (/date|ticket|permit|receipt/.test(name)) return 115
+      return 95
     }
     const topScroller = ref(null)
     const tableScroller = ref(null)
@@ -1285,7 +1285,7 @@ export default {
 .report-heading,
 .report-cell {
   box-sizing: border-box;
-  padding: 0.7rem 0.9rem;
+  padding: 0.5rem 0.55rem;
   vertical-align: middle;
   border-inline-end: 1px solid rgb(148 163 184 / 0.22);
   border-bottom: 1px solid rgb(148 163 184 / 0.22);
@@ -1294,16 +1294,17 @@ export default {
 
 .report-heading {
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
 .report-cell-value {
-  max-width: 260px;
+  max-width: 220px;
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
-  line-height: 1.5;
+  font-size: 0.8rem;
+  line-height: 1.4;
 }
 
 .report-table tbody tr:nth-child(even) {
