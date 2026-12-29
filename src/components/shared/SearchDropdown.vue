@@ -281,7 +281,7 @@ export default {
     })
 
     const updateDropdownPosition = async () => {
-      if (!props.teleportTarget) return
+      if (!isOpen.value || !props.teleportTarget) return
       await nextTick()
       const inputEl = rootRef.value?.querySelector('[data-slot="input"]')
       const targetElement = document.querySelector(props.teleportTarget)

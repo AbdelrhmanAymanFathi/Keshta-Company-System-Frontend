@@ -43,7 +43,7 @@
         v-if="calendarOpen"
         ref="calendarPopupRef"
         data-slot="popover-content"
-        class="date-field-calendar shadcn-ui fixed z-[9999] max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border bg-popover p-0 text-popover-foreground shadow-md"
+        class="date-field-calendar shadcn-ui fixed z-[var(--layout-z-popover,220)] max-w-[calc(100vw-16px)] overflow-y-auto rounded-md border bg-popover p-0 text-popover-foreground shadow-md"
         :dir="direction"
         :style="popupStyle"
         @keydown.esc="calendarOpen = false"

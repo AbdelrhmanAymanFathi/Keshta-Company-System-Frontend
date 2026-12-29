@@ -128,7 +128,7 @@
         </div>
 
         <!-- Notification Bell -->
-        <div class="relative shrink-0">
+        <div ref="notificationAnchor" class="relative shrink-0">
           <Button variant="ghost" @click="toggleNotificationMenu"
             :aria-label="$t('notifications.title') || 'Notifications'"
             class="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-sm transition-all duration-200 hover:bg-white/16 hover:scale-105 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10">
@@ -141,9 +141,9 @@
             </span>
           </Button>
           <!-- Notification Dropdown -->
-          <div v-if="notificationMenuOpen"
-            class="fixed inset-x-3 top-16 transition-all duration-300 ease-out transform opacity-100 scale-100 sm:absolute sm:top-12"
-            :class="['layout-dropdown', isRTL ? 'sm:left-0 sm:right-auto' : 'sm:right-0 sm:left-auto']">
+          <Teleport to="body">
+          <div v-if="notificationMenuOpen" ref="notificationPopup" :dir="isRTL ? 'rtl' : 'ltr'"
+            class="fixed" :style="notificationPopupStyle">
             <div class="mx-auto w-full max-w-md sm:w-96 animate-fade-in rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 overflow-hidden">
               <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
                 <span class="text-sm font-semibold theme-text-primary">{{ $t('notifications.title') || 'Notifications' }}</span>
@@ -212,16 +212,18 @@
               </div>
             </div>
           </div>
+          </Teleport>
         </div>
 
         <!-- User Avatar with Dropdown -->
-        <div class="relative shrink-0">
+        <div ref="userMenuAnchor" class="relative shrink-0">
           <Button variant="ghost" @click="toggleUserMenu" :aria-label="$t('dashboard.userMenu') || 'User menu'"
             class="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-sm font-semibold theme-text-light transition-all duration-200 hover:bg-white/16 hover:scale-105 shadow-sm shadow-slate-950/10 sm:h-10 sm:w-10 sm:text-lg">
             {{ userInitials }}
           </Button>
           <!-- User Dropdown Menu -->
-          <div v-if="userMenuOpen" class="layout-dropdown absolute top-12 transition-all duration-300 ease-out transform opacity-100 scale-100" :class="isRTL ? 'left-0' : 'right-0'">
+          <Teleport to="body">
+          <div v-if="userMenuOpen" ref="userMenuPopup" class="fixed" :dir="isRTL ? 'rtl' : 'ltr'" :style="userPopupStyle">
             <div class="min-w-[160px] animate-fade-in rounded-xl border border-slate-200 bg-white py-2 shadow-xl shadow-slate-200/60">
               <Button variant="ghost" @click="goToProfile(); userMenuOpen = false"
                 class="w-full px-4 py-2 text-sm text-left hover:bg-gray-100 flex items-center gap-3 theme-text-primary transition-colors duration-200">
@@ -294,6 +296,7 @@
               </Button>
             </div>
           </div>
+          </Teleport>
         </div>
       </div>
     </header>
@@ -683,6 +686,8 @@ export default {
       showLogoutDialog: false,
       userMenuOpen: false,
       notificationMenuOpen: false,
+      notificationPopupStyle: {},
+      userPopupStyle: {},
       notifLoading: false,
       markingAllRead: false,
       notifItems: [],
@@ -1024,10 +1029,41 @@ export default {
       if (e.key !== 'Escape') return
       this.sidebarOpen = false
       this.compactNavOpen = false
+      this.notificationMenuOpen = false
+      this.userMenuOpen = false
     },
     toggleCompactNav() { this.compactNavOpen = !this.compactNavOpen },
     resetSidebarHover() { this.sidebarHovered = false },
-    toggleUserMenu() { this.userMenuOpen = !this.userMenuOpen },
+    toggleUserMenu() {
+      this.userMenuOpen = !this.userMenuOpen
+      this.notificationMenuOpen = false
+      this.updateHeaderPopupPositions()
+    },
+    updateHeaderPopupPositions() {
+      const position = (anchor, width) => {
+        if (!anchor) return {}
+        const rect = anchor.getBoundingClientRect()
+        const actualWidth = Math.min(width, window.innerWidth - 24)
+        const desiredLeft = this.isRTL ? rect.right - actualWidth : rect.left
+        const left = Math.max(12, Math.min(desiredLeft, window.innerWidth - actualWidth - 12))
+        return {
+          left: left + 'px',
+          top: (rect.bottom + 8) + 'px',
+          width: actualWidth + 'px',
+          maxHeight: Math.max(100, window.innerHeight - rect.bottom - 20) + 'px',
+          overflowY: 'auto',
+          zIndex: 'var(--layout-z-dropdown, 130)'
+        }
+      }
+      if (this.notificationMenuOpen) this.notificationPopupStyle = position(this.$refs.notificationAnchor, 384)
+      if (this.userMenuOpen) this.userPopupStyle = position(this.$refs.userMenuAnchor, 210)
+    },
+    onDashboardDocumentClick(event) {
+      const inside = (...refs) => refs.some(ref => this.$refs[ref]?.contains(event.target))
+      if (!inside('notificationAnchor', 'notificationPopup')) this.notificationMenuOpen = false
+      if (!inside('userMenuAnchor', 'userMenuPopup')) this.userMenuOpen = false
+      if (this.compactNavOpen && !this.$refs.dashboardHeader?.contains(event.target)) this.compactNavOpen = false
+    },
     navigateToReport() { 
       this.router.push({ name: 'equipment-report' })
     },
@@ -1056,7 +1092,9 @@ export default {
     },
     toggleNotificationMenu() {
       this.notificationMenuOpen = !this.notificationMenuOpen
+      this.userMenuOpen = false
       if (this.notificationMenuOpen) {
+        this.updateHeaderPopupPositions()
         this.fetchNotifPreview()
       }
     },
@@ -1242,24 +1280,19 @@ export default {
     }
     this.syncSidebarOpenState()
     window.addEventListener('resize', this.onResize)
+    window.addEventListener('resize', this.updateHeaderPopupPositions)
+    window.addEventListener('scroll', this.updateHeaderPopupPositions, true)
     this.onResize()
     document.addEventListener('keydown', this.onSidebarEscape)
     this.loadReports()
     this.loadMenuLayout()
-    document.addEventListener('click', (e) => {
-      if (this.compactNavOpen && !this.$refs.dashboardHeader?.contains(e.target)) {
-        this.compactNavOpen = false
-      }
-      const relatives = this.$el.querySelectorAll('.relative')
-      const inside = Array.from(relatives).some(el => el.contains(e.target))
-      if (!inside) {
-        this.userMenuOpen = false
-        this.notificationMenuOpen = false
-      }
-    })
+    document.addEventListener('click', this.onDashboardDocumentClick)
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.onResize)
+    window.removeEventListener('resize', this.updateHeaderPopupPositions)
+    window.removeEventListener('scroll', this.updateHeaderPopupPositions, true)
+    document.removeEventListener('click', this.onDashboardDocumentClick)
     document.removeEventListener('keydown', this.onSidebarEscape)
     lockBodyScroll(false)
   }
