@@ -326,6 +326,7 @@
               >
                 <SortableDateHeader
                   v-if="col === dateColumn"
+                  class="report-date-sort"
                   :active="!!dateSortOrder"
                   :dir="dateSortOrder || 'asc'"
                   :title="$t('labels.sortByDate')"
@@ -671,10 +672,10 @@ export default {
 
     const reportColumnWidth = (col) => {
       const name = String(col).toLowerCase()
-      if (/notes|description|contractor|supplier/.test(name)) return 205
-      if (/location|area|item|vehicle|crusher$/.test(name)) return 150
-      if (/date|ticket|permit|receipt/.test(name)) return 115
-      return 95
+      if (/notes|description|contractor|supplier/.test(name)) return 190
+      if (/location|area|item|vehicle|crusher$/.test(name)) return 140
+      if (/date|ticket|permit|receipt/.test(name)) return 105
+      return 88
     }
     const topScroller = ref(null)
     const tableScroller = ref(null)
@@ -1285,7 +1286,7 @@ export default {
 .report-heading,
 .report-cell {
   box-sizing: border-box;
-  padding: 0.5rem 0.55rem;
+  padding: 0.45rem 0.45rem;
   vertical-align: middle;
   border-inline-end: 1px solid rgb(148 163 184 / 0.22);
   border-bottom: 1px solid rgb(148 163 184 / 0.22);
@@ -1294,17 +1295,47 @@ export default {
 
 .report-heading {
   white-space: nowrap;
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   font-weight: 700;
 }
 
 .report-cell-value {
-  max-width: 220px;
+  max-width: 195px;
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   line-height: 1.4;
+}
+
+.report-date-sort {
+  margin: 0;
+  min-width: 74px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 0.45rem;
+  gap: 0.3rem;
+  border: 1px solid rgb(148 163 184 / 0.4);
+  border-radius: 0.4rem;
+  background: var(--theme-surface-bg, #f8fafc);
+  font-size: 0.75rem;
+}
+
+.report-date-sort :deep(span) {
+  width: 11px !important;
+  height: 18px !important;
+  margin-inline-start: 0;
+}
+
+.report-date-sort :deep(svg) {
+  width: 10px;
+  height: 7px;
+}
+
+.report-top-scroll::-webkit-scrollbar,
+.report-table-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
 .report-table tbody tr:nth-child(even) {
