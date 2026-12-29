@@ -307,14 +307,22 @@
         <p class="text-sm font-medium theme-text-muted">{{ $t('labels.loading') }}</p>
       </div>
 
-      <div v-else class="theme-card rounded-xl border border-slate-200/80">
-        <table v-app-table class="app-table report-table">
+      <div v-else class="report-grid theme-card rounded-xl border border-slate-200/80">
+        <div v-if="hasHorizontalOverflow" class="report-scroll-tools">
+          <span>{{ locale === 'ar' ? 'مرّر أفقيًا لعرض باقي الأعمدة' : 'Scroll horizontally to see all columns' }}</span>
+          <div ref="topScroller" class="report-top-scroll" @scroll="syncReportScroll($event, 'top')">
+            <div :style="{ width: reportScrollWidth + 'px', height: '1px' }"></div>
+          </div>
+        </div>
+        <div ref="tableScroller" class="report-table-scroll" tabindex="0" @scroll="syncReportScroll($event, 'table')">
+        <table ref="reportTable" class="report-table">
           <thead>
             <tr>
               <th
-                v-for="col in columns"
+                v-for="col in displayColumns"
                 :key="col"
-                class="whitespace-nowrap px-4 py-3.5 text-start text-xs font-semibold uppercase tracking-wider theme-text-muted sm:px-6"
+                class="report-heading theme-text-muted"
+                :style="{ minWidth: reportColumnWidth(col) + 'px' }"
               >
                 <SortableDateHeader
                   v-if="col === dateColumn"
@@ -332,7 +340,7 @@
 
           <tbody>
             <tr v-if="!(tableData && tableData.length)">
-              <td :colspan="(columns && columns.length) || 1" class="px-6 py-16 text-center">
+              <td :colspan="displayColumns.length || 1" class="px-6 py-16 text-center">
                   <div class="mx-auto flex max-w-sm flex-col items-center gap-3">
                     <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/10 theme-caption">
                       <TableCellsIcon class="h-7 w-7" />
@@ -346,8 +354,12 @@
                 </div>
               </td>
             </tr>
+            <template v-for="group in groupedDisplayRows" :key="group.key">
+            <tr v-if="group.heading" class="report-group-heading">
+              <td :colspan="displayColumns.length || 1">{{ group.heading }}</td>
+            </tr>
             <tr
-              v-for="(row, idx) in sortedTableData"
+              v-for="(row, idx) in group.rows"
               :key="idx"
               :class="[
                 'transition-colors',
@@ -357,18 +369,21 @@
               ]"
             >
               <td
-                v-for="col in columns"
+                v-for="col in displayColumns"
                 :key="col"
-                class="whitespace-nowrap px-4 py-3 text-sm sm:px-6"
+                class="report-cell text-sm"
+                :style="{ minWidth: reportColumnWidth(col) + 'px' }"
                 :class="isTotalsRow(row) ? 'border-t-2 theme-border theme-text-primary' : 'theme-text-secondary'"
               >
-                <div :title="getValue(row, col)">
-                  {{ getValue(row, col) }}
+                <div class="report-cell-value" :title="getValue(row, col)">
+                  <bdi dir="auto">{{ getValue(row, col) }}</bdi>
                 </div>
               </td>
             </tr>
+            </template>
           </tbody>
         </table>
+        </div>
       </div>
       </div>
     </section>
@@ -616,6 +631,77 @@ export default {
       const footerRows = tableData.value.filter((row) => isTotalsRow(row))
       return [...sortedDataRows.value, ...footerRows]
     })
+
+    const supplyGroupColumns = computed(() => {
+      if (String(report.value?.module ?? '').toUpperCase() !== 'SUPPLIES') return []
+      const names = ['contractor', 'location', 'area', 'item']
+      const found = names.map((name) => columns.value.find((col) =>
+        String(col).replace(/(?:Id|Name)$/i, '').toLowerCase() === name))
+      return found[0] && found[3] ? found.filter(Boolean) : []
+    })
+
+    const displayColumns = computed(() => columns.value.filter((col) => !supplyGroupColumns.value.includes(col)))
+    const groupedDisplayRows = computed(() => {
+      const groupColumns = supplyGroupColumns.value
+      if (!groupColumns.length) return [{ key: 'all', heading: '', rows: sortedTableData.value }]
+      const groups = new Map()
+      const totals = []
+      for (const row of sortedTableData.value) {
+        if (isTotalsRow(row)) {
+          totals.push(row)
+          continue
+        }
+        const values = groupColumns.map((col) => getValue(row, col) || '—')
+        const key = JSON.stringify(values)
+        if (!groups.has(key)) {
+          const labels = locale.value === 'ar'
+            ? ['المورد', 'المشروع', 'المنطقة', 'الصنف']
+            : ['Supplier', 'Project', 'Area', 'Item']
+          const heading = groupColumns.map((col, index) => {
+            const name = String(col).replace(/(?:Id|Name)$/i, '').toLowerCase()
+            const labelIndex = ['contractor', 'location', 'area', 'item'].indexOf(name)
+            return labels[labelIndex] + ': ' + values[index]
+          }).join('  |  ')
+          groups.set(key, { key, heading, rows: [] })
+        }
+        groups.get(key).rows.push(row)
+      }
+      return [...groups.values(), ...(totals.length ? [{ key: 'totals', heading: '', rows: totals }] : [])]
+    })
+
+    const reportColumnWidth = (col) => {
+      const name = String(col).toLowerCase()
+      if (/notes|description|contractor|supplier/.test(name)) return 240
+      if (/location|area|item|vehicle|crusher$/.test(name)) return 175
+      if (/date|ticket|permit|receipt/.test(name)) return 135
+      return 120
+    }
+    const topScroller = ref(null)
+    const tableScroller = ref(null)
+    const reportTable = ref(null)
+    const reportScrollWidth = ref(0)
+    const hasHorizontalOverflow = ref(false)
+    let reportResizeObserver
+    const measureReport = () => {
+      if (!tableScroller.value || !reportTable.value) return
+      reportScrollWidth.value = reportTable.value.scrollWidth
+      hasHorizontalOverflow.value = reportScrollWidth.value > tableScroller.value.clientWidth + 1
+    }
+    watch([tableScroller, reportTable], () => {
+      reportResizeObserver?.disconnect()
+      if (!tableScroller.value || !reportTable.value) return
+      reportResizeObserver = new ResizeObserver(measureReport)
+      reportResizeObserver.observe(tableScroller.value)
+      reportResizeObserver.observe(reportTable.value)
+      measureReport()
+    }, { flush: 'post' })
+    onBeforeUnmount(() => reportResizeObserver?.disconnect())
+    const syncReportScroll = (event, source) => {
+      const target = source === 'top' ? tableScroller.value : topScroller.value
+      if (target && Math.abs(target.scrollLeft - event.target.scrollLeft) > 1) {
+        target.scrollLeft = event.target.scrollLeft
+      }
+    }
 
     const totalsRowLabel = computed(() => t('reports.totalsLabel') || 'Totals')
 
@@ -1095,6 +1181,15 @@ export default {
       dateSortOrder,
       toggleDateSort,
       sortedTableData,
+      displayColumns,
+      groupedDisplayRows,
+      reportColumnWidth,
+      topScroller,
+      tableScroller,
+      reportTable,
+      reportScrollWidth,
+      hasHorizontalOverflow,
+      syncReportScroll,
       effectiveTotalsColumns,
       isTotalsRow,
       isRTL,
@@ -1147,12 +1242,88 @@ export default {
   @apply border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200;
 }
 
-.report-table thead {
-  @apply bg-slate-50;
+.report-grid {
+  min-width: 0;
+  overflow: hidden;
 }
 
-.report-table tbody tr + tr td {
-  @apply border-t border-slate-100;
+.report-scroll-tools {
+  padding: 0.65rem 1rem 0.25rem;
+  border-bottom: 1px solid rgb(148 163 184 / 0.25);
+  color: var(--theme-text-secondary, #64748b);
+  font-size: 0.75rem;
+}
+
+.report-top-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-top: 0.3rem;
+}
+
+.report-table-scroll {
+  max-width: 100%;
+  max-height: 68vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.report-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.report-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #e8edf5;
+}
+
+.report-heading,
+.report-cell {
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  vertical-align: middle;
+  border-inline-end: 1px solid rgb(148 163 184 / 0.22);
+  border-bottom: 1px solid rgb(148 163 184 / 0.22);
+  text-align: start;
+}
+
+.report-heading {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.report-cell-value {
+  max-width: 260px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.report-table tbody tr:nth-child(even) {
+  background: rgb(148 163 184 / 0.07);
+}
+
+.report-table tbody tr:hover {
+  background: rgb(59 130 246 / 0.08);
+}
+
+.report-group-heading td {
+  padding: 0.8rem 1rem;
+  background: rgb(59 130 246 / 0.12);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+:global(.dark) .report-table thead {
+  background: #263449;
 }
 
 .report-totals-row td:first-child {
