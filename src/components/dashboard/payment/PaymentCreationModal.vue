@@ -201,6 +201,7 @@
                               clearable
                               :clearAriaLabel="clearLabel"
                               @select="(contractor) => selectContractor(row, contractor)"
+                              @keydown.tab="onLastFieldTab(index, $event)"
                               @clear="() => { row.contractor = null; row._contractorSearch = ''; }"
                             />
                           </div>
@@ -210,6 +211,7 @@
                           <input
                             v-model="row.notes"
                             type="text"
+                            tabindex="-1"
                             :class="[fieldClass, isRTL ? 'text-right' : 'text-left']"
                             :dir="isRTL ? 'rtl' : 'ltr'"
                             @keydown.enter.prevent="handleEnterKey(index)"
