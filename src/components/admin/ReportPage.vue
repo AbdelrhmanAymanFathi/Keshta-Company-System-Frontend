@@ -310,11 +310,8 @@
       <div v-else class="report-grid theme-card rounded-xl border border-slate-200/80">
         <div v-if="hasHorizontalOverflow" class="report-scroll-tools">
           <span>{{ locale === 'ar' ? 'مرّر أفقيًا لعرض باقي الأعمدة' : 'Scroll horizontally to see all columns' }}</span>
-          <div ref="topScroller" class="report-top-scroll" @scroll="syncReportScroll($event, 'top')">
-            <div :style="{ width: reportScrollWidth + 'px', height: '1px' }"></div>
-          </div>
         </div>
-        <div ref="tableScroller" class="report-table-scroll" tabindex="0" @scroll="syncReportScroll($event, 'table')">
+        <div ref="tableScroller" class="report-table-scroll" tabindex="0">
         <table ref="reportTable" class="report-table">
           <thead>
             <tr>
@@ -357,7 +354,7 @@
             </tr>
             <template v-for="group in groupedDisplayRows" :key="group.key">
             <tr v-if="group.heading" class="report-group-heading">
-              <td :colspan="displayColumns.length || 1">{{ group.heading }}</td>
+              <td :colspan="displayColumns.length || 1"><span class="report-group-label">{{ group.heading }}</span></td>
             </tr>
             <tr
               v-for="(row, idx) in group.rows"
@@ -677,16 +674,13 @@ export default {
       if (/date|ticket|permit|receipt/.test(name)) return 105
       return 88
     }
-    const topScroller = ref(null)
     const tableScroller = ref(null)
     const reportTable = ref(null)
-    const reportScrollWidth = ref(0)
     const hasHorizontalOverflow = ref(false)
     let reportResizeObserver
     const measureReport = () => {
       if (!tableScroller.value || !reportTable.value) return
-      reportScrollWidth.value = reportTable.value.scrollWidth
-      hasHorizontalOverflow.value = reportScrollWidth.value > tableScroller.value.clientWidth + 1
+      hasHorizontalOverflow.value = tableScroller.value.scrollWidth > tableScroller.value.clientWidth + 1
     }
     watch([tableScroller, reportTable], () => {
       reportResizeObserver?.disconnect()
@@ -697,12 +691,6 @@ export default {
       measureReport()
     }, { flush: 'post' })
     onBeforeUnmount(() => reportResizeObserver?.disconnect())
-    const syncReportScroll = (event, source) => {
-      const target = source === 'top' ? tableScroller.value : topScroller.value
-      if (target && Math.abs(target.scrollLeft - event.target.scrollLeft) > 1) {
-        target.scrollLeft = event.target.scrollLeft
-      }
-    }
 
     const totalsRowLabel = computed(() => t('reports.totalsLabel') || 'Totals')
 
@@ -1185,12 +1173,9 @@ export default {
       displayColumns,
       groupedDisplayRows,
       reportColumnWidth,
-      topScroller,
       tableScroller,
       reportTable,
-      reportScrollWidth,
       hasHorizontalOverflow,
-      syncReportScroll,
       effectiveTotalsColumns,
       isTotalsRow,
       isRTL,
@@ -1253,12 +1238,6 @@ export default {
   border-bottom: 1px solid rgb(148 163 184 / 0.25);
   color: var(--theme-text-secondary, #64748b);
   font-size: 0.75rem;
-}
-
-.report-top-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin-top: 0.3rem;
 }
 
 .report-table-scroll {
@@ -1332,7 +1311,6 @@ export default {
   height: 7px;
 }
 
-.report-top-scroll::-webkit-scrollbar,
 .report-table-scroll::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -1352,6 +1330,13 @@ export default {
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.6;
+}
+
+.report-group-label {
+  position: sticky;
+  inset-inline-start: 1rem;
+  display: inline-block;
+  max-width: min(36rem, 100%);
 }
 
 :global(.dark) .report-table thead {
